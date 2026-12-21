@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 226">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9185ef"/><stop offset="1" stop-color="#ffd3ae"/></linearGradient>
+<g id="tree"><path fill="#563d70" d="M-5 0v-50H5V0z"/><path fill="#28506b" d="M0-102l-25 49h11l-21 37h70L14-53h11Z"/><path fill="#469d91" d="M0-102l-25 49h11l-21 37 35-11Z"/></g>
+<g id="tower"><path fill="#ffebc6" stroke="#44366a" stroke-width="4" d="M-25 0v-93h50V0"/><path fill="#cd8c94" d="M8-91h15V0H8z"/><path fill="#fb785c" stroke="#44366a" stroke-width="4" d="M-34-91L0-145l34 54Z"/><path fill="#47376a" d="M-6-50v-20q6-12 12 0v20Z"/><path stroke="#c38377" stroke-width="5" d="M-22-29h11m5 9H5"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h500v226H0z"/>
+<circle cx="398" cy="70" r="44" fill="#ffe784"/>
+<path fill="#fff2ea" d="M20 68q0-15 20-15 16-43 47-12 25-7 28 13 17-2 20 14Zm323 15q8-15 25-10 16-28 36-4 28-6 31 14Z"/>
+<path fill="#8971be" d="M0 147l80-66 108 99 185-50 67-36 60 53v79H0Z"/>
+<path fill="#544d92" d="M0 114l115 53 95 5 173-15 117-46v115H0Z"/>
+<path stroke="#44366a" stroke-width="4" d="M250 62V12"/><path fill="#ffe470" d="M252 13l48 11-48 9Z"/>
+<use href="#tower" transform="translate(250 200) scale(1.08)"/>
+<path fill="#ffce97" stroke="#44366a" stroke-width="4" d="M170 200v-77h28v13h18v-13h22v13h22v-13h22v13h18v-13h28v77Z"/>
+<use href="#tower" transform="translate(170 200) scale(.82)"/><use href="#tower" transform="translate(330 200) scale(.82)"/>
+<path fill="#493366" d="M226 200v-23a24 24 0 0 1 48 0v23Z"/>
+<path fill="#88c96d" d="M0 174q103-27 150 9h200q90-34 150-3v46H0Z"/>
+<path fill="#ffe299" d="M233 183h34l39 43H183Z"/>
+<use href="#tree" x="65" y="195"/><use href="#tree" x="434" y="187"/>
+<use href="#tree" transform="translate(112 193) scale(.63)"/><use href="#tree" transform="translate(390 195) scale(.53)"/>
+<path fill="#278376" d="M0 181q95 0 184 45H0Zm500-7q-90 8-178 52h178Z"/>
+<path fill="#fffce6" d="M152 22l3 11 9 3-9 3-3 11-3-11-9-3 9-3Zm168 14 3 8 7 3-7 2-3 9-2-9-9-2 9-3Z"/>
+</svg>

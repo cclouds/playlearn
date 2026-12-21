@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ee">
+  <title>精灵岛冒险 · 三年级全科亲子版</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="../../shared/questions.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a href="../../" style="color:inherit;white-space:nowrap;text-decoration:none;font-weight:700">← 大厅</a>
+      <a class="brand" href="../island-adventure/">
+        <span class="brand-icon">🏝️</span>
+        <span>
+          <strong>精灵岛冒险</strong>
+          <small>三年级 · 语数英科亲子冒险</small>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span id="mode-pill" class="mode-pill">● 亲子双人同屏</span>
+        <button id="btn-dex" class="quiet" type="button">📖 图鉴 <b id="dex-badge">0/16</b></button>
+        <button id="btn-parent" class="quiet" type="button">🎯 错题与家长 <b id="wrong-badge">0</b></button>
+        <button id="btn-setup" class="quiet" type="button">⚙️ 模式设置</button>
+        <button id="btn-restart" class="quiet" type="button">↻ 新的一局</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">GRADE 3 · ISLAND ADVENTURE</p>
+          <h1>掷骰遇精灵，<span>答题来收服！</span></h1>
+          <p class="subtitle">语文草系、数学火系、英语水系、科学星电系——边走棋边练三年级四科，升级进化拿满 4 枚学堂徽章。</p>
+        </div>
+        <div class="round-card">
+          <span>冒险进度</span>
+          <b><span id="round-num">01</span><small id="round-total"> / 12 轮</small></b>
+        </div>
+      </section>
+
+      <div class="layout">
+        <!-- 左侧：7x7 环形冒险棋盘 -->
+        <section class="board-wrap" aria-label="精灵岛冒险棋盘">
+          <div id="board" class="board">
+            <div class="board-center">
+              <div class="badges-row" id="badges-row" aria-label="学堂徽章"></div>
+              <div class="center-stage">
+                <div id="dice-box" class="dice-box" aria-label="骰子">⚀</div>
+                <div class="center-copy">
+                  <h2 id="center-title">准备出发！</h2>
+                  <p id="center-status" aria-live="polite">轮到小训练家掷骰子，开启精灵岛冒险。</p>
+                </div>
+              </div>
+              <div class="subject-legend">
+                <span class="tag chinese">🌿 语文</span>
+                <span class="tag math">🔥 数学</span>
+                <span class="tag english">💧 英语</span>
+                <span class="tag science">⚡ 科学</span>
+              </div>
+            </div>
+          </div>
+          <div class="board-footer">
+            <span>✦ 经过精灵学院领 +100 金币与 +1 星晶</span>
+            <span>自动存档 · 刷新不丢进度</span>
+          </div>
+        </section>
+
+        <!-- 右侧：玩家信息、行动/对战区、日志 -->
+        <aside class="sidebar">
+          <section class="panel players-panel">
+            <div class="panel-head">
+              <h2>冒险训练家</h2>
+              <span id="turn-indicator">当前回合</span>
+            </div>
+            <div id="players-list" class="players-list"></div>
+          </section>
+
+          <section class="panel action-panel" id="action-panel">
+            <div class="panel-head">
+              <h2 id="action-title">轮到你了</h2>
+              <span id="phase-tag" class="phase-tag">掷骰阶段</span>
+            </div>
+            <div id="action-body" class="action-body"></div>
+          </section>
+
+          <section class="panel log-panel">
+            <div class="panel-head">
+              <h2>冒险手记</h2>
+              <span>LIVE</span>
+            </div>
+            <div id="log-list" class="log-list" role="log" aria-live="polite"></div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- 底部：当前玩家的伙伴小队 -->
+      <section class="panel team-panel">
+        <div class="panel-head">
+          <h2 id="team-title">我的精灵伙伴（点击切换出战）</h2>
+          <span id="team-count">0 只</span>
+        </div>
+        <div id="team-grid" class="team-grid"></div>
+      </section>
+
+      <footer class="footer">
+        <span>精灵岛冒险 · 三年级全科亲子版</span>
+        <nav class="footer-links">
+          <a href="../block-academy/">🟩 切换：方块学园 2.5D 守城 ↗</a>
+        </nav>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 弹窗 1：精灵图鉴 -->
+  <dialog id="dialog-dex" class="modal">
+    <div class="modal-head">
+      <h2>📖 精灵岛图鉴（Lv.3 自动进化）</h2>
+      <button class="quiet modal-close" data-close="dialog-dex" type="button">✕</button>
+    </div>
+    <div id="dex-grid" class="dex-grid"></div>
+  </dialog>
+
+  <!-- 弹窗 2：个人错题本 & 家长出题面板 -->
+  <dialog id="dialog-parent" class="modal">
+    <div class="modal-head">
+      <h2>🎯 学习报告 · 个人错题本 & 家长出题</h2>
+      <button class="quiet modal-close" data-close="dialog-parent" type="button">✕</button>
+    </div>
+    <div class="parent-section">
+      <h3>孩子的首次独立答对率</h3>
+      <p class="hint-text">按科目累计，连对 3 题升一级，连续答错 2 题降一级。重试不重复计题，使用提示卡后答对可继续战斗。</p>
+      <div id="stats-grid" class="stats-grid"></div>
+    </div>
+    <div class="parent-section">
+      <h3>个人错题本</h3>
+      <p class="hint-text">答错或用提示卡的题会安排复习。独立答对一次后，隔天再答对一次就能移出。亲子帮答记在孩子名下。</p>
+      <div id="wrong-list" class="wrong-list"></div>
+    </div>
+    <div class="parent-section">
+      <h3>➕ 家长自定义加题（把本周听写/错题直接加进游戏）</h3>
+      <form id="custom-q-form" class="custom-q-form">
+        <div class="form-row">
+          <label>学科
+            <select id="cq-subject">
+              <option value="chinese">🌿 语文</option>
+              <option value="math">🔥 数学</option>
+              <option value="english">💧 英语</option>
+              <option value="science">⚡ 科学</option>
+            </select>
+          </label>
+          <label>知识点标签
+            <input id="cq-tag" type="text" placeholder="如：听写单词 / 单元测试" value="家长加题">
+          </label>
+        </div>
+        <label>题目内容
+          <input id="cq-prompt" type="text" required placeholder="例如：单词 &quot;watermelon&quot; 是什么水果？">
+        </label>
+        <div class="form-row">
+          <label>正确答案
+            <input id="cq-ans" type="text" required placeholder="填正确答案">
+          </label>
+          <label>干扰项 1
+            <input id="cq-w1" type="text" required placeholder="错误选项 1">
+          </label>
+        </div>
+        <div class="form-row">
+          <label>干扰项 2
+            <input id="cq-w2" type="text" placeholder="错误选项 2（可选）">
+          </label>
+          <label>干扰项 3
+            <input id="cq-w3" type="text" placeholder="错误选项 3（可选）">
+          </label>
+        </div>
+        <label>简短解析（选填）
+          <input id="cq-explain" type="text" placeholder="答完后给孩子看的小提示">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="primary">加入游戏题库</button>
+          <span id="cq-msg" class="form-msg"></span>
+        </div>
+      </form>
+      <div id="custom-q-list" class="custom-q-list"></div>
+    </div>
+  </dialog>
+
+  <!-- 弹窗 3：模式与昵称设置 -->
+  <dialog id="dialog-setup" class="modal modal-sm">
+    <div class="modal-head">
+      <h2>⚙️ 模式与昵称设置</h2>
+      <button class="quiet modal-close" data-close="dialog-setup" type="button">✕</button>
+    </div>
+    <form id="setup-form" class="setup-form">
+      <label>游玩模式
+        <select id="setup-mode">
+          <option value="coop">亲子双人同屏（推荐：轮流掷骰 + 帮答双倍经验）</option>
+          <option value="solo">单人闯关冒险</option>
+        </select>
+      </label>
+      <label>小训练家昵称
+        <input id="setup-child" type="text" maxlength="10" value="小训练家">
+      </label>
+      <label id="setup-parent-wrap">家长搭档昵称
+        <input id="setup-parent" type="text" maxlength="10" value="家长搭档">
+      </label>
+      <p class="hint-text">切换模式会开启一局新冒险（错题本与家长自定义题库会保留）。</p>
+      <div class="dialog-actions">
+        <button type="button" class="quiet modal-close" data-close="dialog-setup">取消</button>
+        <button type="submit" class="primary">应用并开始</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 弹窗 4：重新开局确认 -->
+  <dialog id="dialog-restart" class="modal modal-sm">
+    <h2>重新开始一局？</h2>
+    <p>当前棋盘位置、金币和本局精灵将重置（错题本和家长自定义题库会保留）。</p>
+    <div class="dialog-actions">
+      <button id="restart-cancel" class="quiet" type="button">继续本局</button>
+      <button id="restart-confirm" class="primary" type="button">确认重开</button>
+    </div>
+  </dialog>
+</body>
+</html>

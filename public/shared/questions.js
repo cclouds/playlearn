@@ -1,0 +1,626 @@
+/* 精灵岛冒险 · 三年级全科题库（语文/数学/英语/科学）+ 数学动态出题 */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.PlayLearnQuestions = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const BUILTIN_QUESTIONS = {
+    chinese: [
+      {
+        id: 'ch-q1', subject: 'chinese', tag: '古诗',
+        prompt: '《山行》中“停车坐爱枫林晚”的下一句是什么？',
+        options: ['霜叶红于二月花', '白云生处有人家', '荷尽已无擎雨盖', '碧水东流至此回'],
+        answer: 0,
+        explain: '杜牧《山行》：停车坐爱枫林晚，霜叶红于二月花。'
+      },
+      {
+        id: 'ch-q2', subject: 'chinese', tag: '古诗',
+        prompt: '“两岸青山相对出，孤帆一片日边来”描写的是哪座山？',
+        options: ['天门山', '庐山', '泰山', '敬亭山'],
+        answer: 0,
+        explain: '出自李白《望天门山》，描写天门山的雄奇景色。'
+      },
+      {
+        id: 'ch-q3', subject: 'chinese', tag: '古诗',
+        prompt: '“爆竹声中一岁除，春风送暖入屠苏”描写的是哪个传统节日？',
+        options: ['春节', '清明节', '端午节', '中秋节'],
+        answer: 0,
+        explain: '出自王安石《元日》，描写古代农历正月初一春节的热闹景象。'
+      },
+      {
+        id: 'ch-q4', subject: 'chinese', tag: '古诗',
+        prompt: '“泥融飞燕子，沙暖睡鸳鸯”描写的是什么季节？',
+        options: ['春季', '夏季', '秋季', '冬季'],
+        answer: 0,
+        explain: '出自杜甫《绝句》，冰雪融化、燕子飞来，是明丽的春天。'
+      },
+      {
+        id: 'ch-q5', subject: 'chinese', tag: '古诗',
+        prompt: '“欲把西湖比西子，淡妆浓抹总相宜”的作者是谁？',
+        options: ['苏轼', '李白', '杜甫', '白居易'],
+        answer: 0,
+        explain: '出自苏轼《饮湖上初晴后雨》。'
+      },
+      {
+        id: 'ch-q6', subject: 'chinese', tag: '成语',
+        prompt: '形容秋天树林被染成五颜六色的成语是？',
+        options: ['层林尽染', '春暖花开', '冰天雪地', '烈日炎炎'],
+        answer: 0,
+        explain: '“层林尽染”形容山上一层层的树林像染过一样，常用来描写秋景。'
+      },
+      {
+        id: 'ch-q7', subject: 'chinese', tag: '寓言成语',
+        prompt: '宋国农夫捡到一只撞死在树桩上的兔子，从此不耕地天天等兔子，这个寓言叫？',
+        options: ['守株待兔', '掩耳盗铃', '刻舟求剑', '画蛇添足'],
+        answer: 0,
+        explain: '《守株待兔》告诉我们不能心存侥幸，要靠踏实努力。'
+      },
+      {
+        id: 'ch-q8', subject: 'chinese', tag: '词语',
+        prompt: '下列哪个词语与“五谷丰登”一样，都是描写秋天的？',
+        options: ['金桂飘香', '莺歌燕舞', '骄阳似火', '鹅毛大雪'],
+        answer: 0,
+        explain: '桂花在秋天开放，“金桂飘香”是描写秋天的四字词语。'
+      },
+      {
+        id: 'ch-q9', subject: 'chinese', tag: '近反义词',
+        prompt: '“谦虚”的反义词是哪一个？',
+        options: ['骄傲', '虚心', '认真', '勇敢'],
+        answer: 0,
+        explain: '谦虚的反义词是骄傲。'
+      },
+      {
+        id: 'ch-q10', subject: 'chinese', tag: '修辞',
+        prompt: '“星星是夜空的纽扣。”这句话运用了什么修辞手法？',
+        options: ['比喻', '拟人', '排比', '夸张'],
+        answer: 0,
+        explain: '把“星星”比作“纽扣”，这是比喻句。'
+      },
+      {
+        id: 'ch-q11', subject: 'chinese', tag: '词语积累',
+        prompt: '下面哪个成语和身体部位无关？',
+        options: ['秋高气爽', '提心吊胆', '手忙脚乱', '面红耳赤'],
+        answer: 0,
+        explain: '提心吊胆、手忙脚乱、面红耳赤都含有人体部位字，秋高气爽没有。'
+      },
+      {
+        id: 'ch-q12', subject: 'chinese', tag: '病句修改',
+        prompt: '下面哪句话没有语病？',
+        options: [
+          '他穿着一件蓝色的上衣，戴着一顶红色的帽子。',
+          '他穿着一件蓝色的上衣和一顶红色的帽子。',
+          '我估计他今天一定不会来。',
+          '菜园里种着西红柿、黄瓜、西瓜和茄子等蔬菜。'
+        ],
+        answer: 0,
+        explain: '帽子不能用“穿”，要搭配“戴”；“估计”和“一定”矛盾；西瓜是水果不是蔬菜。'
+      },
+      {
+        id: 'ch-q13', subject: 'chinese', tag: '字音字形',
+        prompt: '“假日”的“假”和下面哪个词里的“假”读音相同？',
+        options: ['放假', '真假', '假如', '假山'],
+        answer: 0,
+        explain: '“假日”和“放假”都读 jià；真假、假如、假山读 jiǎ。'
+      },
+      {
+        id: 'ch-q14', subject: 'chinese', tag: '古诗',
+        prompt: '“竹外桃花三两枝，春江水暖鸭先知”出自苏轼的哪首诗？',
+        options: ['《惠崇春江晚景》', '《清明》', '《九月九日忆山东兄弟》', '《绝句》'],
+        answer: 0,
+        explain: '这首题画诗是苏轼写的《惠崇春江晚景》。'
+      },
+      {
+        id: 'ch-q15', subject: 'chinese', tag: '成语',
+        prompt: '“井底之蛙”这个成语用来比喻什么样的人？',
+        options: ['见识短浅的人', '游泳很厉害的人', '力气很大的人', '说话很快的人'],
+        answer: 0,
+        explain: '青蛙坐在井底只看见井口那么大的天，比喻目光短浅、见识狭窄。'
+      },
+      {
+        id: 'ch-q16', subject: 'chinese', tag: '传统文化',
+        prompt: '“独在异乡为异客，每逢佳节倍思亲”中的“佳节”指的是？',
+        options: ['重阳节', '元宵节', '端午节', '中秋节'],
+        answer: 0,
+        explain: '王维《九月九日忆山东兄弟》中农历九月初九是重阳节。'
+      }
+    ],
+
+    math: [
+      {
+        id: 'ma-q1', subject: 'math', tag: '时间换算',
+        prompt: '小明 8:35 开始写作业，经过 40 分钟写完，写完时是几点几分？',
+        options: ['9:15', '9:05', '9:25', '8:75'],
+        answer: 0,
+        explain: '35 分 + 40 分 = 75 分 = 1 小时 15 分，8 时 + 1 小时 15 分 = 9:15。'
+      },
+      {
+        id: 'ma-q2', subject: 'math', tag: '周长',
+        prompt: '一个长方形花坛长 12 米，宽 8 米，绕花坛走一圈是多少米？',
+        options: ['40 米', '20 米', '96 米', '32 米'],
+        answer: 0,
+        explain: '长方形周长 = (长 + 宽) × 2 = (12 + 8) × 2 = 40 米。'
+      },
+      {
+        id: 'ma-q3', subject: 'math', tag: '面积',
+        prompt: '一张正方形手工纸的边长是 9 厘米，它的面积是多少平方厘米？',
+        options: ['81 平方厘米', '36 平方厘米', '18 平方厘米', '72 平方厘米'],
+        answer: 0,
+        explain: '正方形面积 = 边长 × 边长 = 9 × 9 = 81 平方厘米。'
+      },
+      {
+        id: 'ma-q4', subject: 'math', tag: '单位换算',
+        prompt: '3 千米 500 米合起来是多少米？',
+        options: ['3500 米', '3050 米', '350 米', '800 米'],
+        answer: 0,
+        explain: '1 千米 = 1000 米，3 千米 = 3000 米，再加 500 米就是 3500 米。'
+      },
+      {
+        id: 'ma-q5', subject: 'math', tag: '分数初步',
+        prompt: '把一个披萨平均分成 8 块，小刚吃了 3 块，还剩下这个披萨的几分之几？',
+        options: ['5/8', '3/8', '5/3', '1/8'],
+        answer: 0,
+        explain: '一共 8 块，吃了 3 块，还剩 8 - 3 = 5 块，即 5/8。'
+      },
+      {
+        id: 'ma-q6', subject: 'math', tag: '两步应用题',
+        prompt: '每盒彩笔 15 元，买 4 盒彩笔，付给收银员 100 元，应找回多少元？',
+        options: ['40 元', '60 元', '45 元', '35 元'],
+        answer: 0,
+        explain: '4 盒共 15 × 4 = 60 元，100 - 60 = 40 元。'
+      },
+      {
+        id: 'ma-q7', subject: 'math', tag: '倍数问题',
+        prompt: '动物园里有 9 只猴子，小鸟的数量是猴子的 6 倍，猴子和小鸟一共有多少只？',
+        options: ['63 只', '54 只', '45 只', '15 只'],
+        answer: 0,
+        explain: '小鸟有 9 × 6 = 54 只，一共 54 + 9 = 63 只。'
+      },
+      {
+        id: 'ma-q8', subject: 'math', tag: '有余数除法',
+        prompt: '29 个苹果，每 4 个装一袋，至少需要多少个袋子才能全部装完？',
+        options: ['8 个', '7 个', '6 个', '9 个'],
+        answer: 0,
+        explain: '29 ÷ 4 = 7 袋余 1 个，剩下的 1 个也需要 1 个袋子，共 8 个袋子。'
+      },
+      {
+        id: 'ma-q9', subject: 'math', tag: '年月日',
+        prompt: '下面哪个月份有 31 天？',
+        options: ['8 月', '4 月', '6 月', '9 月'],
+        answer: 0,
+        explain: '1、3、5、7、8、10、12 月都是大月，各有 31 天。'
+      },
+      {
+        id: 'ma-q10', subject: 'math', tag: '方向与位置',
+        prompt: '面向太阳升起的东方站立，你的左手边是什么方向？',
+        options: ['北方', '南方', '西方', '东南方'],
+        answer: 0,
+        explain: '面东背西，左北右南。'
+      },
+      {
+        id: 'ma-q11', subject: 'math', tag: '小数初步',
+        prompt: '一支铅笔 0.8 元，一块橡皮 1.5 元，买这两样一共花多少元？',
+        options: ['2.3 元', '1.3 元', '2.2 元', '2.5 元'],
+        answer: 0,
+        explain: '0.8 + 1.5 = 2.3 元（8 角 + 1 元 5 角 = 2 元 3 角）。'
+      },
+      {
+        id: 'ma-q12', subject: 'math', tag: '周长反推',
+        prompt: '用一根 36 厘米长的铁丝围成一个正方形，这个正方形的边长是多少厘米？',
+        options: ['9 厘米', '6 厘米', '12 厘米', '18 厘米'],
+        answer: 0,
+        explain: '正方形四条边相等，边长 = 36 ÷ 4 = 9 厘米。'
+      }
+    ],
+
+    english: [
+      {
+        id: 'en-q1', subject: 'english', tag: '单词 · 动物', speakText: 'elephant',
+        prompt: '单词 "elephant" 的中文意思是什么？',
+        options: ['大象', '长颈鹿', '老虎', '熊猫'],
+        answer: 0,
+        explain: 'elephant 表示“大象”。'
+      },
+      {
+        id: 'en-q2', subject: 'english', tag: '单词 · 颜色', speakText: 'orange',
+        prompt: '下面哪个单词表示“橙色 / 橙子”？',
+        options: ['orange', 'purple', 'brown', 'yellow'],
+        answer: 0,
+        explain: 'orange 既可以表示橙色，也可以表示橙子。'
+      },
+      {
+        id: 'en-q3', subject: 'english', tag: '单词 · 文具', speakText: 'eraser',
+        prompt: '你想向同学借一块“橡皮”，应该说哪个单词？',
+        options: ['eraser', 'ruler', 'pencil', 'crayon'],
+        answer: 0,
+        explain: 'eraser 橡皮，ruler 尺子，pencil 铅笔，crayon 蜡笔。'
+      },
+      {
+        id: 'en-q4', subject: 'english', tag: '日常对话', speakText: 'Nice to meet you!',
+        prompt: '别人对你说 "Nice to meet you!"，你最礼貌的回答是？',
+        options: ['Nice to meet you, too!', 'Good night!', 'I am ten.', 'Here you are.'],
+        answer: 0,
+        explain: '初次见面说“很高兴见到你”，回答“我也很高兴见到你！”。'
+      },
+      {
+        id: 'en-q5', subject: 'english', tag: '单词 · 家庭', speakText: 'grandmother',
+        prompt: '"grandmother" 指的是家里的哪位亲人？',
+        options: ['奶奶 / 外婆', '爷爷 / 外公', '阿姨 / 姑姑', '姐姐'],
+        answer: 0,
+        explain: 'grandmother（也可简称 grandma）指奶奶或外婆。'
+      },
+      {
+        id: 'en-q6', subject: 'english', tag: '单词 · 水果', speakText: 'strawberry',
+        prompt: '"strawberry" 是哪种好吃的水果？',
+        options: ['草莓', '西瓜', '葡萄', '香蕉'],
+        answer: 0,
+        explain: 'strawberry 草莓，watermelon 西瓜，grape 葡萄，banana 香蕉。'
+      },
+      {
+        id: 'en-q7', subject: 'english', tag: '句型', speakText: 'How many kites do you see?',
+        prompt: '想问“你看见了多少只风筝？”，横线上该填：____ kites do you see?',
+        options: ['How many', 'How old', 'What colour', 'Where is'],
+        answer: 0,
+        explain: '询问可数名词的数量用 How many。'
+      },
+      {
+        id: 'en-q8', subject: 'english', tag: '方位词', speakText: 'under the desk',
+        prompt: '书包在“课桌下面”，英文怎么说？',
+        options: ['under the desk', 'on the desk', 'in the desk', 'behind the desk'],
+        answer: 0,
+        explain: 'under 在……下面，on 在……上面，in 在……里面。'
+      },
+      {
+        id: 'en-q9', subject: 'english', tag: '数字', speakText: 'fifteen',
+        prompt: '英语数字 "fifteen" 是多少？',
+        options: ['15', '14', '50', '5'],
+        answer: 0,
+        explain: 'fifteen 是 15，fourteen 是 14，fifty 是 50。'
+      },
+      {
+        id: 'en-q10', subject: 'english', tag: '反义词', speakText: 'tall and short',
+        prompt: '形容长颈鹿很高用 "tall"，它的反义词（矮的）是？',
+        options: ['short', 'long', 'thin', 'big'],
+        answer: 0,
+        explain: 'tall（高的）的反义词是 short（矮的）。'
+      },
+      {
+        id: 'en-q11', subject: 'english', tag: '单词 · 食物', speakText: 'Can I have some water, please?',
+        prompt: '口渴了说 "Can I have some water, please?"，其中 "water" 是什么？',
+        options: ['水', '牛奶', '果汁', '面包'],
+        answer: 0,
+        explain: 'water 水，milk 牛奶，juice 果汁，bread 面包。'
+      },
+      {
+        id: 'en-q12', subject: 'english', tag: '日常对话', speakText: 'Where are you from?',
+        prompt: '别人问 "Where are you from?"，你应该怎么回答？',
+        options: ["I'm from China.", "I'm fine, thank you.", 'I like apples.', 'It is a cat.'],
+        answer: 0,
+        explain: 'Where are you from? 问“你来自哪里？”，回答 I\'m from China.。'
+      },
+      {
+        id: 'en-q13', subject: 'english', tag: '单词 · 身体', speakText: 'Touch your nose',
+        prompt: '老师说 "Touch your nose!"，你应该摸哪里？',
+        options: ['鼻子', '耳朵', '嘴巴', '眼睛'],
+        answer: 0,
+        explain: 'nose 鼻子，ear 耳朵，mouth 嘴巴，eye 眼睛。'
+      },
+      {
+        id: 'en-q14', subject: 'english', tag: '单词 · 动物', speakText: 'giraffe',
+        prompt: '脖子长长的动物 "giraffe" 是什么？',
+        options: ['长颈鹿', '斑马', '猴子', '熊'],
+        answer: 0,
+        explain: 'giraffe 是长颈鹿，It is so tall!'
+      }
+    ],
+
+    science: [
+      {
+        id: 'sc-q1', subject: 'science', tag: '水的三态',
+        prompt: '在标准大气压下，水烧开沸腾时的温度大约是多少摄氏度？',
+        options: ['100℃', '0℃', '50℃', '37℃'],
+        answer: 0,
+        explain: '水在 0℃ 结冰，在 100℃ 沸腾变成大量水蒸气。'
+      },
+      {
+        id: 'sc-q2', subject: 'science', tag: '磁铁性质',
+        prompt: '把两块磁铁的 N 极和 N 极互相靠近，会发生什么现象？',
+        options: ['互相排斥', '互相吸引', '没有任何反应', '失去磁性'],
+        answer: 0,
+        explain: '磁铁的规律是：同极相斥，异极相吸。'
+      },
+      {
+        id: 'sc-q3', subject: 'science', tag: '空气',
+        prompt: '热气球能飞上天空，主要是利用了空气的什么特点？',
+        options: ['热空气比冷空气轻，会上升', '热空气更重，会下沉', '空气有颜色', '空气不能被压缩'],
+        answer: 0,
+        explain: '加热气球内的空气后，热空气变轻产生向上的升力。'
+      },
+      {
+        id: 'sc-q4', subject: 'science', tag: '动物生命周期',
+        prompt: '蚕的一生要经历四个阶段，正确的顺序是？',
+        options: ['卵 → 幼虫 → 蛹 → 成虫', '卵 → 蛹 → 幼虫 → 成虫', '幼虫 → 卵 → 蛹 → 成虫', '卵 → 成虫 → 蛹 → 幼虫'],
+        answer: 0,
+        explain: '蚕是完全变态发育昆虫：卵 → 幼虫（蚕宝宝）→ 蛹（蚕茧里）→ 成虫（蚕蛾）。'
+      },
+      {
+        id: 'sc-q5', subject: 'science', tag: '溶解',
+        prompt: '下面哪种物质放入水中搅拌后，能够均匀溶解？',
+        options: ['食盐', '沙子', '食用油', '小石子'],
+        answer: 0,
+        explain: '食盐和白糖能溶解在水中，沙子、石子和食用油不溶于水。'
+      },
+      {
+        id: 'sc-q6', subject: 'science', tag: '植物生长',
+        prompt: '绿色植物的哪一部分主要负责从土壤中吸收水分和养料？',
+        options: ['根', '花', '果实', '种子'],
+        answer: 0,
+        explain: '植物的根用来固定植株，并从土壤中吸收水分和矿物质。'
+      },
+      {
+        id: 'sc-q7', subject: 'science', tag: '太阳与影子',
+        prompt: '晴天从早晨到中午，操场上旗杆的影子长度会怎么变化？',
+        options: ['由长变短', '由短变长', '一直不变', '先变长再消失'],
+        answer: 0,
+        explain: '早晨太阳低、影子长；中午太阳高、影子最短；傍晚又变长。'
+      },
+      {
+        id: 'sc-q8', subject: 'science', tag: '天气观测',
+        prompt: '风向标箭头指向“北”时，说明现在刮的是什么风？',
+        options: ['北风', '南风', '东风', '西风'],
+        answer: 0,
+        explain: '风向是指风吹来的方向，风向标的箭头指向风吹来的方向。'
+      },
+      {
+        id: 'sc-q9', subject: 'science', tag: '地球与月球',
+        prompt: '我们在夜晚看到明亮的月亮，月光其实是从哪里来的？',
+        options: ['月球反射太阳的光', '月球自己像灯泡一样发光', '星星照亮了地球', '云层发出的光'],
+        answer: 0,
+        explain: '月球本身不发光，我们看到的月光是它反射的太阳光。'
+      },
+      {
+        id: 'sc-q10', subject: 'science', tag: '水蒸气凝结',
+        prompt: '夏天从冰箱拿出冰镇饮料，瓶子外壁很快出现小水珠，这些小水珠来自？',
+        options: ['空气中的水蒸气遇冷凝结', '饮料从瓶子里漏出来了', '冰块直接穿过了瓶壁', '手上的汗水'],
+        answer: 0,
+        explain: '空气中看不见的水蒸气遇到冰冷的瓶壁，凝结成小水珠。'
+      },
+      {
+        id: 'sc-q11', subject: 'science', tag: '磁铁应用',
+        prompt: '指南针能指示南北方向，是因为地球本身就像一块巨大的什么？',
+        options: ['磁铁', '电池', '透镜', '海绵'],
+        answer: 0,
+        explain: '地球有地磁场，磁针会受地磁场作用指示南北方向。'
+      },
+      {
+        id: 'sc-q12', subject: 'science', tag: '物体运动',
+        prompt: '把一个小木块放在斜面上，让斜面坡度变大，木块滑下来的速度会？',
+        options: ['变快', '变慢', '不变', '向上滑'],
+        answer: 0,
+        explain: '斜面坡度越大，物体在斜面上向下滑动或滚动的速度越快。'
+      }
+    ]
+  };
+
+  function randInt(min, max, rng) {
+    const r = typeof rng === 'function' ? rng() : Math.random();
+    return min + Math.floor(r * (max - min + 1));
+  }
+
+  function shuffleOptions(question, rng) {
+    const pairs = question.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === question.answer
+    }));
+    // Fisher-Yates shuffle
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const r = typeof rng === 'function' ? rng() : Math.random();
+      const j = Math.floor(r * (i + 1));
+      const tmp = pairs[i];
+      pairs[i] = pairs[j];
+      pairs[j] = tmp;
+    }
+    return Object.assign({}, question, {
+      options: pairs.map(p => p.text),
+      answer: pairs.findIndex(p => p.isCorrect)
+    });
+  }
+
+  // 动态生成三年级数学计算题（保证永远有新题）
+  function generateDynamicMath(rng, level = 1) {
+    const kind = randInt(0, 3, rng);
+    if (kind === 0) {
+      // 两位数乘一位数（如 24 × 3）
+      const a = randInt(12, [19, 39, 89][level], rng);
+      const b = randInt(2, [3, 6, 9][level], rng);
+      const ans = a * b;
+      const distractors = [ans + b, ans - b, ans + 10];
+      return {
+        id: `ma-dyn-mul-${a}x${b}`,
+        subject: 'math',
+        tag: '口算 · 乘法',
+        hints: [`把 ${a} 拆成 ${a - a % 10} 和 ${a % 10}，分别乘 ${b}。`,
+          `把 ${(a - a % 10) * b} 和 ${a % 10 * b} 加起来。`],
+        prompt: `算一算：${a} × ${b} = ?`,
+        options: [String(ans), String(distractors[0]), String(distractors[1]), String(distractors[2])],
+        answer: 0,
+        explain: `把 ${a} 拆成 ${Math.floor(a / 10) * 10} + ${a % 10}，分别乘 ${b} 再相加，得 ${ans}。`
+      };
+    }
+    if (kind === 1) {
+      // 三位数加减法
+      const a = randInt(140, [199, 480, 750][level], rng);
+      const b = randInt(20, Math.min(a, [59, 220, 249][level]), rng);
+      const isAdd = randInt(0, 1, rng) === 0;
+      const ans = isAdd ? a + b : a - b;
+      const op = isAdd ? '+' : '-';
+      const distractors = [ans + 10, ans >= 10 ? ans - 10 : ans + 1, ans + 100];
+      return {
+        id: `ma-dyn-add-${a}${op}${b}`,
+        subject: 'math',
+        tag: '口算 · 加减',
+        hints: ['把相同数位对齐，从个位算起。', `先算 ${a} ${op} ${b - b % 10}，再算 ${op} ${b % 10}。`],
+        prompt: `算一算：${a} ${op} ${b} = ?`,
+        options: [String(ans), String(distractors[0]), String(distractors[1]), String(distractors[2])],
+        answer: 0,
+        explain: `${a} ${op} ${b} = ${ans}，注意进位和退位哦！`
+      };
+    }
+    if (kind === 2) {
+      // 整除两位数除以一位数
+      const divisor = randInt(2, 8, rng);
+      const quotient = randInt(11, [14, 24, 45][level], rng);
+      const dividend = divisor * quotient;
+      const distractors = [quotient + 1, quotient - 1, quotient + 2];
+      return {
+        id: `ma-dyn-div-${dividend}d${divisor}`,
+        subject: 'math',
+        tag: '口算 · 除法',
+        hints: [`想一想，几乘 ${divisor} 等于 ${dividend}？`, `先分出 ${10 * divisor}，剩下的 ${dividend - 10 * divisor} 再除以 ${divisor}，最后加上 10。`],
+        prompt: `算一算：${dividend} ÷ ${divisor} = ?`,
+        options: [String(quotient), String(distractors[0]), String(distractors[1]), String(distractors[2])],
+        answer: 0,
+        explain: `因为 ${quotient} × ${divisor} = ${dividend}，所以结果是 ${quotient}。`
+      };
+    }
+    // 长方形周长动态题
+    const w = randInt(4, 10, rng);
+    const l = w + randInt(2, 8, rng);
+    const ans = (l + w) * 2;
+    return {
+      hints: ['周长是沿草坪走一圈的长度。', `先算一长一宽共多少米，再把 ${l + w} 米乘 2。`],
+      id: `ma-dyn-peri-${l}x${w}`,
+      subject: 'math',
+      tag: '几何 · 周长',
+      prompt: `一块长方形草坪长 ${l} 米、宽 ${w} 米，它的周长是多少米？`,
+      options: [`${ans} 米`, `${l + w} 米`, `${l * w} 米`, `${ans + 4} 米`],
+      answer: 0,
+      explain: `长方形周长 = (${l} + ${w}) × 2 = ${ans} 米。`
+    };
+  }
+
+  // 各科按题号对应基础、常规和挑战三个层次。
+  const levels = {
+    chinese: [1,1,0,0,2,0,0,1,0,1,1,2,2,2,1,2],
+    math: [2,1,0,1,1,2,2,2,0,0,1,0],
+    english: [0,0,0,1,0,1,2,2,0,1,1,2,1,0],
+    science: [0,0,1,1,0,0,1,2,1,2,1,2]
+  };
+  const clues = {
+    chinese: [
+      '诗人停车，是为了看什么景色？|找写秋叶颜色的那一句。',
+      '把诗句和诗题连起来背。|这首李白的诗题以“望”开头，山名里有“门”。',
+      '“一岁除”是旧的一年过去了。|想一想，哪个节日迎接新年？',
+      '留意燕子飞回和泥土解冻。|冰雪刚融化，天气开始变暖。',
+      '这位诗人也写过《题西林壁》。|他的号是东坡居士。',
+      '先找表示树林的字。|想象一层层树叶像被染过颜色。',
+      '故事里，农夫在树桩旁等什么？|成语里的“株”指树桩。',
+      '想想秋天会闻到什么花香。|中秋前后，桂花开了。',
+      '反义词的意思要相反。|觉得自己了不起、不愿听别人意见，会怎样形容？',
+      '星星能扣住衣服吗？|句子把星星说成了另一种东西。',
+      '题目问的是“无关”。|划掉带心、胆、手、脚、面、耳的选项。',
+      '检查动作和物品搭配得对不对。|衣服用“穿”，帽子用“戴”。',
+      '先把“假日”读出来。|这里的“假”读第四声，跟休息有关。',
+      '找出诗句里的季节和地点。|题目中有春天的江景。',
+      '青蛙从井底能看见多大的天？|它看得少，却以为世界只有那么大。',
+      '回想诗题《九月九日忆山东兄弟》。|农历九月初九有登高的习俗。'
+    ],
+    math: [
+      '先看看离 9 点还差多久。|到 9 点用了 25 分钟，再算剩下的时间。',
+      '绕一圈要走几条边？|两条长加两条宽，先算 12 加 8。',
+      '问的是面积，单位是平方厘米。|每行 9 格，一共有 9 行。',
+      '先把千米换成米。|1 千米是 1000 米，换完再加 500 米。',
+      '总份数不变。|分母用 8，分子算 8 减 3。',
+      '先算 4 盒彩笔花多少钱。|用 100 减去 15 乘 4 的积。',
+      '问题里有“一共”两个字。|先算 9 乘 6，再加上猴子的数量。',
+      '先算能装满几袋。|7 袋装了 28 个，剩下的苹果怎么办？',
+      '用拳头上的凸起数大月。|七月和紧挨着它的下一个月都是大月。',
+      '想象地图上方是北，右边是东。|把自己转向地图右边，看左手指向哪边。',
+      '把元换成角再相加。|先算 8 角加 15 角，满 10 角换 1 元。',
+      '正方形的四条边一样长。|把 36 厘米平均分成 4 份。'
+    ],
+    english: [
+      '想一想这种动物的样子。|它有长鼻子和大耳朵。','这个词既是水果也是颜色。|它以字母 o 开头。',
+      '想一想擦掉铅笔字的动作。|这个词以 e 开头，和 erase 有关。',
+      '对方是在初次见面时问好。|用表示“我也一样”的词回应。',
+      '看看单词后半部分 mother。|这是比妈妈高一辈的女性长辈。',
+      'berry 常出现在浆果名字里。|这种红色水果表面有小籽。',
+      '问题问的是数量。|kites 可以数，找表示“多少个”的问法。',
+      '想象书包和桌面的位置。|排除里面、上面和后面。',
+      '区分 -teen 和 -ty。|这是十几，个位与 five 有关。',
+      '题目问的是相反的意思。|这个词也可以表示“短的”。',
+      '注意口渴时想喝什么。|它无色无味，可以解渴。',
+      'from 表示来自哪里。|回答中要出现地名或国家名。',
+      'Touch 是摸一摸。|找能闻到花香的身体部位。',
+      '想想哪种动物能吃到树顶的叶子。|它的脖子特别长，身上有斑纹。'
+    ],
+    science: [
+      '想想温度计上水的沸点。|标准气压下，沸点比冰点高一百摄氏度。',
+      '两个磁极的字母相同。|想想同极靠近时，手会感受到推力还是拉力。',
+      '想想气球里的火焰有什么作用。|同样体积的空气，加热后会变轻。',
+      '先找蚕宝宝从哪里来。|蚕宝宝结茧后先变成蛹，再变成蛾。',
+      '想想厨房里调味时会发生什么。|这种白色颗粒会让整杯水都有咸味。',
+      '哪一部分和土壤直接接触？|找通常埋在地下、能吸水的部分。',
+      '想想太阳在天空中的位置。|太阳越高，影子越短。',
+      '风向指风吹来的方向。|箭头迎着风，看看它指向哪边。',
+      '月球自己会发光吗？|想想阳光照到月球后会去哪里。',
+      '小水珠在瓶子外面。|空气里也有看不见的水蒸气。',
+      '想想指南针的指针是什么做的。|地球周围有磁场。',
+      '想象在两个不同坡度的滑梯上往下滑。|从静止开始滑相同距离，陡坡用时更短。'
+    ]
+  };
+  for (const [subject, bank] of Object.entries(BUILTIN_QUESTIONS)) {
+    bank.forEach((q, i) => {
+      q.level = levels[subject][i];
+      q.hints = clues[subject][i].split('|');
+    });
+  }
+
+  // 根据学科、错题池、自定义题库抽取 1 道题
+  function pickQuestion(subject, opts) {
+    const options = opts || {};
+    const rng = options.rng || Math.random;
+    const customQuestions = Array.isArray(options.customQuestions)
+      ? options.customQuestions.filter(q => q.subject === subject)
+      : [];
+    const wrongQueue = Array.isArray(options.wrongQueue)
+      ? options.wrongQueue.filter(q => q.subject === subject)
+      : [];
+    const recentIds = new Set(options.recentIds || []);
+
+    // 1. 优先 45% 概率复现“错题通缉”题目（强化记忆）
+    if (wrongQueue.length > 0 && rng() < 0.45) {
+      const idx = Math.floor(rng() * wrongQueue.length);
+      const picked = Object.assign({}, wrongQueue[idx], { isWrongReview: true });
+      return shuffleOptions(picked, rng);
+    }
+
+    // 2. 数学 35% 概率动态出题
+    if (subject === 'math' && rng() < 0.35) {
+      const dynamic = generateDynamicMath(rng, options.level);
+      dynamic.level = options.level ?? 1;
+      if (!options.blocked?.has(dynamic.id) && !recentIds.has(dynamic.id)) {
+        return shuffleOptions(dynamic, rng);
+      }
+    }
+
+    // 3. 合并内置题库 + 家长自定义题库，优先避开最近刚做过的题
+    const pool = (BUILTIN_QUESTIONS[subject] || BUILTIN_QUESTIONS.chinese).concat(customQuestions);
+    const available = pool.filter(q => !options.blocked?.has(q.id));
+    const fresh = available.filter(q => !recentIds.has(q.id));
+    const choices = fresh.length ? fresh : available;
+    const matched = choices.filter(q => (q.level ?? 1) === options.level ||
+      (options.level !== undefined && q.id.startsWith('custom-')));
+    const candidates = matched.length ? matched : choices;
+    const picked = candidates[Math.floor(rng() * candidates.length)];
+    return shuffleOptions(picked, rng);
+  }
+
+  return {
+    BUILTIN_QUESTIONS,
+    generateDynamicMath,
+    pickQuestion,
+    shuffleOptions
+  };
+});

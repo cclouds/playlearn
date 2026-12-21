@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e293b">
+  <title>方块学园 · 2.5D 三年级亲子守城</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../shared/questions.js"></script>
+  <script defer src="adventure.js"></script>
+  <script defer src="expedition-ui.js"></script>
+  <script defer src="village.js"></script>
+  <script defer src="village-ui.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a href="../../" style="color:inherit;white-space:nowrap;text-decoration:none;font-weight:700">← 大厅</a>
+      <div class="brand">
+        <span class="brand-cube" aria-hidden="true">🟩</span>
+        <div>
+          <strong>方块学园 · 2.5D 亲子守城 · PlayLearn</strong>
+          <small>三年级四科 · 家园经营 × 伙伴探险 × 五章守城</small>
+        </div>
+      </div>
+      <div class="hud-pills">
+        <span id="phase-pill" class="pill day">☀️ 第 1 天 · 白天</span>
+        <span id="core-pill" class="pill core">❤️ 基地 10/10</span>
+        <span id="sword-pill" class="pill sword">🗡️ 木剑 Lv.1</span>
+        <button id="btn-night" class="action-pill" type="button">🌙 立刻入夜迎战</button>
+        <button id="btn-restart" class="quiet" type="button">↻ 重新开荒</button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <!-- 左侧：2.5D 立体方块世界 + 底部 快捷栏 -->
+      <section class="world-col">
+        <div class="mission"><button id="home-open" class="open-book">🏡 家园</button><button id="explore">🧭 出发探险</button><button class="open-book" id="base-book">📖 图鉴与合成</button><strong id="chapter"></strong><span id="wave"></span></div>
+        <div class="forecast"><span id="event"></span><button id="routes" aria-pressed="true">显示进攻路线</button></div>
+        <div class="canvas-frame">
+          <canvas id="world-canvas" width="900" height="660" aria-label="2.5D 方块学园地图"></canvas>
+          <div class="zone-badges" aria-hidden="true">
+            <span class="zb tl">🌲 语文森林</span>
+            <span class="zb tr">💎 数学矿洞</span>
+            <span class="zb bl">📘 英语海湾</span>
+            <span class="zb br">⚡ 科学遗迹</span>
+          </div>
+          <div id="gameover-overlay" class="gameover-overlay" hidden>
+            <div class="gameover-card">
+              <h3>💥 基地核心被攻破了！</h3>
+              <p id="diagnosis"></p><p id="gameover-summary">本次守住了 0 个夜晚，消灭 0 只怪物。</p>
+              <button id="btn-gameover-retry" class="craft-btn" type="button">🔄 再来一局（保留错题本）</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="night-banner" hidden>自动迎战中 · 点怪靠近集火，点空地换位</div>
+        <div id="inspect" hidden></div>
+        <div id="tool-tip"></div>
+        <div class="hotbar-wrap">
+          <div id="hotbar" class="hotbar" role="toolbar" aria-label="快捷工具与方块栏"></div>
+          <button id="btn-craft-sword" class="craft-btn" type="button">⚒️ 升级武器</button>
+        </div>
+
+        <div class="controls-bar">
+          <span>🎮 <b>亲子双人键盘：</b> 小队长 <code>W A S D</code> · 家长 <code>↑ ↓ ← →</code>（碰矿采集，碰怪集火）</span>
+          <span class="touch-switch">
+            👆 点击控制：
+            <button id="btn-ctrl-p0" class="ctrl-btn active" type="button">🧢 小队长</button>
+            <button id="btn-ctrl-p1" class="ctrl-btn" type="button">🎒 家长</button>
+          </span>
+        </div>
+      </section>
+
+      <!-- 右侧：背包资源、任务进度、错题与日志 -->
+      <aside class="side-col">
+        <section class="card">
+          <div class="card-head"><h2>🛡️ 守城小队</h2><span id="tower-count"></span></div>
+          <label>小队长 <select id="job0"></select></label>
+          <label>家长 <select id="job1"></select></label>
+          <div id="skills" hidden><button id="skill0"></button><button id="skill1"></button></div>
+          <div id="loadouts"></div>
+          <p id="strategy"></p>
+          <details id="traits"><summary></summary><div></div></details>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>🎒 共享资源背包</h2>
+            <span id="streak-badge">🔥 连对 0</span>
+          </div>
+          <div id="inventory-grid" class="inventory-grid"></div>
+          <p id="day-tip" class="day-tip"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>✨ 知识加成 · 可选</h2>
+            <span id="wrong-count">错题 0</span>
+          </div>
+          <div class="bonus-head"><span id="charges"></span><select aria-label="挑战科目" id="subject"></select></div>
+          <div id="powers"></div>
+          <div id="stats-row" class="stats-row"></div>
+        </section>
+
+        <section id="report" class="card" hidden>
+          <div class="card-head"><h2 id="report-title"></h2><label><input type="checkbox" id="totals">累计</label></div>
+          <div id="damage"></div><p id="loss"></p>
+        </section>
+        <section class="card log-card">
+          <div class="card-head">
+            <h2>📜 方块日志</h2>
+            <span id="score-badge">积分 0</span>
+          </div>
+          <div id="log-list" class="log-list" role="log" aria-live="polite"></div>
+        </section>
+
+        <div class="nav-links">
+          <a href="../island-adventure/">🏝️ 切换：三年级精灵岛冒险 ↗</a>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 可选挑战 -->
+  <dialog id="village" aria-labelledby="home-title">
+    <header>
+      <div><small id="home-day"></small><h2 id="home-title"></h2></div>
+      <b id="home-gold"></b>
+      <button id="home-close">回基地</button>
+    </header>
+    <nav aria-label="家园设施">
+      <button data-home="fields">🌾 农田</button>
+      <button data-home="jobs">🏠 村民</button>
+      <button data-home="kitchen">🍞 厨房</button>
+      <button data-home="market">🛒 集市</button>
+    </nav>
+    <div id="home-warehouse"></div>
+    <section id="home-panel"></section>
+    <div id="home-notice" role="status"></div>
+    <div id="home-yesterday"></div>
+    <footer>守住一夜后，按收获、采集、加工的顺序结算。当天可随时调整分工。</footer>
+  </dialog>
+  <dialog id="expedition" aria-labelledby="area">
+    <div class="journey-head">
+      <div><small id="coords"></small><h2 id="area"></h2></div>
+      <b id="stamina"></b>
+      <button id="return-home">🏰 免费回城</button>
+    </div>
+    <div class="journey-body">
+      <section>
+        <div id="discovery" aria-live="polite"></div>
+        <div id="site-actions"></div>
+        <div class="terrain"><canvas width="900" height="660" id="land" aria-label="探索地图，点击亮格移动，或使用方向键"></canvas></div>
+        <p id="travel-tip"></p>
+      </section>
+      <aside>
+        <div class="atlas">
+          <canvas id="atlas" width="240" height="240" aria-label="60 × 60 世界地图，点击查看已探索区域"></canvas>
+          <div>
+            <b id="survey"></b>
+            <p id="legend"></p>
+            <button id="recenter">定位小队</button>
+          </div>
+        </div>
+        <label id="portal-label">传送石 <select id="portal" aria-label="传送目的地"></select></label>
+        <div id="route-list"></div>
+        <button class="open-book" id="field-book">📖 图鉴与合成</button>
+        <details id="outfit" open>
+          <summary>🎒 伙伴与装备</summary>
+          <div id="roster"></div>
+        </details>
+      </aside>
+    </div>
+  </dialog>
+  <dialog id="collection" aria-labelledby="book-title">
+    <header>
+      <div><small>方块学园 · 收藏手册</small><h2 id="book-title">图鉴与合成</h2></div>
+      <button id="book-close">返回</button>
+    </header>
+    <nav aria-label="图鉴分类">
+      <button id="pets-tab">伙伴进化</button>
+      <button id="gear-tab">装备合成</button>
+    </nav>
+    <div id="book-info"></div>
+    <div id="book-feedback" role="status"></div>
+    <div id="book-cards"></div>
+    <footer>图鉴保存在本机，重新开荒保留收集记录。本局的伙伴、亲密度和装备会重置。</footer>
+  </dialog>
+  <dialog id="recipe-confirm" class="quiz-modal modal-sm" aria-labelledby="recipe-name">
+    <h3 id="recipe-name"></h3>
+    <p id="recipe-cost"></p>
+    <label id="recipient-label">交给 <select id="recipient"><option value="0">小队长</option><option value="1">家长</option></select></label>
+    <p id="recipe-notice"></p>
+    <div class="dialog-actions">
+      <button id="recipe-cancel" class="quiet">取消</button>
+      <button id="recipe-accept" class="craft-btn"></button>
+    </div>
+  </dialog>
+  <dialog id="draft" class="quiz-modal">
+    <h3>✨ 小队强化 · 三选一</h3>
+    <p>每守住 3 夜选一次，效果持续到本局结束。</p>
+    <div id="choices"></div>
+  </dialog>
+  <dialog id="dialog-quiz" class="quiz-modal">
+    <div class="quiz-head">
+      <strong id="quiz-title">⛏️ 知识加成</strong>
+      <span id="quiz-tag" class="quiz-tag">语文</span>
+    </div>
+    <p id="quiz-prompt" class="quiz-prompt"></p>
+    <button id="quiz-speak" class="speak-btn" type="button" hidden>🔊 听英语发音</button>
+    <div id="quiz-options" class="quiz-options"></div>
+    <div class="quiz-foot">
+      <span id="quiz-hint-text">提交消耗 1 次机会，取消保留机会。</span>
+      <button id="quiz-cancel" class="quiet" type="button">暂不处理</button>
+    </div>
+  </dialog>
+
+  <!-- 答题结果 Toast -->
+  <div id="toast" class="toast" hidden aria-live="polite"></div>
+
+  <!-- 重开确认 -->
+  <dialog id="dialog-restart" class="quiz-modal modal-sm">
+    <h3>重新开荒一个新世界？</h3>
+    <p>当前家园、金币、探索地图、伙伴、装备、基地、天数和背包将重置（保留图鉴记录与错题本）。</p>
+    <div class="dialog-actions">
+      <button id="restart-cancel" class="quiet" type="button">继续守城</button>
+      <button id="restart-confirm" class="craft-btn" type="button">确认重开</button>
+    </div>
+  </dialog>
+</body>
+</html>
