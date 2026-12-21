@@ -1,0 +1,67 @@
+.gitignore
+  s_2c423c1c4e0036::t_63ace9e9e36814 1-4
+README.md
+  s_2c423c1c4e0036::t_32c0324c68ef1a 1-24
+REVIEW.md
+  s_2c423c1c4e0036::t_2d2a60b974c36b 1-15
+package.json
+  s_2c423c1c4e0036::t_cb6f96329da094 1-9
+public/castle.svg
+  s_2c423c1c4e0036::t_6e9a978bff1e16 1-23
+public/games/block-academy/adventure.js
+  s_2c423c1c4e0036::t_1404938544019b 1-478
+public/games/block-academy/expedition-ui.js
+  s_2c423c1c4e0036::t_f962daa0088005 1-513
+public/games/block-academy/game.js
+  s_2c423c1c4e0036::t_a42433537b5cca 1-1065
+public/games/block-academy/index.html
+  s_2c423c1c4e0036::t_823300e5b0da74 1-233
+public/games/block-academy/style.css
+  s_2c423c1c4e0036::t_9b003ca815a30e 1-632
+public/games/block-academy/ui.js
+  s_2c423c1c4e0036::t_2ac42adb35fbf2 1-884
+public/games/block-academy/village-ui.js
+  s_2c423c1c4e0036::t_339aeade542e86 1-279
+public/games/block-academy/village.js
+  s_2c423c1c4e0036::t_75b48eeeea0d99 1-225
+public/games/island-adventure/data.js
+  s_2c423c1c4e0036::t_4278287288fb18 1-262
+public/games/island-adventure/game.js
+  s_2c423c1c4e0036::t_7d116b30712c07 1-799
+public/games/island-adventure/index.html
+  s_2c423c1c4e0036::t_20d70d9ce4b058 1-229
+public/games/island-adventure/style.css
+  s_2c423c1c4e0036::t_7ced64c8ba884c 1-834
+public/games/island-adventure/ui.js
+  s_2c423c1c4e0036::t_f8de12b8f0bac8 1-575
+public/hall.css
+  s_2c423c1c4e0036::t_cefc29275425a9 1-28
+public/index.html
+  s_2c423c1c4e0036::t_c1d32a3006f256 1-36
+public/island.svg
+  s_2c423c1c4e0036::t_887e4ad8e7a8b5 1-28
+public/shared/questions.js
+  s_2c423c1c4e0036::t_50cdd60a55097f 1-626
+tests/block-academy.test.cjs
+  s_2c423c1c4e0036::t_c6bfc41254814a 1-630
+tests/island-adventure.test.cjs
+  s_2c423c1c4e0036::t_3280751a0cd00d 1-196
+tests/questions.test.cjs
+  s_2c423c1c4e0036::t_bd38eb7ac2674a 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.0",
+  "base_commit_sha": "9bd10579b75f4adb81966bdfcadc9b26d0169e92",
+  "prompts": {},
+  "sessions": {
+    "s_2c423c1c4e0036": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21ad5-08fa-76a1-8e84-ea2ded71834c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  }
+}
