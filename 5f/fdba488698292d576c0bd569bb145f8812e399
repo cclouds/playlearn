@@ -1,0 +1,61 @@
+public/games/spirit-autochess/index.html
+  s_77b8e1784b0d88::t_fcaaed7b9f52d5 1-135
+public/sw.js
+  s_77b8e1784b0d88::t_26c51b6af7393f 2,11,35-41
+public/games/spirit-autochess/ui.js
+  s_77b8e1784b0d88::t_ce67e837096709 1-508
+public/hall.css
+  s_77b8e1784b0d88::t_4cc3463f633b34 3,18,26-28,30
+public/hall.js
+  s_77b8e1784b0d88::t_f54f551b7813b1 19,57-58,388
+public/index.html
+  s_77b8e1784b0d88::t_77732ef52a1a32 50-55,57,75
+public/games/spirit-autochess/game.js
+  s_77b8e1784b0d88::t_b2cf86e86aba75 1-682
+public/shared/backup.js
+  s_77b8e1784b0d88::t_00aff80bca95c5 14,71,75,88,110-116,120,123,163,174-176,196,210,224,232,247-253,266
+README.md
+  s_77b8e1784b0d88::t_9367478cf8a57f 12
+package.json
+  s_77b8e1784b0d88::t_04806af924f568 3-4
+public/autochess.svg
+  s_77b8e1784b0d88::t_decfceea9c0c39 1-29
+tests/spirit-autochess.test.cjs
+  s_77b8e1784b0d88::t_a80d3bb543da0b 1-132
+public/games/spirit-autochess/data.js
+  s_77b8e1784b0d88::t_075074da6a2fd9 1-295
+public/games/spirit-autochess/style.css
+  s_77b8e1784b0d88::t_55f23753bae7a1 1-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "5ffdba488698292d576c0bd569bb145f8812e399",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_00aff80bca95c5": 14,
+    "t_04806af924f568": 14,
+    "t_075074da6a2fd9": 14,
+    "t_26c51b6af7393f": 14,
+    "t_4cc3463f633b34": 14,
+    "t_55f23753bae7a1": 14,
+    "t_77732ef52a1a32": 14,
+    "t_9367478cf8a57f": 14,
+    "t_a80d3bb543da0b": 14,
+    "t_b2cf86e86aba75": 14,
+    "t_ce67e837096709": 14,
+    "t_decfceea9c0c39": 14,
+    "t_f54f551b7813b1": 14,
+    "t_fcaaed7b9f52d5": 14
+  }
+}
