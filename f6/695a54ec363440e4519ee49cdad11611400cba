@@ -1,0 +1,76 @@
+tests/meteor-quiz.test.cjs
+  s_77b8e1784b0d88::t_36860fa723cebf 1-76
+public/games/meteor-quiz/game.js
+  s_77b8e1784b0d88::t_df695d1a9c39a4 132,134
+  s_77b8e1784b0d88::t_d640f1ce64fdf2 1-131,133,135-282
+public/hall.css
+  s_77b8e1784b0d88::t_056926e982fab0 18,27,32
+  s_77b8e1784b0d88::t_8238a259fde34e 97-111,114
+tests/profile.test.cjs
+  s_77b8e1784b0d88::t_f1320511480f81 134-174
+public/shared/profile.js
+  s_77b8e1784b0d88::t_02925c71f751c4 60-160,171-173,357-372,425,432-440,459,490,650-672,675-689,721-727,742,757-758
+README.md
+  s_77b8e1784b0d88::t_7ca383e4b83b31 12-13
+  s_77b8e1784b0d88::t_77928d72dce151 30
+public/games/meteor-quiz/style.css
+  s_77b8e1784b0d88::t_b95d1836552fbc 2
+  s_77b8e1784b0d88::t_4c1a2bb80cad9f 1,3-72
+public/games/meteor-quiz/ui.js
+  s_77b8e1784b0d88::t_2d0e067dd7afe2 1-236
+public/sw.js
+  s_77b8e1784b0d88::t_140d48f901d554 2
+  s_77b8e1784b0d88::t_cdf4575d325c3c 12,43-48
+package.json
+  s_77b8e1784b0d88::t_05ae5b91696567 4
+  s_77b8e1784b0d88::t_dd8642faf15fda 3
+public/hall.js
+  s_77b8e1784b0d88::t_6c17926104da52 41-42,70,75-96,219
+  s_77b8e1784b0d88::t_1db4f7848d6c2f 20
+public/index.html
+  s_77b8e1784b0d88::t_21e2643f04031c 28,31-34,67,108,135-144
+  s_77b8e1784b0d88::t_7a0268fc9869bb 58,60-65
+  s_77b8e1784b0d88::t_28e5eb8039b677 145-146
+public/games/meteor-quiz/index.html
+  s_77b8e1784b0d88::t_1bab884270e792 1-120
+public/meteor.svg
+  s_77b8e1784b0d88::t_2674e10ee83a98 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "f6695a54ec363440e4519ee49cdad11611400cba",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_02925c71f751c4": 22,
+    "t_056926e982fab0": 21,
+    "t_05ae5b91696567": 21,
+    "t_140d48f901d554": 22,
+    "t_1bab884270e792": 21,
+    "t_1db4f7848d6c2f": 21,
+    "t_21e2643f04031c": 22,
+    "t_2d0e067dd7afe2": 21,
+    "t_36860fa723cebf": 21,
+    "t_4c1a2bb80cad9f": 21,
+    "t_6c17926104da52": 22,
+    "t_77928d72dce151": 22,
+    "t_7a0268fc9869bb": 21,
+    "t_7ca383e4b83b31": 21,
+    "t_8238a259fde34e": 22,
+    "t_b95d1836552fbc": 21,
+    "t_cdf4575d325c3c": 21,
+    "t_dd8642faf15fda": 22,
+    "t_df695d1a9c39a4": 21,
+    "t_f1320511480f81": 23
+  }
+}
