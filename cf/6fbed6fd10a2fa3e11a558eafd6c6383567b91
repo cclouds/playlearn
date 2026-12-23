@@ -1,0 +1,19 @@
+.github/workflows/ci.yml
+  s_2c423c1c4e0036::t_f1a2c5c1e8c3a7 8-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "cf6fbed6fd10a2fa3e11a558eafd6c6383567b91",
+  "prompts": {},
+  "sessions": {
+    "s_2c423c1c4e0036": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21ad5-08fa-76a1-8e84-ea2ded71834c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  }
+}
