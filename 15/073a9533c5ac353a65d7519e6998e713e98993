@@ -1,0 +1,24 @@
+.github/workflows/pages.yml
+  s_77b8e1784b0d88::t_d0b9d277980e34 36
+  s_77b8e1784b0d88::t_a610f8945e0716 18,40-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "15073a9533c5ac353a65d7519e6998e713e98993",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_a610f8945e0716": 5,
+    "t_d0b9d277980e34": 5
+  }
+}
