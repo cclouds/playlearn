@@ -2,11 +2,12 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     const Questions = require('../../shared/questions.js');
-    module.exports = factory(Questions, require('./adventure.js'), require('./village.js'));
+    const Profile = require('../../shared/profile.js');
+    module.exports = factory(Questions, require('./adventure.js'), require('./village.js'), Profile);
   } else {
-    root.BlockAcademyGame = factory(root.PlayLearnQuestions, root.BlockExpedition, root.BlockVillage);
+    root.BlockAcademyGame = factory(root.PlayLearnQuestions, root.BlockExpedition, root.BlockVillage, root.PlayLearnProfile);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Questions, { Expedition }, Home) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Questions, { Expedition }, Home, Profile) {
   const SAVE_KEY = 'playlearn-block-save-v1';
   const GRID_W = 15;
   const GRID_H = 11;
@@ -558,9 +559,20 @@
     }
 
     drawQuestion(subject) {
+      const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
+      const sharedWrong = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+      const wrongQueue = this.state.wrongPool.slice();
+      const seenWrong = new Set(wrongQueue.map((w) => w.id));
+      for (const item of sharedWrong) {
+        if (!seenWrong.has(item.id)) {
+          seenWrong.add(item.id);
+          wrongQueue.push(item);
+        }
+      }
       const q = Questions.pickQuestion(subject, {
         rng: this.rng,
-        wrongQueue: this.state.wrongPool,
+        customQuestions,
+        wrongQueue,
         recentIds: this.state.recentQuestionIds
       });
       this.state.recentQuestionIds.push(q.id);
@@ -603,6 +615,9 @@
         stat = s.stats[q.subject];
       stat.total++;
       this.updateWrongPool(q, correct);
+      if (Profile && this.storage) {
+        Profile.recordAnswer(this.storage, { question: q, isCorrect: correct, game: 'block-academy' });
+      }
       if (correct) {
         stat.correct++;
         s.streak++;

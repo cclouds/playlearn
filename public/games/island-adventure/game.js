@@ -3,11 +3,12 @@
   if (typeof module === 'object' && module.exports) {
     const Data = require('./data.js');
     const Questions = require('../../shared/questions.js');
-    module.exports = factory(Data, Questions);
+    const Profile = require('../../shared/profile.js');
+    module.exports = factory(Data, Questions, Profile);
   } else {
-    root.IslandAdventureGame = factory(root.IslandAdventureData, root.PlayLearnQuestions);
+    root.IslandAdventureGame = factory(root.IslandAdventureData, root.PlayLearnQuestions, root.PlayLearnProfile);
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (Data, Questions) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Data, Questions, Profile) {
   const SAVE_KEY = 'playlearn-island-save-v1';
   const CUSTOM_Q_KEY = 'island-adventure-custom-questions-v1';
   const MAX_ROUNDS = 12;
@@ -165,6 +166,9 @@
 
     loadCustomQuestions() {
       if (!this.storage) return [];
+      if (Profile) {
+        return Profile.getCustomQuestions(this.storage);
+      }
       try {
         const raw = this.storage.getItem(CUSTOM_Q_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
@@ -191,6 +195,12 @@
       if (new Set(item.options).size !== item.options.length) {
         return { ok: false, error: '正确答案和干扰项不能重复' };
       }
+      if (Profile && this.storage) {
+        const res = Profile.addCustomQuestion(this.storage, item, this.rng);
+        if (!res.ok) return res;
+        this.customQuestions = Profile.getCustomQuestions(this.storage);
+        return { ok: true, question: res.question };
+      }
       this.customQuestions.push(item);
       if (this.storage) {
         try {
@@ -201,6 +211,11 @@
     }
 
     removeCustomQuestion(id) {
+      if (Profile && this.storage) {
+        Profile.removeCustomQuestion(this.storage, id);
+        this.customQuestions = Profile.getCustomQuestions(this.storage);
+        return;
+      }
       this.customQuestions = this.customQuestions.filter(q => q.id !== id);
       if (this.storage) {
         try {
@@ -449,6 +464,7 @@
     }
 
     drawQuestion(subject, role = this.answerRole()) {
+      if (this.storage) this.customQuestions = this.loadCustomQuestions();
       const profile = this.state.learning[role];
       const items = this.state.wrongPool.filter(w => w.role === role && w.subject === subject);
       const now = Date.now();
@@ -463,8 +479,13 @@
         // 全科题库都在等待复习时，练习原题不提前计入掌握。
         const practiceOnly = bank.every(item => blocked.has(item.id));
         if (practiceOnly) blocked.clear();
+        const localWrongIds = new Set(this.state.wrongPool.map(w => w.id));
+        const crossGameWrong = Profile && this.storage
+          ? Profile.getWrongPool(this.storage, subject).filter(w => !localWrongIds.has(w.id) && !blocked.has(w.id))
+          : [];
         q = Questions.pickQuestion(subject, {
           rng: this.rng, customQuestions: this.customQuestions,
+          wrongQueue: crossGameWrong,
           recentIds: this.state.recentQuestionIds, blocked,
           level: this.progress(subject, role).level
         });
@@ -567,7 +588,16 @@
             progress.run = 0;
           }
         }
-        if (!q.practiceOnly) this.recordWrongPoolProgress(q, isCorrect, independent);
+        if (!q.practiceOnly) {
+          this.recordWrongPoolProgress(q, isCorrect, independent);
+          if (Profile && this.storage) {
+            Profile.recordAnswer(this.storage, {
+              question: q,
+              isCorrect: Boolean(isCorrect && independent),
+              game: 'island-adventure'
+            });
+          }
+        }
       }
 
       if (isCorrect) {

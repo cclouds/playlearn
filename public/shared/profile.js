@@ -1,0 +1,551 @@
+/* PlayLearn · 跨游戏统一学习档案层（共享题库 / 共享错题本 / 四科与知识点学情） */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.PlayLearnProfile = factory();
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const PROFILE_KEY = 'playlearn-profile-v1';
+  const LEGACY_CUSTOM_Q_KEY = 'island-adventure-custom-questions-v1';
+  const LEGACY_BLOCK_SAVE_KEY = 'playlearn-block-save-v1';
+  const LEGACY_ISLAND_SAVE_KEY = 'playlearn-island-save-v1';
+
+  const SUBJECTS = ['chinese', 'math', 'english', 'science'];
+  const SUBJECT_LABELS = {
+    chinese: '语文',
+    math: '数学',
+    english: '英语',
+    science: '科学'
+  };
+  const SUBJECT_ALIASES = {
+    chinese: 'chinese', '语文': 'chinese', '语': 'chinese',
+    math: 'math', '数学': 'math', '数': 'math',
+    english: 'english', '英语': 'english', '英': 'english',
+    science: 'science', '科学': 'science', '科': 'science'
+  };
+
+  function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function safeParse(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function formatDateKey(now) {
+    const d = now instanceof Date ? now : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function createEmptyStats() {
+    return {
+      chinese: { total: 0, correct: 0 },
+      math: { total: 0, correct: 0 },
+      english: { total: 0, correct: 0 },
+      science: { total: 0, correct: 0 }
+    };
+  }
+
+  function createEmptyProfile(now) {
+    return {
+      version: 1,
+      dailyGoal: 20,
+      dailyProgress: {
+        date: formatDateKey(now),
+        total: 0,
+        correct: 0
+      },
+      stats: createEmptyStats(),
+      tagStats: {},
+      wrongPool: [],
+      customQuestions: []
+    };
+  }
+
+  function normalizeQuestion(q, rng) {
+    if (!isPlainObject(q)) return null;
+    const subject = SUBJECT_ALIASES[String(q.subject || '').trim().toLowerCase()] ||
+      SUBJECT_ALIASES[String(q.subject || '').trim()];
+    if (!subject) return null;
+    const prompt = String(q.prompt || '').trim();
+    const options = Array.isArray(q.options)
+      ? q.options.map(opt => String(opt || '').trim()).filter(Boolean)
+      : [];
+    if (!prompt || options.length < 2) return null;
+    if (new Set(options).size !== options.length) return null;
+    const answer = Number.isInteger(q.answer) ? q.answer : 0;
+    if (answer < 0 || answer >= options.length) return null;
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const id = typeof q.id === 'string' && q.id.trim()
+      ? q.id.trim()
+      : 'custom-' + Date.now() + '-' + Math.floor(rand() * 100000);
+
+    const item = {
+      id,
+      subject,
+      tag: String(q.tag || '家长出题').trim() || '家长出题',
+      prompt,
+      options: options.slice(),
+      answer,
+      explain: String(q.explain || '家长自定义巩固题，答对真棒！').trim()
+    };
+    if (typeof q.speakText === 'string' && q.speakText.trim()) {
+      item.speakText = q.speakText.trim();
+    }
+    return item;
+  }
+
+  function normalizeWrongItem(w, fallbackGame) {
+    const base = normalizeQuestion(w);
+    if (!base) return null;
+    return {
+      ...base,
+      wrongCount: Math.max(1, Number(w.wrongCount) || 1),
+      rightStreak: Math.max(0, Number(w.rightStreak) || 0),
+      sourceGame: typeof w.sourceGame === 'string' ? w.sourceGame : (fallbackGame || 'shared'),
+      updatedAt: Number(w.updatedAt) || Date.now()
+    };
+  }
+
+  function mergeQuestionLists(baseList, extraList) {
+    const merged = [];
+    const seenIds = new Set();
+    const seenKeys = new Set();
+    let added = 0;
+
+    for (const q of baseList) {
+      const item = normalizeQuestion(q);
+      if (!item) continue;
+      const key = `${item.subject}::${item.prompt}`;
+      if (seenIds.has(item.id) || seenKeys.has(key)) continue;
+      seenIds.add(item.id);
+      seenKeys.add(key);
+      merged.push(item);
+    }
+
+    for (const q of extraList) {
+      const item = normalizeQuestion(q);
+      if (!item) continue;
+      const key = `${item.subject}::${item.prompt}`;
+      if (seenIds.has(item.id) || seenKeys.has(key)) continue;
+      seenIds.add(item.id);
+      seenKeys.add(key);
+      merged.push(item);
+      added += 1;
+    }
+
+    return { merged, added };
+  }
+
+  function mergeWrongLists(baseList, extraList, fallbackGame) {
+    const byId = new Map();
+    for (const raw of baseList) {
+      const item = normalizeWrongItem(raw, fallbackGame);
+      if (item) byId.set(item.id, item);
+    }
+    for (const raw of extraList) {
+      const item = normalizeWrongItem(raw, fallbackGame);
+      if (!item) continue;
+      if (!byId.has(item.id)) {
+        byId.set(item.id, item);
+      }
+    }
+    return Array.from(byId.values());
+  }
+
+  function migrateLegacyData(storage, profile) {
+    if (!storage || typeof storage.getItem !== 'function') return false;
+    let changed = false;
+
+    const legacyCustom = safeParse(storage.getItem(LEGACY_CUSTOM_Q_KEY));
+    if (Array.isArray(legacyCustom) && legacyCustom.length > 0) {
+      const { merged, added } = mergeQuestionLists(profile.customQuestions, legacyCustom);
+      if (added > 0) {
+        profile.customQuestions = merged;
+        changed = true;
+      }
+    }
+
+    const legacyBlock = safeParse(storage.getItem(LEGACY_BLOCK_SAVE_KEY));
+    if (isPlainObject(legacyBlock) && Array.isArray(legacyBlock.wrongPool) && legacyBlock.wrongPool.length > 0) {
+      const before = profile.wrongPool.length;
+      profile.wrongPool = mergeWrongLists(profile.wrongPool, legacyBlock.wrongPool, 'block-academy');
+      if (profile.wrongPool.length !== before) changed = true;
+    }
+
+    const legacyIsland = safeParse(storage.getItem(LEGACY_ISLAND_SAVE_KEY));
+    if (isPlainObject(legacyIsland) && Array.isArray(legacyIsland.wrongPool) && legacyIsland.wrongPool.length > 0) {
+      const before = profile.wrongPool.length;
+      profile.wrongPool = mergeWrongLists(profile.wrongPool, legacyIsland.wrongPool, 'island-adventure');
+      if (profile.wrongPool.length !== before) changed = true;
+    }
+
+    return changed;
+  }
+
+  function normalizeProfile(raw, now) {
+    const profile = createEmptyProfile(now);
+    if (!isPlainObject(raw)) return profile;
+
+    if (Number.isInteger(raw.dailyGoal) && raw.dailyGoal >= 5 && raw.dailyGoal <= 200) {
+      profile.dailyGoal = raw.dailyGoal;
+    }
+
+    const today = formatDateKey(now);
+    if (isPlainObject(raw.dailyProgress) && raw.dailyProgress.date === today) {
+      profile.dailyProgress = {
+        date: today,
+        total: Math.max(0, Number(raw.dailyProgress.total) || 0),
+        correct: Math.max(0, Number(raw.dailyProgress.correct) || 0)
+      };
+    }
+
+    if (isPlainObject(raw.stats)) {
+      for (const subject of SUBJECTS) {
+        if (isPlainObject(raw.stats[subject])) {
+          profile.stats[subject] = {
+            total: Math.max(0, Number(raw.stats[subject].total) || 0),
+            correct: Math.max(0, Number(raw.stats[subject].correct) || 0)
+          };
+        }
+      }
+    }
+
+    if (isPlainObject(raw.tagStats)) {
+      for (const [key, val] of Object.entries(raw.tagStats)) {
+        if (!isPlainObject(val) || !SUBJECTS.includes(val.subject)) continue;
+        profile.tagStats[key] = {
+          subject: val.subject,
+          tag: String(val.tag || '综合').trim() || '综合',
+          total: Math.max(0, Number(val.total) || 0),
+          correct: Math.max(0, Number(val.correct) || 0)
+        };
+      }
+    }
+
+    if (Array.isArray(raw.wrongPool)) {
+      profile.wrongPool = mergeWrongLists([], raw.wrongPool, 'shared');
+    }
+
+    if (Array.isArray(raw.customQuestions)) {
+      profile.customQuestions = mergeQuestionLists([], raw.customQuestions).merged;
+    }
+
+    return profile;
+  }
+
+  function saveProfile(storage, profile) {
+    if (!storage || typeof storage.setItem !== 'function') return;
+    try {
+      storage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      storage.setItem(LEGACY_CUSTOM_Q_KEY, JSON.stringify(profile.customQuestions || []));
+    } catch (_) {
+      // 忽略隐私模式或配额异常
+    }
+  }
+
+  function loadProfile(storage, now) {
+    if (!storage || typeof storage.getItem !== 'function') {
+      return createEmptyProfile(now);
+    }
+    const raw = safeParse(storage.getItem(PROFILE_KEY));
+    const profile = normalizeProfile(raw, now);
+
+    // 首次升级迁移旧数据；或者同步外部直接写入的旧版自定义题
+    if (!raw) {
+      const migrated = migrateLegacyData(storage, profile);
+      if (migrated) saveProfile(storage, profile);
+    } else {
+      const legacyCustom = safeParse(storage.getItem(LEGACY_CUSTOM_Q_KEY));
+      if (Array.isArray(legacyCustom) && legacyCustom.length > 0 && profile.customQuestions.length === 0) {
+        const { merged, added } = mergeQuestionLists(profile.customQuestions, legacyCustom);
+        if (added > 0) {
+          profile.customQuestions = merged;
+          saveProfile(storage, profile);
+        }
+      }
+    }
+    return profile;
+  }
+
+  function recordAnswer(storage, opts) {
+    if (!storage || !opts || !isPlainObject(opts.question)) return null;
+    const q = opts.question;
+    const subject = SUBJECTS.includes(q.subject) ? q.subject : null;
+    if (!subject) return null;
+
+    const now = opts.now instanceof Date ? opts.now : new Date();
+    const isCorrect = Boolean(opts.isCorrect);
+    const game = typeof opts.game === 'string' ? opts.game : 'shared';
+    const profile = loadProfile(storage, now);
+
+    // 1. 学科统计
+    profile.stats[subject].total += 1;
+    if (isCorrect) profile.stats[subject].correct += 1;
+
+    // 2. 今日目标进度
+    const today = formatDateKey(now);
+    if (profile.dailyProgress.date !== today) {
+      profile.dailyProgress = { date: today, total: 0, correct: 0 };
+    }
+    profile.dailyProgress.total += 1;
+    if (isCorrect) profile.dailyProgress.correct += 1;
+
+    // 3. 知识点标签统计
+    const tag = String(q.tag || '综合').trim() || '综合';
+    const tagKey = `${subject}::${tag}`;
+    if (!profile.tagStats[tagKey]) {
+      profile.tagStats[tagKey] = { subject, tag, total: 0, correct: 0 };
+    }
+    profile.tagStats[tagKey].total += 1;
+    if (isCorrect) profile.tagStats[tagKey].correct += 1;
+
+    // 4. 跨游戏共享错题本
+    const idx = profile.wrongPool.findIndex(item => item.id === q.id);
+    if (isCorrect) {
+      if (idx >= 0) {
+        profile.wrongPool[idx].rightStreak = (profile.wrongPool[idx].rightStreak || 0) + 1;
+        profile.wrongPool[idx].updatedAt = now.getTime();
+        if (profile.wrongPool[idx].rightStreak >= 2) {
+          profile.wrongPool.splice(idx, 1);
+        }
+      }
+    } else {
+      if (idx >= 0) {
+        profile.wrongPool[idx].wrongCount += 1;
+        profile.wrongPool[idx].rightStreak = 0;
+        profile.wrongPool[idx].sourceGame = game;
+        profile.wrongPool[idx].updatedAt = now.getTime();
+      } else {
+        const entry = normalizeWrongItem({ ...q, wrongCount: 1, rightStreak: 0, sourceGame: game, updatedAt: now.getTime() }, game);
+        if (entry) profile.wrongPool.push(entry);
+      }
+    }
+
+    saveProfile(storage, profile);
+    return profile;
+  }
+
+  function getWrongPool(storage, subject, now) {
+    const profile = loadProfile(storage, now);
+    if (!subject) return profile.wrongPool.slice();
+    return profile.wrongPool.filter(item => item.subject === subject);
+  }
+
+  function markWrongMastered(storage, id, now) {
+    if (!storage || !id) return false;
+    const profile = loadProfile(storage, now);
+    const before = profile.wrongPool.length;
+    profile.wrongPool = profile.wrongPool.filter(item => item.id !== id);
+    if (profile.wrongPool.length !== before) {
+      saveProfile(storage, profile);
+    }
+
+    // 同步从两款游戏各自存档的 wrongPool 中移除，避免重进游戏又冒出来
+    for (const key of [LEGACY_BLOCK_SAVE_KEY, LEGACY_ISLAND_SAVE_KEY]) {
+      const parsed = safeParse(storage.getItem(key));
+      if (isPlainObject(parsed) && Array.isArray(parsed.wrongPool)) {
+        const prevLen = parsed.wrongPool.length;
+        parsed.wrongPool = parsed.wrongPool.filter(item => item && item.id !== id);
+        if (parsed.wrongPool.length !== prevLen) {
+          try {
+            storage.setItem(key, JSON.stringify(parsed));
+          } catch (_) {}
+        }
+      }
+    }
+    return profile.wrongPool.length !== before;
+  }
+
+  function getCustomQuestions(storage, subject, now) {
+    const profile = loadProfile(storage, now);
+    if (!subject) return profile.customQuestions.slice();
+    return profile.customQuestions.filter(q => q.subject === subject);
+  }
+
+  function addCustomQuestion(storage, q, rng) {
+    const item = normalizeQuestion(q, rng);
+    if (!item) {
+      return { ok: false, error: '题目和至少两个不重复的选项不能为空' };
+    }
+    const profile = loadProfile(storage);
+    const exists = profile.customQuestions.some(
+      existing => existing.subject === item.subject && existing.prompt === item.prompt
+    );
+    if (exists) {
+      return { ok: false, error: '题库中已经存在相同题干的题目' };
+    }
+    profile.customQuestions.push(item);
+    saveProfile(storage, profile);
+    return { ok: true, question: item };
+  }
+
+  function removeCustomQuestion(storage, id) {
+    const profile = loadProfile(storage);
+    const before = profile.customQuestions.length;
+    profile.customQuestions = profile.customQuestions.filter(q => q.id !== id);
+    if (profile.customQuestions.length !== before) {
+      saveProfile(storage, profile);
+      return true;
+    }
+    return false;
+  }
+
+  function parseBatchQuestions(text, rng) {
+    const raw = String(text || '').trim();
+    if (!raw) return { items: [], errors: ['输入内容为空'] };
+
+    // 1. JSON 数组模式
+    if (raw.startsWith('[') || raw.startsWith('{')) {
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch (_) {
+        return { items: [], errors: ['JSON 格式有误，请检查括号与引号'] };
+      }
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [parsed]);
+      const items = [];
+      const errors = [];
+      list.forEach((entry, idx) => {
+        const item = normalizeQuestion(entry, rng);
+        if (item) items.push(item);
+        else errors.push(`第 ${idx + 1} 项题目格式无效`);
+      });
+      return { items, errors };
+    }
+
+    // 2. 简易文本行模式：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)
+    const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+    const items = [];
+    const errors = [];
+    lines.forEach((line, idx) => {
+      const parts = line.split(/[|｜]/).map(s => s.trim());
+      if (parts.length < 4) {
+        errors.push(`第 ${idx + 1} 行字段不足（格式：学科|题干|正确答案|干扰项1|干扰项2|解析）`);
+        return;
+      }
+      const subject = SUBJECT_ALIASES[parts[0].toLowerCase()] || SUBJECT_ALIASES[parts[0]];
+      if (!subject) {
+        errors.push(`第 ${idx + 1} 行学科无效：「${parts[0]}」（请填语文/数学/英语/科学）`);
+        return;
+      }
+      const prompt = parts[1];
+      let options;
+      let explain = '家长批量导入巩固题，答对真棒！';
+      if (parts.length >= 7) {
+        options = parts.slice(2, 6).filter(Boolean);
+        explain = parts.slice(6).join('｜').trim() || explain;
+      } else if (parts.length === 6) {
+        options = parts.slice(2, 6).filter(Boolean);
+      } else {
+        options = parts.slice(2).filter(Boolean);
+      }
+      const item = normalizeQuestion({
+        subject,
+        tag: '批量导入',
+        prompt,
+        options,
+        answer: 0,
+        explain
+      }, rng);
+      if (item) items.push(item);
+      else errors.push(`第 ${idx + 1} 行选项重复或为空`);
+    });
+    return { items, errors };
+  }
+
+  function importBatchQuestions(storage, text, rng) {
+    const { items, errors } = parseBatchQuestions(text, rng);
+    if (items.length === 0) {
+      return { ok: false, added: 0, skipped: 0, total: getCustomQuestions(storage).length, errors };
+    }
+    const profile = loadProfile(storage);
+    const { merged, added } = mergeQuestionLists(profile.customQuestions, items);
+    profile.customQuestions = merged;
+    saveProfile(storage, profile);
+    return {
+      ok: true,
+      added,
+      skipped: items.length - added,
+      total: merged.length,
+      errors
+    };
+  }
+
+  function setDailyGoal(storage, goal, now) {
+    const num = Number(goal);
+    if (!Number.isInteger(num) || num < 5 || num > 200) return false;
+    const profile = loadProfile(storage, now);
+    profile.dailyGoal = num;
+    saveProfile(storage, profile);
+    return true;
+  }
+
+  function getSummary(storage, now) {
+    const profile = loadProfile(storage, now);
+    const subjects = SUBJECTS.map(id => {
+      const s = profile.stats[id];
+      const rate = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
+      return {
+        id,
+        label: SUBJECT_LABELS[id],
+        total: s.total,
+        correct: s.correct,
+        rate
+      };
+    });
+
+    const weakTags = Object.values(profile.tagStats)
+      .filter(t => t.total > 0 && t.correct < t.total)
+      .map(t => ({
+        subject: t.subject,
+        subjectLabel: SUBJECT_LABELS[t.subject] || t.subject,
+        tag: t.tag,
+        total: t.total,
+        correct: t.correct,
+        wrong: t.total - t.correct,
+        rate: Math.round((t.correct / t.total) * 100)
+      }))
+      .sort((a, b) => a.rate - b.rate || b.wrong - a.wrong)
+      .slice(0, 6);
+
+    return {
+      dailyGoal: profile.dailyGoal,
+      dailyTotal: profile.dailyProgress.total,
+      dailyCorrect: profile.dailyProgress.correct,
+      goalReached: profile.dailyProgress.total >= profile.dailyGoal,
+      subjects,
+      weakTags,
+      wrongCount: profile.wrongPool.length,
+      customCount: profile.customQuestions.length
+    };
+  }
+
+  return {
+    PROFILE_KEY,
+    LEGACY_CUSTOM_Q_KEY,
+    SUBJECT_LABELS,
+    createEmptyProfile,
+    loadProfile,
+    saveProfile,
+    recordAnswer,
+    getWrongPool,
+    markWrongMastered,
+    getCustomQuestions,
+    addCustomQuestion,
+    removeCustomQuestion,
+    parseBatchQuestions,
+    importBatchQuestions,
+    setDailyGoal,
+    getSummary
+  };
+});

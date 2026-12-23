@@ -1,4 +1,4 @@
-/* PlayLearn · 存档与自定义题库备份/恢复（零外部依赖） */
+/* PlayLearn · 存档与自定义题库备份/恢复（零外部依赖，兼容 V1.0 与 V1.1 统一档案） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
@@ -11,7 +11,8 @@
   const STORAGE_KEYS = {
     blockAcademy: 'playlearn-block-save-v1',
     islandAdventure: 'playlearn-island-save-v1',
-    customQuestions: 'island-adventure-custom-questions-v1'
+    customQuestions: 'island-adventure-custom-questions-v1',
+    profile: 'playlearn-profile-v1'
   };
 
   function isPlainObject(value) {
@@ -37,18 +38,53 @@
     return true;
   }
 
+  function mergeQuestions(existing, incoming) {
+    const result = [];
+    const seenIds = new Set();
+    const seenPrompts = new Set();
+    let added = 0;
+
+    for (const q of existing) {
+      if (!isValidQuestion(q)) continue;
+      const key = `${q.subject}::${q.prompt.trim()}`;
+      if (q.id) seenIds.add(q.id);
+      seenPrompts.add(key);
+      result.push(q);
+    }
+
+    for (const q of incoming) {
+      if (!isValidQuestion(q)) continue;
+      const key = `${q.subject}::${q.prompt.trim()}`;
+      if ((q.id && seenIds.has(q.id)) || seenPrompts.has(key)) continue;
+      if (q.id) seenIds.add(q.id);
+      seenPrompts.add(key);
+      result.push(q);
+      added += 1;
+    }
+
+    return { merged: result, added };
+  }
+
   function readStorageData(storage) {
     if (!storage || typeof storage.getItem !== 'function') {
-      return { blockAcademy: null, islandAdventure: null, customQuestions: [] };
+      return { blockAcademy: null, islandAdventure: null, customQuestions: [], profile: null };
     }
     const blockRaw = safeParse(storage.getItem(STORAGE_KEYS.blockAcademy));
     const islandRaw = safeParse(storage.getItem(STORAGE_KEYS.islandAdventure));
     const customRaw = safeParse(storage.getItem(STORAGE_KEYS.customQuestions));
+    const profileRaw = safeParse(storage.getItem(STORAGE_KEYS.profile));
+
+    const profileCustom = isPlainObject(profileRaw) && Array.isArray(profileRaw.customQuestions)
+      ? profileRaw.customQuestions.filter(isValidQuestion)
+      : [];
+    const legacyCustom = Array.isArray(customRaw) ? customRaw.filter(isValidQuestion) : [];
+    const customQuestions = mergeQuestions(profileCustom, legacyCustom).merged;
 
     return {
       blockAcademy: isPlainObject(blockRaw) ? blockRaw : null,
       islandAdventure: isPlainObject(islandRaw) ? islandRaw : null,
-      customQuestions: Array.isArray(customRaw) ? customRaw.filter(isValidQuestion) : []
+      customQuestions,
+      profile: isPlainObject(profileRaw) ? profileRaw : null
     };
   }
 
@@ -109,16 +145,30 @@
       throw new Error('备份文件缺少 data 字段');
     }
 
-    const { blockAcademy = null, islandAdventure = null, customQuestions = [] } = payload.data;
+    const {
+      blockAcademy = null,
+      islandAdventure = null,
+      customQuestions = [],
+      profile = null
+    } = payload.data;
+
     if (blockAcademy !== null && !isPlainObject(blockAcademy)) {
       throw new Error('方块学园存档格式无效');
     }
     if (islandAdventure !== null && !isPlainObject(islandAdventure)) {
       throw new Error('精灵岛冒险存档格式无效');
     }
+    if (profile !== null && !isPlainObject(profile)) {
+      throw new Error('统一学习档案格式无效');
+    }
     if (!Array.isArray(customQuestions) || !customQuestions.every(isValidQuestion)) {
       throw new Error('自定义题库格式无效，请检查题干、选项和答案');
     }
+
+    const profileCustom = profile && Array.isArray(profile.customQuestions)
+      ? profile.customQuestions.filter(isValidQuestion)
+      : [];
+    const mergedCustom = mergeQuestions(customQuestions, profileCustom).merged;
 
     return {
       app: 'PlayLearn',
@@ -127,35 +177,10 @@
       data: {
         blockAcademy,
         islandAdventure,
-        customQuestions
+        customQuestions: mergedCustom,
+        profile
       }
     };
-  }
-
-  function mergeQuestions(existing, incoming) {
-    const result = [];
-    const seenIds = new Set();
-    const seenPrompts = new Set();
-    let added = 0;
-
-    for (const q of existing) {
-      if (!isValidQuestion(q)) continue;
-      const key = `${q.subject}::${q.prompt.trim()}`;
-      if (q.id) seenIds.add(q.id);
-      seenPrompts.add(key);
-      result.push(q);
-    }
-
-    for (const q of incoming) {
-      const key = `${q.subject}::${q.prompt.trim()}`;
-      if ((q.id && seenIds.has(q.id)) || seenPrompts.has(key)) continue;
-      if (q.id) seenIds.add(q.id);
-      seenPrompts.add(key);
-      result.push(q);
-      added += 1;
-    }
-
-    return { merged: result, added };
   }
 
   function importBackup(storage, input, options) {
@@ -165,12 +190,16 @@
     const opts = options || {};
     const mode = opts.mode === 'questions-only' ? 'questions-only' : 'replace';
     const validated = validateBackup(input);
-    const { blockAcademy, islandAdventure, customQuestions } = validated.data;
+    const { blockAcademy, islandAdventure, customQuestions, profile } = validated.data;
 
     if (mode === 'questions-only') {
-      const current = readStorageData(storage).customQuestions;
-      const { merged, added } = mergeQuestions(current, customQuestions);
+      const currentData = readStorageData(storage);
+      const { merged, added } = mergeQuestions(currentData.customQuestions, customQuestions);
       storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(merged));
+      if (currentData.profile) {
+        currentData.profile.customQuestions = merged;
+        storage.setItem(STORAGE_KEYS.profile, JSON.stringify(currentData.profile));
+      }
       return {
         mode,
         restoredBlock: false,
@@ -197,6 +226,13 @@
     }
 
     storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(customQuestions));
+    if (profile) {
+      const nextProfile = { ...profile, customQuestions };
+      storage.setItem(STORAGE_KEYS.profile, JSON.stringify(nextProfile));
+    } else if (typeof storage.removeItem === 'function') {
+      storage.removeItem(STORAGE_KEYS.profile);
+    }
+
     return {
       mode,
       restoredBlock,

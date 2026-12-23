@@ -1,0 +1,133 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Profile = require('../public/shared/profile.js');
+const Backup = require('../public/shared/backup.js');
+const { BlockAcademyEngine } = require('../public/games/block-academy/game.js');
+const { GameEngine: IslandEngine } = require('../public/games/island-adventure/game.js');
+
+function createMemoryStorage(initial) {
+  const map = new Map(Object.entries(initial || {}));
+  return {
+    getItem: k => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => map.set(k, String(v)),
+    removeItem: k => map.delete(k)
+  };
+}
+
+test('custom questions added in Island or Parent Center are shared with Block Academy', () => {
+  const storage = createMemoryStorage();
+  const island = new IslandEngine({ rng: () => 0.1, storage });
+  const added = island.addCustomQuestion({
+    subject: 'science',
+    tag: '家庭实验',
+    prompt: '冰块在室温下融化成水属于什么变化？',
+    options: ['物理变化', '化学变化', '核变化', '没有变化'],
+    explain: '水的状态改变但物质本身不变，属于物理变化。'
+  });
+  assert.equal(added.ok, true);
+  assert.equal(Profile.getCustomQuestions(storage, 'science').length, 1);
+
+  // 方块学园能读到共享题库并在抽题时命中
+  const block = new BlockAcademyEngine({ rng: () => 0.9999, storage });
+  const picked = block.drawQuestion('science');
+  assert.equal(picked.id, added.question.id);
+});
+
+test('wrong answers sync across Island Adventure and Block Academy and clear after 2 correct answers', () => {
+  const storage = createMemoryStorage();
+  const island = new IslandEngine({ rng: () => 0, storage });
+  island.rollDice();
+  const q = island.state.encounter.question;
+  const wrongIdx = (q.answer + 1) % q.options.length;
+  island.submitAnswer(wrongIdx);
+
+  // 错题已写入统一档案
+  const sharedWrong = Profile.getWrongPool(storage, q.subject);
+  assert.equal(sharedWrong.length, 1);
+  assert.equal(sharedWrong[0].id, q.id);
+
+  // 方块学园抽题会优先命中跨游戏错题（rng=0 < 0.45 触发错题复现）
+  const block = new BlockAcademyEngine({ rng: () => 0, storage });
+  const picked = block.drawQuestion(q.subject);
+  assert.equal(picked.id, q.id);
+  assert.equal(picked.isWrongReview, true);
+
+  // 在方块学园连续答对 2 次后从共享错题本清除
+  Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'block-academy' });
+  assert.equal(Profile.getWrongPool(storage, q.subject).length, 1);
+  Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'block-academy' });
+  assert.equal(Profile.getWrongPool(storage, q.subject).length, 0);
+});
+
+test('batch import supports pipe-delimited text and JSON arrays with deduplication', () => {
+  const storage = createMemoryStorage();
+  const text = [
+    '# 注释行会被忽略',
+    '数学|7 × 8 等于多少？|56|54|48|63|七八五十六',
+    '语文|“春眠不觉晓”的下一句是？|处处闻啼鸟|花落知多少|低头思故乡|红掌拨清波|出自孟浩然《春晓》',
+    '无效学科|题干|A|B'
+  ].join('\n');
+
+  const r1 = Profile.importBatchQuestions(storage, text);
+  assert.equal(r1.ok, true);
+  assert.equal(r1.added, 2);
+  assert.equal(r1.errors.length, 1);
+
+  const jsonPayload = JSON.stringify([
+    { subject: 'math', prompt: '7 × 8 等于多少？', options: ['56', '54'], answer: 0 },
+    { subject: 'english', prompt: '“苹果”的英文是？', options: ['apple', 'banana', 'pear'], answer: 0 }
+  ]);
+  const r2 = Profile.importBatchQuestions(storage, jsonPayload);
+  assert.equal(r2.ok, true);
+  assert.equal(r2.added, 1);
+  assert.equal(r2.skipped, 1);
+  assert.equal(r2.total, 3);
+});
+
+test('summary tracks daily goal, subject accuracy, weak tags, and manual mastery clears game saves', () => {
+  const now = new Date('2026-12-23T08:00:00.000Z');
+  const storage = createMemoryStorage({
+    'playlearn-block-save-v1': JSON.stringify({
+      chapter: 1,
+      night: 2,
+      wrongPool: [{ id: 'ch-q1', subject: 'chinese', tag: '古诗', prompt: 'p', options: ['a', 'b'], answer: 0 }]
+    })
+  });
+
+  // 首次读取自动迁移旧存档中的错题
+  assert.equal(Profile.getWrongPool(storage, 'chinese', now).length, 1);
+
+  Profile.setDailyGoal(storage, 10, now);
+  Profile.recordAnswer(storage, {
+    question: { id: 'ma-1', subject: 'math', tag: '乘法', prompt: '2×3=?', options: ['6', '5'], answer: 0 },
+    isCorrect: false,
+    game: 'block-academy',
+    now
+  });
+  Profile.recordAnswer(storage, {
+    question: { id: 'ma-2', subject: 'math', tag: '乘法', prompt: '2×4=?', options: ['8', '7'], answer: 0 },
+    isCorrect: true,
+    game: 'island-adventure',
+    now
+  });
+
+  const summary = Profile.getSummary(storage, now);
+  assert.equal(summary.dailyGoal, 10);
+  assert.equal(summary.dailyTotal, 2);
+  assert.equal(summary.dailyCorrect, 1);
+  assert.equal(summary.weakTags[0].tag, '乘法');
+  assert.equal(summary.weakTags[0].rate, 50);
+
+  // 手动标记已掌握会同步清理统一档案与游戏存档
+  assert.equal(Profile.markWrongMastered(storage, 'ch-q1', now), true);
+  assert.equal(Profile.getWrongPool(storage, 'chinese', now).length, 0);
+  const blockSave = JSON.parse(storage.getItem('playlearn-block-save-v1'));
+  assert.equal(blockSave.wrongPool.length, 0);
+
+  // 备份导出包含 V1.1 profile，并可完整恢复
+  const exported = Backup.exportBackup(storage, now);
+  assert.ok(exported.data.profile);
+  const target = createMemoryStorage();
+  Backup.importBackup(target, JSON.stringify(exported), { mode: 'replace' });
+  assert.equal(Profile.getSummary(target, now).dailyGoal, 10);
+});

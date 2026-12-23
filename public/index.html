@@ -11,6 +11,7 @@
   <b><i>▶</i> Play<span>Learn</span></b>
   <small>三年级亲子游戏厅</small>
   <nav class="hall-actions" aria-label="大厅工具">
+    <button type="button" id="open-parent-btn">家长中心 <em class="badge" id="hall-wrong-badge" hidden>0</em></button>
     <button type="button" id="open-backup-btn">存档与题库</button>
     <button type="button" id="open-help-btn">玩法说明</button>
   </nav>
@@ -18,6 +19,13 @@
 <main>
 <h1>今天去哪儿<span>冒险？</span></h1>
 <p>和家人一起挑战语文、数学、英语和科学。</p>
+<button type="button" class="study-strip" id="study-strip" aria-label="打开家长中心查看今日学习进度">
+  <span id="strip-daily">今日目标 0 / 20 题</span>
+  <span class="dot">·</span>
+  <span id="strip-wrong">共享错题 0 道</span>
+  <span class="dot">·</span>
+  <span id="strip-custom">自定义题 0 道</span>
+</button>
 <section>
 <a href="games/block-academy/">
 <img src="castle.svg" alt="">
@@ -32,13 +40,13 @@
 <p>掷骰子环游小岛，答题结识 16 只精灵，集齐四枚学科徽章。</p>
 <strong>登上小岛 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.0 · 支持本地导出备份</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 1.1 · 跨游戏共享题库与错题本</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
 <p><b>方块学园</b>　用 WASD 和方向键分别移动两位玩家。手机上切换角色后点地图。白天先收集资源建好防线，再入夜迎战。</p>
 <p><b>精灵岛冒险</b>　在「模式设置」选单人或亲子模式。轮流掷骰子，在「错题与家长」复习或添加题目。</p>
-<p>用左上角「大厅」切换游戏。请使用昵称，建议定期在「存档与题库」导出 JSON 备份，防止清缓存丢失进度。</p>
+<p><b>跨游戏共享</b>　在「家长中心」或游戏中添加的自定义题与错题本，会在方块学园和精灵岛之间自动共享。请使用昵称，建议定期在「存档与题库」导出 JSON 备份。</p>
 <button>知道了</button></form></dialog>
 
 <dialog id="backup-dialog" aria-labelledby="backup-title">
@@ -50,7 +58,7 @@
   <ul class="backup-summary" id="backup-summary">
     <li><span>方块学园</span><strong id="sum-block">读取中…</strong></li>
     <li><span>精灵岛冒险</span><strong id="sum-island">读取中…</strong></li>
-    <li><span>家长自定义题</span><strong id="sum-custom">0 题</strong></li>
+    <li><span>共享自定义题</span><strong id="sum-custom">0 题</strong></li>
   </ul>
   <div class="backup-block">
     <button type="button" class="primary-btn" id="export-backup-btn">导出 JSON 备份</button>
@@ -65,91 +73,86 @@
   <p class="backup-status" id="backup-status" role="status" aria-live="polite"></p>
 </dialog>
 
+<dialog id="parent-dialog" class="parent-dialog" aria-labelledby="parent-title">
+  <div class="dialog-head">
+    <h2 id="parent-title">家长中心 · 学习概览与共享题库</h2>
+    <button type="button" class="dialog-close" id="close-parent-btn" aria-label="关闭">✕</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">学情概览</button>
+    <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">共享错题本 (<span id="tab-wrong-count">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">共享题库 (<span id="tab-custom-count">0</span>)</button>
+  </div>
+
+  <div class="tab-panel" id="panel-overview">
+    <div class="goal-card">
+      <div>
+        <strong id="overview-daily-text">今日已答 0 / 20 题</strong>
+        <p class="sub-note" id="overview-daily-sub">完成目标后记得表扬小队长哦！</p>
+      </div>
+      <label class="goal-picker">每日目标
+        <select id="daily-goal-select">
+          <option value="10">10 题</option>
+          <option value="20">20 题</option>
+          <option value="30">30 题</option>
+          <option value="50">50 题</option>
+        </select>
+      </label>
+    </div>
+    <h3 class="panel-title">四科累计正确率（跨游戏汇总）</h3>
+    <div class="subject-grid" id="subject-stats-list"></div>
+    <h3 class="panel-title">薄弱知识点</h3>
+    <div class="weak-tags" id="weak-tags-list"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-wrong" hidden>
+    <div class="panel-bar">
+      <span class="sub-note">两款游戏答错的题都会汇总到这里，连续答对 2 次自动移出。</span>
+      <button type="button" class="mini-btn" id="print-wrong-btn">打印错题本</button>
+    </div>
+    <div class="item-list" id="wrong-pool-list"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-questions" hidden>
+    <p class="sub-note">这里添加或批量导入的题目，<b>方块学园</b>与<b>精灵岛冒险</b>均可直接抽到。</p>
+    <form class="add-q-form" id="add-question-form">
+      <div class="form-row">
+        <select id="q-subject" aria-label="学科">
+          <option value="math">数学</option>
+          <option value="chinese">语文</option>
+          <option value="english">英语</option>
+          <option value="science">科学</option>
+        </select>
+        <input id="q-tag" type="text" placeholder="知识点标签（如 乘法）" maxlength="16">
+      </div>
+      <input id="q-prompt" type="text" placeholder="题干（必填）" required>
+      <div class="form-row">
+        <input id="q-correct" type="text" placeholder="正确答案（必填）" required>
+        <input id="q-wrong1" type="text" placeholder="干扰项 1（必填）" required>
+      </div>
+      <div class="form-row">
+        <input id="q-wrong2" type="text" placeholder="干扰项 2（选填）">
+        <input id="q-wrong3" type="text" placeholder="干扰项 3（选填）">
+      </div>
+      <input id="q-explain" type="text" placeholder="解析（选填，答错时展示给孩子）">
+      <button type="submit" class="primary-btn">添加到共享题库</button>
+    </form>
+
+    <div class="batch-box">
+      <h3 class="panel-title">批量导入题目（文本行或 JSON）</h3>
+      <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)&#10;示例：数学|7 × 8 等于多少？|56|54|48|63|七八五十六"></textarea>
+      <button type="button" class="secondary-btn" id="batch-import-btn">批量导入到共享题库</button>
+    </div>
+    <p class="backup-status" id="parent-status" role="status" aria-live="polite"></p>
+    <h3 class="panel-title">已添加的共享题目</h3>
+    <div class="item-list" id="custom-q-list"></div>
+  </div>
+</dialog>
+
+<section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>
+
+<script src="shared/profile.js"></script>
 <script src="shared/backup.js"></script>
-<script>
-(function () {
-  const helpDialog = document.getElementById('help-dialog');
-  const backupDialog = document.getElementById('backup-dialog');
-  const statusEl = document.getElementById('backup-status');
-  const fileInput = document.getElementById('import-file-input');
-
-  function setStatus(message, isError) {
-    statusEl.textContent = message || '';
-    statusEl.className = 'backup-status' + (isError ? ' is-error' : message ? ' is-ok' : '');
-  }
-
-  function refreshSummary() {
-    const summary = window.PlayLearnBackup.getBackupSummary(window.localStorage);
-    document.getElementById('sum-block').textContent = summary.blockSummary;
-    document.getElementById('sum-island').textContent = summary.islandSummary;
-    document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
-  }
-
-  document.getElementById('open-help-btn').addEventListener('click', function () {
-    helpDialog.showModal();
-  });
-
-  document.getElementById('open-backup-btn').addEventListener('click', function () {
-    refreshSummary();
-    setStatus('', false);
-    fileInput.value = '';
-    backupDialog.showModal();
-  });
-
-  document.getElementById('close-backup-btn').addEventListener('click', function () {
-    backupDialog.close();
-  });
-
-  document.getElementById('export-backup-btn').addEventListener('click', function () {
-    try {
-      const payload = window.PlayLearnBackup.exportBackup(window.localStorage);
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = window.PlayLearnBackup.formatBackupFilename();
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      setStatus('已导出备份文件：' + link.download, false);
-    } catch (err) {
-      setStatus('导出失败：' + (err && err.message ? err.message : '未知错误'), true);
-    }
-  });
-
-  document.getElementById('import-backup-btn').addEventListener('click', function () {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) {
-      setStatus('请先选择一个 PlayLearn 导出的 .json 文件。', true);
-      return;
-    }
-    const modeInput = document.querySelector('input[name="import-mode"]:checked');
-    const mode = modeInput ? modeInput.value : 'replace';
-    const reader = new FileReader();
-    reader.onload = function () {
-      try {
-        const res = window.PlayLearnBackup.importBackup(window.localStorage, String(reader.result || ''), { mode: mode });
-        refreshSummary();
-        if (mode === 'questions-only') {
-          setStatus('导入完成：新增 ' + res.addedQuestions + ' 道自定义题，当前共 ' + res.totalQuestions + ' 题。', false);
-        } else {
-          const parts = [];
-          if (res.restoredBlock) parts.push('方块学园');
-          if (res.restoredIsland) parts.push('精灵岛冒险');
-          parts.push(res.totalQuestions + ' 道自定义题');
-          setStatus('恢复成功：已导入 ' + parts.join('、') + '。', false);
-        }
-      } catch (err) {
-        setStatus('导入失败：' + (err && err.message ? err.message : '文件格式有误'), true);
-      }
-    };
-    reader.onerror = function () {
-      setStatus('读取文件失败，请重试。', true);
-    };
-    reader.readAsText(file, 'utf-8');
-  });
-})();
-</script>
+<script src="hall.js"></script>
 </body>
 </html>
