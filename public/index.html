@@ -64,7 +64,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.8 · 四款亲子学习游戏、连续打卡与成就勋章</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 1.9 · 错题专项突击与可分享自定义题库包</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -145,18 +145,26 @@
   </div>
 
   <div class="tab-panel" id="panel-packs" hidden>
-    <p class="sub-note">勾选启用需要的年级或专题题库包，<b>方块学园</b>与<b>精灵岛冒险</b>将立即按所选题库出题（至少保留 1 个包）。</p>
+    <p class="sub-note">勾选启用需要的年级、专题或家长自建题库包，四款游戏将立即按所选题库出题（至少保留 1 个包）。</p>
     <h3 class="panel-title">年级题库包</h3>
     <div class="pack-grid" id="grade-pack-list"></div>
     <h3 class="panel-title">专题强化包</h3>
     <div class="pack-grid" id="topic-pack-list"></div>
+    <div class="panel-bar">
+      <h3 class="panel-title" style="margin:0">家长自定义题库包</h3>
+      <label class="mini-btn pack-import-label">📥 导入分享包 (.json)<input type="file" id="import-pack-input" accept=".json,application/json" hidden></label>
+    </div>
+    <div class="pack-grid" id="custom-pack-list"></div>
     <p class="backup-status" id="pack-status" role="status" aria-live="polite"></p>
   </div>
 
   <div class="tab-panel" id="panel-wrong" hidden>
     <div class="panel-bar">
-      <span class="sub-note">两款游戏答错的题都会汇总到这里，连续答对 2 次自动移出。</span>
-      <button type="button" class="mini-btn" id="print-wrong-btn">打印错题本</button>
+      <span class="sub-note">四款游戏答错的题都会汇总到这里，连续答对 2 次自动移出。</span>
+      <div class="wrong-actions">
+        <button type="button" class="mini-btn blitz-btn" id="blitz-wrong-btn">☄️ 一键错题突击</button>
+        <button type="button" class="mini-btn" id="print-wrong-btn">打印错题本</button>
+      </div>
     </div>
     <div class="item-list" id="wrong-pool-list"></div>
   </div>
@@ -188,6 +196,7 @@
 
     <div class="batch-box">
       <h3 class="panel-title">批量导入题目（文本行或 JSON）</h3>
+      <input id="batch-pack-name" type="text" placeholder="可选：填写名称保存为独立题库包（如：期中数学复习），留空则加入散装题库" maxlength="24">
       <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)&#10;示例：数学|7 × 8 等于多少？|56|54|48|63|七八五十六"></textarea>
       <button type="button" class="secondary-btn" id="batch-import-btn">批量导入到共享题库</button>
     </div>

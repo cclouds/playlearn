@@ -74,3 +74,37 @@ test('meteor impact and wrong answers consume shields, record wrongPool, and per
   const reloaded = new MeteorQuizEngine({ storage });
   assert.equal(reloaded.record.highScore, 100);
 });
+
+test('wrong-question blitz mode only draws wrongPool questions and ends with victory when cleared', () => {
+  const storage = createMemoryStorage();
+  const engine = new MeteorQuizEngine({ rng: () => 0, storage });
+
+  // 没有错题时不能进入错题突击
+  const emptyStart = engine.startRun({ subjectFilter: 'wrong' });
+  assert.equal(emptyStart.ok, false);
+
+  // 写入 1 道共享错题
+  const wrongQ = {
+    id: 'wrong-q-1', subject: 'math', tag: '口算',
+    prompt: '9 × 9 = ?', options: ['81', '72', '90', '63'], answer: 0, explain: '九九八十一'
+  };
+  Profile.recordAnswer(storage, { question: wrongQ, isCorrect: false, game: 'block-academy' });
+  assert.equal(Profile.getWrongPool(storage).length, 1);
+
+  engine.startRun({ subjectFilter: 'wrong' });
+  assert.equal(engine.state.phase, 'playing');
+  assert.equal(engine.state.meteor.question.id, 'wrong-q-1');
+
+  // 第 1 次答对：连对 1/2，仍在错题本
+  const r1 = engine.submitAnswer(engine.state.meteor.question.answer);
+  assert.equal(r1.correct, true);
+  assert.equal(r1.ended, false);
+  assert.equal(Profile.getWrongPool(storage).length, 1);
+
+  // 第 2 次答对：连对 2/2 移出错题本，错题本清零直接胜利结束！
+  const r2 = engine.submitAnswer(engine.state.meteor.question.answer);
+  assert.equal(r2.correct, true);
+  assert.equal(r2.ended, true);
+  assert.equal(engine.state.endReason, 'wrong-cleared');
+  assert.equal(Profile.getWrongPool(storage).length, 0);
+});

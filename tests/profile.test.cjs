@@ -172,3 +172,36 @@ test('check-in streak and achievement badges unlock across days and games', () =
   assert.equal(byId['all-games'].unlocked, true);
   assert.equal(byId['streak-7'].unlocked, false);
 });
+
+test('named custom packs can be created, toggled, exported, imported, and deleted', () => {
+  const storage = createMemoryStorage();
+  const created = Profile.createCustomPack(storage, {
+    name: '期中数学复习',
+    text: '数学|6 × 7 = ?|42|36|48|49|六七四十二\n数学|8 × 9 = ?|72|64|81|63|八九七十二'
+  });
+  assert.equal(created.ok, true);
+  assert.equal(created.count, 2);
+
+  // 新建包自动启用，getCustomQuestions 可读到包内题目
+  assert.equal(Profile.getCustomQuestions(storage, 'math').length, 2);
+
+  // 取消勾选该自定义包后，游戏抽题不再包含该包题目
+  assert.equal(Profile.setEnabledPacks(storage, ['grade3-core']).ok, true);
+  assert.equal(Profile.getCustomQuestions(storage, 'math').length, 0);
+
+  // 导出单包 JSON 并导入到另一台设备
+  const exported = Profile.exportCustomPack(storage, created.pack.id);
+  assert.equal(exported.app, 'PlayLearnPack');
+  assert.equal(exported.pack.questions.length, 2);
+
+  const otherStorage = createMemoryStorage();
+  const imported = Profile.importCustomPack(otherStorage, JSON.stringify(exported));
+  assert.equal(imported.ok, true);
+  assert.equal(imported.pack.name, '期中数学复习');
+  assert.equal(Profile.getCustomQuestions(otherStorage, 'math').length, 2);
+
+  // 删除自定义包后若无启用包则自动回退到 grade3-core
+  Profile.setEnabledPacks(otherStorage, [imported.pack.id]);
+  assert.equal(Profile.deleteCustomPack(otherStorage, imported.pack.id), true);
+  assert.deepEqual(Profile.getEnabledPacks(otherStorage), ['grade3-core']);
+});

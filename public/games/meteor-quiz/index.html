@@ -59,6 +59,7 @@
         <label>学科范围
           <select id="cfg-subject">
             <option value="all" selected>全科混战（语/数/英/科）</option>
+            <option value="wrong">🎯 错题专项突击（集中清零错题）</option>
             <option value="math">数学专场（含口算数字键盘）</option>
             <option value="english">英语专场（含听音选词）</option>
             <option value="chinese">语文专场（古诗与成语）</option>
@@ -66,6 +67,7 @@
           </select>
         </label>
       </div>
+      <p id="ready-error" class="sub" style="color:#c0392b;font-weight:700" hidden></p>
       <button id="btn-start" class="start-btn" type="button">🚀 发射！开始挑战</button>
     </section>
 

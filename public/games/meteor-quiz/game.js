@@ -72,7 +72,7 @@
           preferredDuration: [60, 180, 300].includes(Number(parsed.preferredDuration))
             ? Number(parsed.preferredDuration)
             : DEFAULT_DURATION,
-          preferredSubject: ['all', ...SUBJECTS].includes(parsed.preferredSubject)
+          preferredSubject: ['all', 'wrong', ...SUBJECTS].includes(parsed.preferredSubject)
             ? parsed.preferredSubject
             : 'all'
         };
@@ -92,7 +92,7 @@
       if ([60, 180, 300].includes(Number(duration))) {
         this.record.preferredDuration = Number(duration);
       }
-      if (['all', ...SUBJECTS].includes(subjectFilter)) {
+      if (['all', 'wrong', ...SUBJECTS].includes(subjectFilter)) {
         this.record.preferredSubject = subjectFilter;
       }
       if (this.state.phase !== 'playing') {
@@ -109,21 +109,38 @@
 
     drawNextMeteor() {
       const filter = this.state.subjectFilter;
-      const subject = filter === 'all'
-        ? SUBJECTS[Math.floor(this.rng() * SUBJECTS.length)]
-        : filter;
+      let q = null;
 
-      const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
-      const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
-      const wrongQueue = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+      if (filter === 'wrong') {
+        const wrongPool = Profile && this.storage ? Profile.getWrongPool(this.storage) : [];
+        if (wrongPool.length === 0) {
+          this.state.meteor = null;
+          return null;
+        }
+        const lastId = this.state.recentQuestionIds[this.state.recentQuestionIds.length - 1];
+        const candidates = wrongPool.length > 1
+          ? wrongPool.filter(w => w.id !== lastId)
+          : wrongPool;
+        const chosen = candidates[Math.floor(this.rng() * candidates.length)] || wrongPool[0];
+        q = Questions.shuffleOptions(Object.assign({}, chosen, { isWrongReview: true }), this.rng);
+      } else {
+        const subject = filter === 'all'
+          ? SUBJECTS[Math.floor(this.rng() * SUBJECTS.length)]
+          : filter;
 
-      const q = Questions.pickQuestion(subject, {
-        rng: this.rng,
-        enabledPacks,
-        customQuestions,
-        wrongQueue,
-        recentIds: this.state.recentQuestionIds
-      });
+        const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
+        const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
+        const wrongQueue = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+
+        q = Questions.pickQuestion(subject, {
+          rng: this.rng,
+          enabledPacks,
+          customQuestions,
+          wrongQueue,
+          recentIds: this.state.recentQuestionIds
+        });
+      }
+
       this.state.recentQuestionIds.push(q.id);
       if (this.state.recentQuestionIds.length > 16) this.state.recentQuestionIds.shift();
 
@@ -144,6 +161,12 @@
       const options = opts || {};
       if (options.duration || options.subjectFilter) {
         this.setPreferences(options);
+      }
+      if (this.record.preferredSubject === 'wrong') {
+        const wrongPool = Profile && this.storage ? Profile.getWrongPool(this.storage) : [];
+        if (wrongPool.length === 0) {
+          return { ok: false, reason: '当前没有待复习的错题，太棒了！请切换到其他学科挑战。' };
+        }
       }
       this.state = createIdleState(this.record);
       this.state.phase = 'playing';
@@ -219,7 +242,11 @@
           text: `⚡ 击碎流星！+${gained} 分（${this.state.combo} 连击 · ${mult}x）${pulseGained ? ' · 🌈 脉冲 +1！' : ''}`,
           explain: q.explain
         };
-        this.drawNextMeteor();
+        const nextMeteor = this.drawNextMeteor();
+        if (!nextMeteor && this.state.subjectFilter === 'wrong') {
+          const endRes = this.endRun('wrong-cleared');
+          return { correct: true, gained, combo: this.state.combo, pulseGained, ended: true, endRes };
+        }
         return { correct: true, gained, combo: this.state.combo, pulseGained, ended: false };
       }
 

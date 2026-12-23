@@ -94,6 +94,12 @@ dialog::backdrop{background:#14183380}
 .pack-count{font-size:12px;font-weight:700;color:#16766b;background:#e6f7f3;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .pack-desc{font-size:12px;color:#51607a;margin:0}
 .pack-meta{font-size:12px;color:#6351b7;font-weight:700}
+.pack-card-actions{display:flex;gap:6px;margin-top:4px}
+.pack-import-label{display:inline-flex;align-items:center;border:2px solid #202b4c;background:#e8f4ff;font-weight:700;cursor:pointer}
+.wrong-actions{display:flex;gap:6px;flex-wrap:wrap}
+.blitz-btn{background:#ffce53}
+.blitz-btn:disabled{opacity:.45;cursor:not-allowed}
+.batch-box input{font:inherit;font-size:14px;padding:7px 10px;border:2px solid #d5ceb8;border-radius:10px;background:#fff;color:#202b4c;width:100%}
 .checkin-card{padding:14px 16px;background:#faf7ed;border:2px solid #e4dec9;border-radius:16px;margin-bottom:12px}
 .checkin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .checkin-head .sub-note{margin:0}

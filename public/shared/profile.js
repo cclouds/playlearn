@@ -174,7 +174,8 @@
       stats: createEmptyStats(),
       tagStats: {},
       wrongPool: [],
-      customQuestions: []
+      customQuestions: [],
+      customPacks: []
     };
   }
 
@@ -354,6 +355,27 @@
       profile.customQuestions = mergeQuestionLists([], raw.customQuestions).merged;
     }
 
+    if (Array.isArray(raw.customPacks)) {
+      const seenPackIds = new Set();
+      profile.customPacks = raw.customPacks
+        .filter(p => isPlainObject(p) && typeof p.id === 'string' && p.id.trim() && typeof p.name === 'string' && p.name.trim())
+        .map(p => {
+          const qs = Array.isArray(p.questions) ? mergeQuestionLists([], p.questions).merged : [];
+          return {
+            id: p.id.trim(),
+            name: p.name.trim(),
+            desc: String(p.desc || '家长自建题库包').trim(),
+            questions: qs,
+            createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date().toISOString()
+          };
+        })
+        .filter(p => {
+          if (p.questions.length === 0 || seenPackIds.has(p.id)) return false;
+          seenPackIds.add(p.id);
+          return true;
+        });
+    }
+
     if (Array.isArray(raw.checkInDates)) {
       profile.checkInDates = Array.from(new Set(
         raw.checkInDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
@@ -507,10 +529,133 @@
     return profile.wrongPool.length !== before;
   }
 
-  function getCustomQuestions(storage, subject, now) {
+  // 返回散装自定义题（供家长中心单题管理列表使用）
+  function getStandaloneCustomQuestions(storage, subject, now) {
     const profile = loadProfile(storage, now);
     if (!subject) return profile.customQuestions.slice();
     return profile.customQuestions.filter(q => q.subject === subject);
+  }
+
+  // 返回对游戏生效的全部自定义题（散装自定义题 + 已启用的命名自定义题库包）
+  function getCustomQuestions(storage, subject, now) {
+    const profile = loadProfile(storage, now);
+    const enabledSet = new Set(profile.enabledPacks || DEFAULT_ENABLED_PACKS);
+    const packQuestions = [];
+    for (const pack of profile.customPacks || []) {
+      if (enabledSet.has(pack.id)) {
+        packQuestions.push(...pack.questions);
+      }
+    }
+    const all = mergeQuestionLists(profile.customQuestions, packQuestions).merged;
+    if (!subject) return all;
+    return all.filter(q => q.subject === subject);
+  }
+
+  function getCustomPacks(storage, now) {
+    const profile = loadProfile(storage, now);
+    return (profile.customPacks || []).map(pack => ({
+      id: pack.id,
+      name: pack.name,
+      desc: pack.desc,
+      category: 'custom',
+      grade: '自定义包',
+      subjects: Array.from(new Set(pack.questions.map(q => q.subject))),
+      count: pack.questions.length,
+      questions: pack.questions.slice(),
+      createdAt: pack.createdAt
+    }));
+  }
+
+  function createCustomPack(storage, opts, rng) {
+    const options = opts || {};
+    const name = String(options.name || '').trim();
+    if (!name) return { ok: false, error: '请填写题库包名称（如：期中复习卷）' };
+
+    let parsedItems = [];
+    let errors = [];
+    if (Array.isArray(options.questions)) {
+      options.questions.forEach((q, idx) => {
+        const norm = normalizeQuestion(q, rng);
+        if (norm) parsedItems.push(norm);
+        else errors.push(`第 ${idx + 1} 题格式无效`);
+      });
+    } else {
+      const parsed = parseBatchQuestions(options.text || '', rng);
+      parsedItems = parsed.items;
+      errors = parsed.errors;
+    }
+
+    const deduped = mergeQuestionLists([], parsedItems).merged;
+    if (deduped.length === 0) {
+      return { ok: false, error: errors[0] || '未能解析出有效题目，请检查格式' };
+    }
+
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const pack = {
+      id: 'cpack-' + Date.now() + '-' + Math.floor(rand() * 10000),
+      name,
+      desc: String(options.desc || '家长自建专项题库包').trim(),
+      questions: deduped,
+      createdAt: new Date().toISOString()
+    };
+
+    const profile = loadProfile(storage);
+    profile.customPacks = profile.customPacks || [];
+    profile.customPacks.push(pack);
+    if (!profile.enabledPacks.includes(pack.id)) {
+      profile.enabledPacks.push(pack.id);
+    }
+    saveProfile(storage, profile);
+    return { ok: true, pack, count: deduped.length, errors };
+  }
+
+  function deleteCustomPack(storage, packId) {
+    const profile = loadProfile(storage);
+    const before = (profile.customPacks || []).length;
+    profile.customPacks = (profile.customPacks || []).filter(p => p.id !== packId);
+    if (profile.customPacks.length === before) return false;
+
+    profile.enabledPacks = profile.enabledPacks.filter(id => id !== packId);
+    if (profile.enabledPacks.length === 0) {
+      profile.enabledPacks = DEFAULT_ENABLED_PACKS.slice();
+    }
+    saveProfile(storage, profile);
+    return true;
+  }
+
+  function exportCustomPack(storage, packId) {
+    const profile = loadProfile(storage);
+    const pack = (profile.customPacks || []).find(p => p.id === packId);
+    if (!pack) return null;
+    return {
+      app: 'PlayLearnPack',
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      pack: {
+        name: pack.name,
+        desc: pack.desc,
+        questions: pack.questions
+      }
+    };
+  }
+
+  function importCustomPack(storage, input, rng) {
+    let payload = input;
+    if (typeof input === 'string') {
+      try {
+        payload = JSON.parse(input);
+      } catch (_) {
+        return { ok: false, error: '文件不是有效的 JSON 格式' };
+      }
+    }
+    if (!isPlainObject(payload) || payload.app !== 'PlayLearnPack' || !isPlainObject(payload.pack)) {
+      return { ok: false, error: '这不是 PlayLearn 导出的题库包文件' };
+    }
+    return createCustomPack(storage, {
+      name: payload.pack.name,
+      desc: payload.pack.desc,
+      questions: payload.pack.questions
+    }, rng);
   }
 
   function addCustomQuestion(storage, q, rng) {
@@ -730,7 +875,8 @@
       subjects,
       weakTags,
       wrongCount: profile.wrongPool.length,
-      customCount: profile.customQuestions.length
+      customCount: profile.customQuestions.length,
+      customPackCount: (profile.customPacks || []).length
     };
   }
 
@@ -746,7 +892,13 @@
     recordAnswer,
     getWrongPool,
     markWrongMastered,
+    getStandaloneCustomQuestions,
     getCustomQuestions,
+    getCustomPacks,
+    createCustomPack,
+    deleteCustomPack,
+    exportCustomPack,
+    importCustomPack,
     addCustomQuestion,
     removeCustomQuestion,
     parseBatchQuestions,

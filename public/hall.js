@@ -65,7 +65,10 @@
   function renderParentCenter() {
     const summary = Profile.getSummary(storage);
     const wrongPool = Profile.getWrongPool(storage);
-    const customQuestions = Profile.getCustomQuestions(storage);
+    const customQuestions = Profile.getStandaloneCustomQuestions
+      ? Profile.getStandaloneCustomQuestions(storage)
+      : Profile.getCustomQuestions(storage);
+    const customPacks = Profile.getCustomPacks ? Profile.getCustomPacks(storage) : [];
 
     document.getElementById('tab-badge-count').textContent = `${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`;
     document.getElementById('tab-pack-count').textContent = String(summary.enabledPackCount);
@@ -119,6 +122,33 @@
         packs.filter(p => p.category === 'grade').map(renderPackCard).join('');
       document.getElementById('topic-pack-list').innerHTML =
         packs.filter(p => p.category === 'topic').map(renderPackCard).join('');
+
+      const customPackListEl = document.getElementById('custom-pack-list');
+      if (customPacks.length === 0) {
+        customPackListEl.innerHTML = '<div class="empty-hint" style="grid-column:1/-1">暂无自定义题库包。可在「共享题库」批量导入时填写包名保存，或点右上角导入别人分享的 .json 包。</div>';
+      } else {
+        customPackListEl.innerHTML = customPacks.map(pack => {
+          const checked = enabledSet.has(pack.id);
+          const subjectText = pack.subjects.map(s => Profile.SUBJECT_LABELS[s] || s).join(' / ');
+          return `
+            <div class="pack-card${checked ? ' is-enabled' : ''}">
+              <div class="pack-card-head">
+                <label class="pack-card-title">
+                  <input type="checkbox" data-pack-id="${escapeHtml(pack.id)}"${checked ? ' checked' : ''}>
+                  ${escapeHtml(pack.name)}
+                </label>
+                <span class="pack-count">${pack.count} 题</span>
+              </div>
+              <p class="pack-desc">${escapeHtml(pack.desc)}</p>
+              <span class="pack-meta">自定义包 · ${escapeHtml(subjectText)}</span>
+              <div class="pack-card-actions">
+                <button type="button" class="mini-btn" data-export-pack="${escapeHtml(pack.id)}">📤 导出分享</button>
+                <button type="button" class="mini-btn" data-delete-pack="${escapeHtml(pack.id)}">删除</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     // 1. 学情概览
@@ -157,6 +187,8 @@
     }
 
     // 2. 共享错题本
+    const blitzBtn = document.getElementById('blitz-wrong-btn');
+    if (blitzBtn) blitzBtn.disabled = wrongPool.length === 0;
     const wrongEl = document.getElementById('wrong-pool-list');
     if (wrongPool.length === 0) {
       wrongEl.innerHTML = '<div class="empty-hint">太棒了！目前没有待复习的错题。</div>';
@@ -319,6 +351,59 @@
     setStatus(parentStatusEl, '已删除该题目。', false);
   });
 
+  // 自定义题库包：导出分享 & 删除
+  document.getElementById('custom-pack-list').addEventListener('click', e => {
+    const expBtn = e.target.closest('[data-export-pack]');
+    if (expBtn) {
+      const payload = Profile.exportCustomPack(storage, expBtn.dataset.exportPack);
+      if (!payload) return;
+      const safeName = payload.pack.name.replace(/[^\w\u4e00-\u9fa5-]+/g, '-');
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `playlearn-pack-${safeName}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setStatus(packStatusEl, `已导出分享包：${link.download}`, false);
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete-pack]');
+    if (delBtn) {
+      Profile.deleteCustomPack(storage, delBtn.dataset.deletePack);
+      renderParentCenter();
+      refreshHallStrip();
+      setStatus(packStatusEl, '已删除该自定义题库包。', false);
+    }
+  });
+
+  // 导入分享题库包 (.json)
+  document.getElementById('import-pack-input').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = Profile.importCustomPack(storage, String(reader.result || ''));
+      e.target.value = '';
+      if (!res.ok) {
+        setStatus(packStatusEl, '导入失败：' + res.error, true);
+        return;
+      }
+      renderParentCenter();
+      refreshHallStrip();
+      setStatus(packStatusEl, `已导入并启用自定义题库包「${res.pack.name}」（共 ${res.count} 题）！`, false);
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  // 一键错题突击
+  document.getElementById('blitz-wrong-btn').addEventListener('click', () => {
+    if (Profile.getWrongPool(storage).length === 0) return;
+    window.location.href = 'games/meteor-quiz/?mode=wrong';
+  });
+
   // 打印错题本
   document.getElementById('print-wrong-btn').addEventListener('click', () => {
     if (buildPrintSheet()) {
@@ -355,9 +440,26 @@
     setStatus(parentStatusEl, '已添加到共享题库，两款游戏均可直接抽到！', false);
   });
 
-  // 批量导入题目
+  // 批量导入题目（若填了包名则存为独立命名题库包）
   document.getElementById('batch-import-btn').addEventListener('click', () => {
     const input = document.getElementById('batch-input');
+    const packNameEl = document.getElementById('batch-pack-name');
+    const packName = packNameEl ? packNameEl.value.trim() : '';
+
+    if (packName) {
+      const res = Profile.createCustomPack(storage, { name: packName, text: input.value });
+      if (!res.ok) {
+        setStatus(parentStatusEl, '创建题库包失败：' + res.error, true);
+        return;
+      }
+      input.value = '';
+      packNameEl.value = '';
+      renderParentCenter();
+      refreshHallStrip();
+      setStatus(parentStatusEl, `已创建并启用题库包「${res.pack.name}」（共 ${res.count} 题），可在「题库包」面板随时开关或导出分享！`, false);
+      return;
+    }
+
     const res = Profile.importBatchQuestions(storage, input.value);
     if (!res.ok) {
       setStatus(parentStatusEl, '导入失败：' + (res.errors[0] || '格式不正确'), true);

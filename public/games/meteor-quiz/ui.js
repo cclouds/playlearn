@@ -168,10 +168,16 @@
     const s = engine.state;
     const total = s.cleared + s.missed;
     const acc = total > 0 ? Math.round((s.cleared / total) * 100) : 0;
-    $('end-title').textContent = s.isNewRecord ? '🏆 刷新历史最高分！' : (s.endReason === 'time' ? '🎉 时间到，挑战完成！' : '🛡️ 护盾耗尽，下次更强！');
-    $('end-sub').textContent = s.endReason === 'time'
-      ? '在规定时间内成功守住了星空！'
-      : '答错的题目已自动收入跨游戏共享错题本。';
+    $('end-title').textContent = s.endReason === 'wrong-cleared'
+      ? '🏆 错题本已全部清零！'
+      : s.isNewRecord
+        ? '🏆 刷新历史最高分！'
+        : (s.endReason === 'time' ? '🎉 时间到，挑战完成！' : '🛡️ 护盾耗尽，下次更强！');
+    $('end-sub').textContent = s.endReason === 'wrong-cleared'
+      ? '太厉害了！所有待复习错题都已经连续答对并清出。'
+      : s.endReason === 'time'
+        ? '在规定时间内成功守住了星空！'
+        : '答错的题目已自动收入跨游戏共享错题本。';
     $('end-score').textContent = String(s.score);
     $('end-cleared').textContent = String(s.cleared);
     $('end-combo').textContent = String(s.bestCombo);
@@ -195,15 +201,30 @@
     else if (phase === 'ended') renderEnd();
   }
 
-  $('btn-start').addEventListener('click', () => {
+  function launchRun(opts) {
     renderedMeteorUid = null;
-    engine.startRun({
-      duration: Number($('cfg-duration').value),
-      subjectFilter: $('cfg-subject').value
-    });
+    const errEl = $('ready-error');
+    if (errEl) errEl.hidden = true;
+    const res = engine.startRun(opts);
+    if (res && res.ok === false) {
+      if (errEl) {
+        errEl.textContent = res.reason;
+        errEl.hidden = false;
+      }
+      renderFrame();
+      return false;
+    }
     playSfx('click');
     renderFrame();
     startLoop();
+    return true;
+  }
+
+  $('btn-start').addEventListener('click', () => {
+    launchRun({
+      duration: Number($('cfg-duration').value),
+      subjectFilter: $('cfg-subject').value
+    });
   });
 
   $('btn-pulse').addEventListener('click', () => {
@@ -215,11 +236,7 @@
   });
 
   $('btn-retry').addEventListener('click', () => {
-    renderedMeteorUid = null;
-    engine.startRun();
-    playSfx('click');
-    renderFrame();
-    startLoop();
+    launchRun();
   });
 
   $('btn-config').addEventListener('click', () => {
@@ -232,5 +249,14 @@
     Audio.bindToggleButton($('btn-audio'));
   }
 
-  renderFrame();
+  // 支持从大厅错题本点击「一键错题突击」直达开局
+  const urlMode = new URLSearchParams(window.location.search).get('mode');
+  if (urlMode === 'wrong') {
+    engine.setPreferences({ subjectFilter: 'wrong' });
+    if (!launchRun({ subjectFilter: 'wrong' })) {
+      renderFrame();
+    }
+  } else {
+    renderFrame();
+  }
 })();
