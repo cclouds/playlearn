@@ -1,0 +1,64 @@
+LICENSE-CONTENT
+  s_77b8e1784b0d88::t_13aa7849b530df 1-22
+.github/workflows/pages.yml
+  s_77b8e1784b0d88::t_e07335ffef95fe 1-45
+LICENSE
+  s_77b8e1784b0d88::t_8cb6ac3f3365a6 1-27
+public/shared/backup.js
+  s_77b8e1784b0d88::t_67c278be31b9de 1-226
+public/index.html
+  s_77b8e1784b0d88::t_6ec7d8b1cff6a1 10-17,35,37-38,41,43-153
+.github/PULL_REQUEST_TEMPLATE.md
+  s_77b8e1784b0d88::t_eedd9c83ec31cf 1-14
+.github/workflows/ci.yml
+  s_77b8e1784b0d88::t_2a410ed8eb7377 1-21
+public/hall.css
+  s_77b8e1784b0d88::t_464dbcce68892a 4,9-11,20,24,26,28,30-49
+tests/backup.test.cjs
+  s_77b8e1784b0d88::t_68a894df69e1e1 1-118
+CONTRIBUTING.md
+  s_77b8e1784b0d88::t_70203865cb4a62 1-39
+package.json
+  s_77b8e1784b0d88::t_4649e40f507b1b 4-24
+.github/ISSUE_TEMPLATE/bug_report.md
+  s_77b8e1784b0d88::t_7bd80e5d4bcad5 1-22
+.github/ISSUE_TEMPLATE/question_proposal.md
+  s_77b8e1784b0d88::t_db7c6a616b27d0 1-22
+REVIEW.md
+  s_77b8e1784b0d88::t_b11505b1997f21 3,5,9-11,13,15,17
+README.md
+  s_77b8e1784b0d88::t_1318fcf1708fe8 3,5-6,8,10-11,13,15,17-19,21,23,25-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "ef3f67e5d20011d24dbec4c1ddecc0ed4d26c00f",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_1318fcf1708fe8": 2,
+    "t_13aa7849b530df": 2,
+    "t_2a410ed8eb7377": 2,
+    "t_4649e40f507b1b": 2,
+    "t_464dbcce68892a": 2,
+    "t_67c278be31b9de": 2,
+    "t_68a894df69e1e1": 2,
+    "t_6ec7d8b1cff6a1": 2,
+    "t_70203865cb4a62": 2,
+    "t_7bd80e5d4bcad5": 2,
+    "t_8cb6ac3f3365a6": 2,
+    "t_b11505b1997f21": 2,
+    "t_db7c6a616b27d0": 2,
+    "t_e07335ffef95fe": 2,
+    "t_eedd9c83ec31cf": 2
+  }
+}
