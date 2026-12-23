@@ -1,0 +1,49 @@
+README.md
+  s_19fc0390e38566::t_dad9760a3d121e 23-30,32
+package.json
+  s_19fc0390e38566::t_9a24a560560982 3
+public/games/block-academy/game.js
+  s_2c423c1c4e0036::t_1b5af74328bc98 5-6,8,10,562-571,574-575,618-620
+public/games/block-academy/index.html
+  s_2c423c1c4e0036::t_ebde8aed36f9fb 10
+public/games/island-adventure/game.js
+  s_2c423c1c4e0036::t_47d91206a5709d 6-7,9,11,169-171,198-203,214-218,467,482-485,488,591-600
+public/games/island-adventure/index.html
+  s_2c423c1c4e0036::t_05594e3575e1f9 11
+public/hall.css
+  s_19fc0390e38566::t_07e1c8caafb1bb 9,12,15-18,31-32,35,37,43,49,51,54-98
+public/hall.js
+  s_19fc0390e38566::t_08a7be9ca7ca9c 1-347
+public/index.html
+  s_19fc0390e38566::t_a81adf0ebc3f57 14,22-28,43,49,61,76-85,87-106,108-114,116-139,141-150,152,154-156
+public/shared/backup.js
+  s_19fc0390e38566::t_2aaec63fa17087 1,14-15,41-67,70,75-81,86-87,148-154,161-163,168-172,180-181,193,196-197,199-202,229-235
+public/shared/profile.js
+  s_19fc0390e38566::t_46078cf6506dbb 1-551
+tests/profile.test.cjs
+  s_19fc0390e38566::t_4f4024e0a354e5 1-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "84c6f5052cc2cd6da167cac7557c619513e0d01e",
+  "prompts": {},
+  "sessions": {
+    "s_19fc0390e38566": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29c85-4a53-7db2-bf81-0dae9d2d3c72",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    },
+    "s_2c423c1c4e0036": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a21ad5-08fa-76a1-8e84-ea2ded71834c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  }
+}
