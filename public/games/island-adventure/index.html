@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f4ee">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
   <title>精灵岛冒险 · 三年级全科亲子版</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
@@ -13,6 +16,7 @@
   <script defer src="../../shared/packs/poetry-idiom.js"></script>
   <script defer src="../../shared/packs/math-thinking.js"></script>
   <script defer src="../../shared/profile.js"></script>
+  <script defer src="../../shared/audio.js"></script>
   <script defer src="game.js"></script>
   <script defer src="ui.js"></script>
 </head>
@@ -32,6 +36,7 @@
         <button id="btn-dex" class="quiet" type="button">📖 图鉴 <b id="dex-badge">0/16</b></button>
         <button id="btn-parent" class="quiet" type="button">🎯 错题与家长 <b id="wrong-badge">0</b></button>
         <button id="btn-setup" class="quiet" type="button">⚙️ 模式设置</button>
+        <button id="btn-audio" class="quiet" type="button">🔊 音效</button>
         <button id="btn-restart" class="quiet" type="button">↻ 新的一局</button>
       </div>
     </header>

@@ -378,7 +378,10 @@
         action('确认建造', () => {
           const res = engine.placeBlock(x, y, b.type);
           if (!res.ok) showToast(res.reason);
-          else resetSelection();
+          else {
+            if (window.PlayLearnAudio) window.PlayLearnAudio.play('build');
+            resetSelection();
+          }
           renderAll();
         })
       );
@@ -387,7 +390,10 @@
     for (const id of engine.upgradeOptions(block)) {
       const [name, desc, cost] = upgrades[id];
       const button = action(name + ' · ' + desc + ' ｜ ' + costText(cost), () => {
-        if (engine.upgrade(x, y, id)) showToast(name + ' · 耐久已回满');
+        if (engine.upgrade(x, y, id)) {
+          if (window.PlayLearnAudio) window.PlayLearnAudio.play('victory');
+          showToast(name + ' · 耐久已回满');
+        }
         renderAll();
       });
       button.dataset.upgrade = id;
@@ -712,6 +718,7 @@
         btn.addEventListener('click', () => {
           const res = engine.submitQuizAnswer(Number(btn.dataset.opt));
           if (res) {
+            if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.correct ? 'correct' : 'wrong');
             showToast(res.correct ? `✅ ${res.msg}` : `💡 ${res.msg}（${res.explain}）`);
           }
           renderAll();
@@ -879,6 +886,10 @@
       }
     }
   }, 1500);
+
+  if (window.PlayLearnAudio) {
+    window.PlayLearnAudio.bindToggleButton($('btn-audio'));
+  }
 
   renderAll();
 })();

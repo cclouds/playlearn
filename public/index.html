@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6651ce">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
 <title>PlayLearn · 玩学园</title>
 <link rel="stylesheet" href="hall.css">
 </head>
@@ -11,6 +15,8 @@
   <b><i>▶</i> Play<span>Learn</span></b>
   <small>三年级亲子游戏厅</small>
   <nav class="hall-actions" aria-label="大厅工具">
+    <button type="button" id="install-pwa-btn" hidden>安装应用</button>
+    <button type="button" id="btn-audio">🔊 音效</button>
     <button type="button" id="open-parent-btn">家长中心 <em class="badge" id="hall-wrong-badge" hidden>0</em></button>
     <button type="button" id="open-backup-btn">存档与题库</button>
     <button type="button" id="open-help-btn">玩法说明</button>
@@ -42,7 +48,7 @@
 <p>掷骰子环游小岛，答题结识 16 只精灵，集齐四枚学科徽章。</p>
 <strong>登上小岛 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.2 · 支持按年级与专题切换题库包</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 1.3 · 支持离线安装与零依赖合成音效</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -170,6 +176,7 @@
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
 <script src="shared/backup.js"></script>
+<script src="shared/audio.js"></script>
 <script src="hall.js"></script>
 </body>
 </html>

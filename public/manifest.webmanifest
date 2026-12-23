@@ -1,0 +1,20 @@
+{
+  "name": "PlayLearn 玩学园",
+  "short_name": "玩学园",
+  "description": "面向家庭的零依赖亲子学习游戏厅：方块学园、精灵岛冒险与跨游戏共享题库。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#6651ce",
+  "background_color": "#fffbef",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

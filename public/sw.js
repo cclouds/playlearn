@@ -1,0 +1,67 @@
+/* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
+const CACHE_NAME = 'playlearn-cache-v1.3';
+const PRECACHE_ASSETS = [
+  './',
+  './index.html',
+  './hall.css',
+  './hall.js',
+  './icon.svg',
+  './castle.svg',
+  './island.svg',
+  './manifest.webmanifest',
+  './shared/questions.js',
+  './shared/profile.js',
+  './shared/backup.js',
+  './shared/audio.js',
+  './shared/packs/grade2-bridge.js',
+  './shared/packs/grade4-preview.js',
+  './shared/packs/poetry-idiom.js',
+  './shared/packs/math-thinking.js',
+  './games/block-academy/',
+  './games/block-academy/index.html',
+  './games/block-academy/style.css',
+  './games/block-academy/adventure.js',
+  './games/block-academy/expedition-ui.js',
+  './games/block-academy/village.js',
+  './games/block-academy/village-ui.js',
+  './games/block-academy/game.js',
+  './games/block-academy/ui.js',
+  './games/island-adventure/',
+  './games/island-adventure/index.html',
+  './games/island-adventure/style.css',
+  './games/island-adventure/data.js',
+  './games/island-adventure/game.js',
+  './games/island-adventure/ui.js'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then(response => {
+        if (response && response.ok && response.type === 'basic') {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
+  );
+});

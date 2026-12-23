@@ -183,6 +183,7 @@
         dice.classList.remove('rolling');
         void dice.offsetWidth;
         dice.classList.add('rolling');
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play('dice');
         engine.rollDice();
         renderAll();
       });
@@ -273,7 +274,14 @@
       }
       body.querySelectorAll('.option-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          engine.submitAnswer(Number(btn.dataset.opt));
+          const res = engine.submitAnswer(Number(btn.dataset.opt));
+          if (window.PlayLearnAudio && res) {
+            if (res.correct) {
+              window.PlayLearnAudio.play(res.finished ? 'victory' : 'correct');
+            } else {
+              window.PlayLearnAudio.play('wrong');
+            }
+          }
           renderAll();
         });
       });
@@ -567,6 +575,10 @@
         $('cq-msg').textContent = res.error;
       }
     });
+  }
+
+  if (window.PlayLearnAudio) {
+    window.PlayLearnAudio.bindToggleButton($('btn-audio'));
   }
 
   buildBoardOnce();
