@@ -55,10 +55,13 @@
     };
   }
 
+  const DEFAULT_ENABLED_PACKS = ['grade3-core'];
+
   function createEmptyProfile(now) {
     return {
       version: 1,
       dailyGoal: 20,
+      enabledPacks: DEFAULT_ENABLED_PACKS.slice(),
       dailyProgress: {
         date: formatDateKey(now),
         total: 0,
@@ -198,6 +201,13 @@
 
     if (Number.isInteger(raw.dailyGoal) && raw.dailyGoal >= 5 && raw.dailyGoal <= 200) {
       profile.dailyGoal = raw.dailyGoal;
+    }
+
+    if (Array.isArray(raw.enabledPacks)) {
+      const cleaned = Array.from(new Set(
+        raw.enabledPacks.map(id => String(id || '').trim()).filter(Boolean)
+      ));
+      if (cleaned.length > 0) profile.enabledPacks = cleaned;
     }
 
     const today = formatDateKey(now);
@@ -490,6 +500,22 @@
     return true;
   }
 
+  function getEnabledPacks(storage, now) {
+    return loadProfile(storage, now).enabledPacks.slice();
+  }
+
+  function setEnabledPacks(storage, packIds, now) {
+    if (!Array.isArray(packIds)) return { ok: false, error: '题库包列表无效' };
+    const cleaned = Array.from(new Set(packIds.map(id => String(id || '').trim()).filter(Boolean)));
+    if (cleaned.length === 0) {
+      return { ok: false, error: '至少需要保留 1 个启用中的题库包' };
+    }
+    const profile = loadProfile(storage, now);
+    profile.enabledPacks = cleaned;
+    saveProfile(storage, profile);
+    return { ok: true, enabledPacks: cleaned };
+  }
+
   function getSummary(storage, now) {
     const profile = loadProfile(storage, now);
     const subjects = SUBJECTS.map(id => {
@@ -523,6 +549,8 @@
       dailyTotal: profile.dailyProgress.total,
       dailyCorrect: profile.dailyProgress.correct,
       goalReached: profile.dailyProgress.total >= profile.dailyGoal,
+      enabledPacks: profile.enabledPacks.slice(),
+      enabledPackCount: profile.enabledPacks.length,
       subjects,
       weakTags,
       wrongCount: profile.wrongPool.length,
@@ -533,6 +561,7 @@
   return {
     PROFILE_KEY,
     LEGACY_CUSTOM_Q_KEY,
+    DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
     createEmptyProfile,
     loadProfile,
@@ -546,6 +575,8 @@
     parseBatchQuestions,
     importBatchQuestions,
     setDailyGoal,
+    getEnabledPacks,
+    setEnabledPacks,
     getSummary
   };
 });

@@ -569,8 +569,10 @@
           wrongQueue.push(item);
         }
       }
+      const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
       const q = Questions.pickQuestion(subject, {
         rng: this.rng,
+        enabledPacks,
         customQuestions,
         wrongQueue,
         recentIds: this.state.recentQuestionIds

@@ -475,7 +475,8 @@
         q = Questions.shuffleOptions({ ...due, isWrongReview: true }, this.rng);
       } else {
         const blocked = new Set(items.map(w => w.id));
-        const bank = Questions.BUILTIN_QUESTIONS[subject];
+        const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
+        const bank = Questions.getActivePool ? Questions.getActivePool(subject, enabledPacks) : Questions.BUILTIN_QUESTIONS[subject];
         // 全科题库都在等待复习时，练习原题不提前计入掌握。
         const practiceOnly = bank.every(item => blocked.has(item.id));
         if (practiceOnly) blocked.clear();
@@ -484,7 +485,7 @@
           ? Profile.getWrongPool(this.storage, subject).filter(w => !localWrongIds.has(w.id) && !blocked.has(w.id))
           : [];
         q = Questions.pickQuestion(subject, {
-          rng: this.rng, customQuestions: this.customQuestions,
+          rng: this.rng, enabledPacks, customQuestions: this.customQuestions,
           wrongQueue: crossGameWrong,
           recentIds: this.state.recentQuestionIds, blocked,
           level: this.progress(subject, role).level

@@ -22,6 +22,8 @@
 <button type="button" class="study-strip" id="study-strip" aria-label="打开家长中心查看今日学习进度">
   <span id="strip-daily">今日目标 0 / 20 题</span>
   <span class="dot">·</span>
+  <span id="strip-packs">题库包 1 个</span>
+  <span class="dot">·</span>
   <span id="strip-wrong">共享错题 0 道</span>
   <span class="dot">·</span>
   <span id="strip-custom">自定义题 0 道</span>
@@ -40,7 +42,7 @@
 <p>掷骰子环游小岛，答题结识 16 只精灵，集齐四枚学科徽章。</p>
 <strong>登上小岛 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.1 · 跨游戏共享题库与错题本</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 1.2 · 支持按年级与专题切换题库包</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -80,6 +82,7 @@
   </div>
   <div class="tabs" role="tablist">
     <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">学情概览</button>
+    <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">题库包 (<span id="tab-pack-count">1</span>)</button>
     <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">共享错题本 (<span id="tab-wrong-count">0</span>)</button>
     <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">共享题库 (<span id="tab-custom-count">0</span>)</button>
   </div>
@@ -103,6 +106,15 @@
     <div class="subject-grid" id="subject-stats-list"></div>
     <h3 class="panel-title">薄弱知识点</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-packs" hidden>
+    <p class="sub-note">勾选启用需要的年级或专题题库包，<b>方块学园</b>与<b>精灵岛冒险</b>将立即按所选题库出题（至少保留 1 个包）。</p>
+    <h3 class="panel-title">年级题库包</h3>
+    <div class="pack-grid" id="grade-pack-list"></div>
+    <h3 class="panel-title">专题强化包</h3>
+    <div class="pack-grid" id="topic-pack-list"></div>
+    <p class="backup-status" id="pack-status" role="status" aria-live="polite"></p>
   </div>
 
   <div class="tab-panel" id="panel-wrong" hidden>
@@ -151,6 +163,11 @@
 
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>
 
+<script src="shared/questions.js"></script>
+<script src="shared/packs/grade2-bridge.js"></script>
+<script src="shared/packs/grade4-preview.js"></script>
+<script src="shared/packs/poetry-idiom.js"></script>
+<script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
 <script src="shared/backup.js"></script>
 <script src="hall.js"></script>

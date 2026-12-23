@@ -577,7 +577,82 @@
     });
   }
 
-  // 根据学科、错题池、自定义题库抽取 1 道题
+  const DEFAULT_PACK_ID = 'grade3-core';
+  const QUESTION_PACKS = new Map();
+
+  function registerPack(pack) {
+    if (!pack || typeof pack.id !== 'string' || !Array.isArray(pack.questions)) return false;
+    const subjects = Array.from(new Set(pack.questions.map(q => q.subject).filter(Boolean)));
+    QUESTION_PACKS.set(pack.id, {
+      id: pack.id,
+      name: pack.name || pack.id,
+      category: pack.category === 'topic' ? 'topic' : 'grade',
+      grade: pack.grade || '通用',
+      desc: pack.desc || '',
+      defaultEnabled: Boolean(pack.defaultEnabled),
+      subjects,
+      questions: pack.questions
+    });
+    return true;
+  }
+
+  registerPack({
+    id: DEFAULT_PACK_ID,
+    name: '三年级全科基础包',
+    category: 'grade',
+    grade: '三年级',
+    desc: '内置语数英科 54 道经典题 + 动态数学题，覆盖三年级核心知识点。',
+    defaultEnabled: true,
+    questions: Object.values(BUILTIN_QUESTIONS).flat()
+  });
+
+  if (typeof require === 'function' && typeof module === 'object' && module.exports) {
+    for (const rel of [
+      './packs/grade2-bridge.js',
+      './packs/grade4-preview.js',
+      './packs/poetry-idiom.js',
+      './packs/math-thinking.js'
+    ]) {
+      try {
+        registerPack(require(rel));
+      } catch (_) {}
+    }
+  }
+
+  function listPacks() {
+    return Array.from(QUESTION_PACKS.values()).map(pack => ({
+      id: pack.id,
+      name: pack.name,
+      category: pack.category,
+      grade: pack.grade,
+      desc: pack.desc,
+      defaultEnabled: pack.defaultEnabled,
+      subjects: pack.subjects.slice(),
+      count: pack.questions.length
+    }));
+  }
+
+  function getActivePool(subject, enabledPackIds) {
+    const ids = Array.isArray(enabledPackIds) && enabledPackIds.length > 0
+      ? enabledPackIds
+      : [DEFAULT_PACK_ID];
+    const pool = [];
+    const seen = new Set();
+    for (const id of ids) {
+      const pack = QUESTION_PACKS.get(id);
+      if (!pack) continue;
+      for (const q of pack.questions) {
+        if (q.subject === subject && !seen.has(q.id)) {
+          seen.add(q.id);
+          pool.push(q);
+        }
+      }
+    }
+    if (pool.length > 0) return pool;
+    return (BUILTIN_QUESTIONS[subject] || BUILTIN_QUESTIONS.chinese).slice();
+  }
+
+  // 根据学科、启用题库包、错题池、自定义题库抽取 1 道题
   function pickQuestion(subject, opts) {
     const options = opts || {};
     const rng = options.rng || Math.random;
@@ -605,8 +680,8 @@
       }
     }
 
-    // 3. 合并内置题库 + 家长自定义题库，优先避开最近刚做过的题
-    const pool = (BUILTIN_QUESTIONS[subject] || BUILTIN_QUESTIONS.chinese).concat(customQuestions);
+    // 3. 合并已启用题库包 + 家长自定义题库，优先避开最近刚做过的题
+    const pool = getActivePool(subject, options.enabledPacks).concat(customQuestions);
     const available = pool.filter(q => !options.blocked?.has(q.id));
     const fresh = available.filter(q => !recentIds.has(q.id));
     const choices = fresh.length ? fresh : available;
@@ -619,6 +694,11 @@
 
   return {
     BUILTIN_QUESTIONS,
+    DEFAULT_PACK_ID,
+    QUESTION_PACKS,
+    registerPack,
+    listPacks,
+    getActivePool,
     generateDynamicMath,
     pickQuestion,
     shuffleOptions

@@ -1,5 +1,6 @@
 /* PlayLearn 大厅交互：家长中心、错题打印、批量录题与 JSON 备份恢复 */
 (function () {
+  const Questions = window.PlayLearnQuestions;
   const Profile = window.PlayLearnProfile;
   const Backup = window.PlayLearnBackup;
   const storage = window.localStorage;
@@ -9,6 +10,7 @@
   const parentDialog = document.getElementById('parent-dialog');
   const backupStatusEl = document.getElementById('backup-status');
   const parentStatusEl = document.getElementById('parent-status');
+  const packStatusEl = document.getElementById('pack-status');
   const fileInput = document.getElementById('import-file-input');
 
   const GAME_LABELS = {
@@ -34,6 +36,7 @@
     const summary = Profile.getSummary(storage);
     document.getElementById('strip-daily').textContent =
       `今日目标 ${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉' : ''}`;
+    document.getElementById('strip-packs').textContent = `题库包 ${summary.enabledPackCount} 个`;
     document.getElementById('strip-wrong').textContent = `共享错题 ${summary.wrongCount} 道`;
     document.getElementById('strip-custom').textContent = `自定义题 ${summary.customCount} 道`;
 
@@ -58,8 +61,36 @@
     const wrongPool = Profile.getWrongPool(storage);
     const customQuestions = Profile.getCustomQuestions(storage);
 
+    document.getElementById('tab-pack-count').textContent = String(summary.enabledPackCount);
     document.getElementById('tab-wrong-count').textContent = String(wrongPool.length);
     document.getElementById('tab-custom-count').textContent = String(customQuestions.length);
+
+    // 0. 题库包列表
+    if (Questions && typeof Questions.listPacks === 'function') {
+      const enabledSet = new Set(summary.enabledPacks);
+      const packs = Questions.listPacks();
+      const renderPackCard = pack => {
+        const checked = enabledSet.has(pack.id);
+        const subjectText = pack.subjects.map(s => Profile.SUBJECT_LABELS[s] || s).join(' / ');
+        return `
+          <label class="pack-card${checked ? ' is-enabled' : ''}">
+            <div class="pack-card-head">
+              <span class="pack-card-title">
+                <input type="checkbox" data-pack-id="${escapeHtml(pack.id)}"${checked ? ' checked' : ''}>
+                ${escapeHtml(pack.name)}
+              </span>
+              <span class="pack-count">${pack.count} 题</span>
+            </div>
+            <p class="pack-desc">${escapeHtml(pack.desc)}</p>
+            <span class="pack-meta">${escapeHtml(pack.grade)} · ${escapeHtml(subjectText)}</span>
+          </label>
+        `;
+      };
+      document.getElementById('grade-pack-list').innerHTML =
+        packs.filter(p => p.category === 'grade').map(renderPackCard).join('');
+      document.getElementById('topic-pack-list').innerHTML =
+        packs.filter(p => p.category === 'topic').map(renderPackCard).join('');
+    }
 
     // 1. 学情概览
     document.getElementById('overview-daily-text').textContent =
@@ -144,6 +175,7 @@
   function openParentCenter(tabName) {
     renderParentCenter();
     setStatus(parentStatusEl, '', false);
+    setStatus(packStatusEl, '', false);
     if (tabName) switchTab(tabName);
     parentDialog.showModal();
   }
@@ -155,6 +187,7 @@
       btn.setAttribute('aria-selected', String(active));
     });
     document.getElementById('panel-overview').hidden = tabName !== 'overview';
+    document.getElementById('panel-packs').hidden = tabName !== 'packs';
     document.getElementById('panel-wrong').hidden = tabName !== 'wrong';
     document.getElementById('panel-questions').hidden = tabName !== 'questions';
   }
@@ -211,6 +244,24 @@
   // 家长中心 Tabs
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // 题库包勾选切换
+  document.getElementById('panel-packs').addEventListener('change', e => {
+    const input = e.target.closest('input[data-pack-id]');
+    if (!input) return;
+    const selected = Array.from(
+      document.querySelectorAll('#panel-packs input[data-pack-id]:checked')
+    ).map(el => el.dataset.packId);
+    const res = Profile.setEnabledPacks(storage, selected);
+    if (!res.ok) {
+      input.checked = true;
+      setStatus(packStatusEl, res.error, true);
+      return;
+    }
+    renderParentCenter();
+    refreshHallStrip();
+    setStatus(packStatusEl, `已启用 ${res.enabledPacks.length} 个题库包，两款游戏将立即生效。`, false);
   });
 
   // 修改每日目标
