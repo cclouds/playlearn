@@ -1,0 +1,60 @@
+public/games/block-academy/index.html
+  s_77b8e1784b0d88::t_5b881f4b6c586d 19
+public/games/island-adventure/ui.js
+  s_77b8e1784b0d88::t_c879e7f6c4754d 209,273-278,280-287,289-295,297-307
+public/games/spirit-autochess/index.html
+  s_77b8e1784b0d88::t_d9e4a8a74811d8 19
+public/sw.js
+  s_77b8e1784b0d88::t_d04ac4d492915c 2,17
+tests/questions.test.cjs
+  s_77b8e1784b0d88::t_0560fa2d77e2f7 19-64
+public/games/spirit-autochess/ui.js
+  s_77b8e1784b0d88::t_471e44771ca0f5 413,415-424,430-448,450-456
+public/index.html
+  s_77b8e1784b0d88::t_1b44ef7a5bfcc8 57
+public/games/island-adventure/index.html
+  s_77b8e1784b0d88::t_122f4746a75dff 20
+public/shared/questions.js
+  s_77b8e1784b0d88::t_3ad3d2f0ad5f89 430,432-433,435-437,444-445,455-457,461-462,467-468,477,479,486-487,495-596,598,600-603,605-639,814-815,822-828,850
+README.md
+  s_77b8e1784b0d88::t_044947da9ab2bf 47
+public/games/block-academy/ui.js
+  s_77b8e1784b0d88::t_8394594b5d4625 696-697,699-708,714-721,723-738,740-746
+package.json
+  s_77b8e1784b0d88::t_d3d571e6b82de5 3
+public/shared/quiz-ui.js
+  s_77b8e1784b0d88::t_75d07af5aec0af 1-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "28caecb7b3cd4cf72ae2265f2d8e6a7c6c6b38f6",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_044947da9ab2bf": 19,
+    "t_0560fa2d77e2f7": 19,
+    "t_122f4746a75dff": 19,
+    "t_1b44ef7a5bfcc8": 19,
+    "t_2674e10ee83a98": 21,
+    "t_3ad3d2f0ad5f89": 19,
+    "t_471e44771ca0f5": 19,
+    "t_5b881f4b6c586d": 19,
+    "t_75d07af5aec0af": 19,
+    "t_8394594b5d4625": 19,
+    "t_c879e7f6c4754d": 19,
+    "t_d04ac4d492915c": 19,
+    "t_d3d571e6b82de5": 19,
+    "t_d640f1ce64fdf2": 20,
+    "t_d9e4a8a74811d8": 19
+  }
+}
