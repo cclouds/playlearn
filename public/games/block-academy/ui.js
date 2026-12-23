@@ -693,37 +693,57 @@
     $('quiz-prompt').textContent = q.prompt;
 
     const speakBtn = $('quiz-speak');
-    if (q.speakText && q.prompt.includes(q.speakText)) {
+    const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.includes(q.speakText));
+    if (canSpeak) {
       speakBtn.hidden = false;
-      speakBtn.onclick = () => speakEnglish(q.speakText);
+      speakBtn.textContent = q.inputMode === 'audio-choice' ? '🔊 再听发音（慢速再点一次）' : '🔊 听英语发音';
+      let slowNext = false;
+      speakBtn.onclick = () => {
+        if (window.PlayLearnQuizUI) window.PlayLearnQuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
+        else speakEnglish(q.speakText);
+        if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+      };
+      if (q.inputMode === 'audio-choice' && !dlg.open && window.PlayLearnQuizUI) {
+        window.PlayLearnQuizUI.speak(q.speakText, 0.92);
+      }
     } else {
       speakBtn.hidden = true;
     }
 
     const letters = ['A', 'B', 'C', 'D'];
-    $('quiz-options').innerHTML = q.options
-      .map(
-        (opt, idx) => `
-      <button class="quiz-opt" data-opt="${idx}" type="button">
-        <span>${letters[idx]}.</span>
-        <span>${opt}</span>
-      </button>
-    `
-      )
-      .join('');
+    const handleAnswer = (optIdx) => {
+      const res = engine.submitQuizAnswer(optIdx);
+      if (res) {
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.correct ? 'correct' : 'wrong');
+        showToast(res.correct ? `✅ ${res.msg}` : `💡 ${res.msg}（${res.explain}）`);
+      }
+      renderAll();
+    };
 
-    $('quiz-options')
-      .querySelectorAll('.quiz-opt')
-      .forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const res = engine.submitQuizAnswer(Number(btn.dataset.opt));
-          if (res) {
-            if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.correct ? 'correct' : 'wrong');
-            showToast(res.correct ? `✅ ${res.msg}` : `💡 ${res.msg}（${res.explain}）`);
-          }
-          renderAll();
+    const renderChoices = () => {
+      $('quiz-options').innerHTML = q.options
+        .map(
+          (opt, idx) => `
+        <button class="quiz-opt" data-opt="${idx}" type="button">
+          <span>${letters[idx]}.</span>
+          <span>${opt}</span>
+        </button>
+      `
+        )
+        .join('');
+
+      $('quiz-options')
+        .querySelectorAll('.quiz-opt')
+        .forEach((btn) => {
+          btn.addEventListener('click', () => handleAnswer(Number(btn.dataset.opt)));
         });
-      });
+    };
+
+    if (q.inputMode === 'numeric' && window.PlayLearnQuizUI) {
+      window.PlayLearnQuizUI.renderNumericPad($('quiz-options'), q, handleAnswer, renderChoices);
+    } else {
+      renderChoices();
+    }
 
     if (!dlg.open) dlg.showModal();
   }

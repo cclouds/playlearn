@@ -427,19 +427,22 @@
     });
   }
 
-  // 动态生成三年级数学计算题（保证永远有新题）
+  // 动态生成三年级数学题（8 大高频考点：乘/加减/除/周长/有余数除法/时间推算/面积/分数比较）
   function generateDynamicMath(rng, level = 1) {
-    const kind = randInt(0, 3, rng);
+    const safeLevel = level === 0 || level === 2 ? level : 1;
+    const kind = randInt(0, 7, rng);
     if (kind === 0) {
-      // 两位数乘一位数（如 24 × 3）
-      const a = randInt(12, [19, 39, 89][level], rng);
-      const b = randInt(2, [3, 6, 9][level], rng);
+      // 两位数乘一位数（支持数字键盘口算）
+      const a = randInt(12, [19, 39, 89][safeLevel], rng);
+      const b = randInt(2, [3, 6, 9][safeLevel], rng);
       const ans = a * b;
       const distractors = [ans + b, ans - b, ans + 10];
       return {
         id: `ma-dyn-mul-${a}x${b}`,
         subject: 'math',
         tag: '口算 · 乘法',
+        inputMode: 'numeric',
+        numericAnswer: String(ans),
         hints: [`把 ${a} 拆成 ${a - a % 10} 和 ${a % 10}，分别乘 ${b}。`,
           `把 ${(a - a % 10) * b} 和 ${a % 10 * b} 加起来。`],
         prompt: `算一算：${a} × ${b} = ?`,
@@ -449,17 +452,20 @@
       };
     }
     if (kind === 1) {
-      // 三位数加减法
-      const a = randInt(140, [199, 480, 750][level], rng);
-      const b = randInt(20, Math.min(a, [59, 220, 249][level]), rng);
+      // 三位数加减法（支持数字键盘口算）
+      const a = randInt(140, [199, 480, 750][safeLevel], rng);
+      const b = randInt(20, Math.min(a, [59, 220, 249][safeLevel]), rng);
       const isAdd = randInt(0, 1, rng) === 0;
       const ans = isAdd ? a + b : a - b;
       const op = isAdd ? '+' : '-';
-      const distractors = [ans + 10, ans >= 10 ? ans - 10 : ans + 1, ans + 100];
+      const d2 = ans >= 10 ? ans - 10 : (ans === 1 ? 2 : ans + 1);
+      const distractors = [ans + 10, d2, ans + 100];
       return {
         id: `ma-dyn-add-${a}${op}${b}`,
         subject: 'math',
         tag: '口算 · 加减',
+        inputMode: 'numeric',
+        numericAnswer: String(ans),
         hints: ['把相同数位对齐，从个位算起。', `先算 ${a} ${op} ${b - b % 10}，再算 ${op} ${b % 10}。`],
         prompt: `算一算：${a} ${op} ${b} = ?`,
         options: [String(ans), String(distractors[0]), String(distractors[1]), String(distractors[2])],
@@ -468,15 +474,17 @@
       };
     }
     if (kind === 2) {
-      // 整除两位数除以一位数
+      // 整除两位数除以一位数（支持数字键盘口算）
       const divisor = randInt(2, 8, rng);
-      const quotient = randInt(11, [14, 24, 45][level], rng);
+      const quotient = randInt(11, [14, 24, 45][safeLevel], rng);
       const dividend = divisor * quotient;
       const distractors = [quotient + 1, quotient - 1, quotient + 2];
       return {
         id: `ma-dyn-div-${dividend}d${divisor}`,
         subject: 'math',
         tag: '口算 · 除法',
+        inputMode: 'numeric',
+        numericAnswer: String(quotient),
         hints: [`想一想，几乘 ${divisor} 等于 ${dividend}？`, `先分出 ${10 * divisor}，剩下的 ${dividend - 10 * divisor} 再除以 ${divisor}，最后加上 10。`],
         prompt: `算一算：${dividend} ÷ ${divisor} = ?`,
         options: [String(quotient), String(distractors[0]), String(distractors[1]), String(distractors[2])],
@@ -484,19 +492,151 @@
         explain: `因为 ${quotient} × ${divisor} = ${dividend}，所以结果是 ${quotient}。`
       };
     }
-    // 长方形周长动态题
-    const w = randInt(4, 10, rng);
-    const l = w + randInt(2, 8, rng);
-    const ans = (l + w) * 2;
+    if (kind === 3) {
+      // 长方形周长动态题
+      const w = randInt(4, 10, rng);
+      const l = w + randInt(2, 8, rng);
+      const ans = (l + w) * 2;
+      return {
+        hints: ['周长是沿草坪走一圈的长度。', `先算一长一宽共多少米，再把 ${l + w} 米乘 2。`],
+        id: `ma-dyn-peri-${l}x${w}`,
+        subject: 'math',
+        tag: '几何 · 周长',
+        prompt: `一块长方形草坪长 ${l} 米、宽 ${w} 米，它的周长是多少米？`,
+        options: [`${ans} 米`, `${l + w} 米`, `${l * w} 米`, `${ans + 4} 米`],
+        answer: 0,
+        explain: `长方形周长 = (${l} + ${w}) × 2 = ${ans} 米。`
+      };
+    }
+    if (kind === 4) {
+      // 有余数的除法
+      const divisor = randInt(3, 9, rng);
+      const quotient = randInt(3, [6, 9, 12][safeLevel], rng);
+      const rem = randInt(1, divisor - 1, rng);
+      const dividend = divisor * quotient + rem;
+      const wrong1 = `${quotient} …… ${rem === divisor - 1 ? 1 : rem + 1}`;
+      const wrong2 = `${quotient - 1} …… ${rem + divisor}`;
+      const wrong3 = `${quotient + 1} …… ${rem}`;
+      return {
+        id: `ma-dyn-rem-${dividend}d${divisor}`,
+        subject: 'math',
+        tag: '有余数除法',
+        hints: ['余数一定要比除数小。', `先想 ${divisor} 乘几最接近 ${dividend} 且不超过它。`],
+        prompt: `算一算：${dividend} ÷ ${divisor} 的商和余数是？`,
+        options: [`${quotient} …… ${rem}`, wrong1, wrong2, wrong3],
+        answer: 0,
+        explain: `${divisor} × ${quotient} = ${divisor * quotient}，${dividend} - ${divisor * quotient} = ${rem}，余数 ${rem} 小于除数 ${divisor}。`
+      };
+    }
+    if (kind === 5) {
+      // 时间推算
+      const startH = randInt(8, 15, rng);
+      const startM = randInt(0, 11, rng) * 5;
+      const addM = randInt(4, [8, 11, 15][safeLevel], rng) * 5; // 20~75 分钟
+      const totalM = startH * 60 + startM + addM;
+      const endH = Math.floor(totalM / 60);
+      const endM = totalM % 60;
+      const fmt = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
+      const ansStr = fmt(endH, endM);
+      const d1 = fmt(endH, (endM + 10) % 60);
+      const d2 = fmt(endH + 1, endM);
+      const d3 = fmt(endH, (endM + 55) % 60);
+      return {
+        id: `ma-dyn-time-${startH}m${startM}p${addM}`,
+        subject: 'math',
+        tag: '时间推算',
+        hints: ['满 60 分钟要向小时进 1。', `先算 ${startM} 分加 ${addM} 分一共是多少分钟。`],
+        prompt: `读书活动从 ${fmt(startH, startM)} 开始，进行了 ${addM} 分钟，结束时间是？`,
+        options: [ansStr, d1, d2, d3],
+        answer: 0,
+        explain: `${fmt(startH, startM)} 经过 ${addM} 分钟，满 60 分进 1 小时，结束时间是 ${ansStr}。`
+      };
+    }
+    if (kind === 6) {
+      // 长方形/正方形面积（支持数字键盘口算）
+      const sideA = randInt(4, [8, 11, 14][safeLevel], rng);
+      const sideB = randInt(3, [7, 9, 12][safeLevel], rng);
+      const ans = sideA * sideB;
+      const peri = (sideA + sideB) * 2;
+      const d1 = peri !== ans ? peri : ans + 6;
+      const d2 = ans + sideA;
+      const d3 = Math.max(1, ans - sideB);
+      const uniqueD = Array.from(new Set([d1, d2, d3, ans + 10, ans + 2])).filter(v => v !== ans).slice(0, 3);
+      return {
+        id: `ma-dyn-area-${sideA}x${sideB}`,
+        subject: 'math',
+        tag: '几何 · 面积',
+        inputMode: 'numeric',
+        numericAnswer: String(ans),
+        hints: ['长方形面积 = 长 × 宽，注意不要算成周长。', `计算 ${sideA} × ${sideB}。`],
+        prompt: `一张长 ${sideA} 厘米、宽 ${sideB} 厘米的卡片，面积是多少平方厘米？`,
+        options: [String(ans), String(uniqueD[0]), String(uniqueD[1]), String(uniqueD[2])],
+        answer: 0,
+        explain: `长方形面积 = 长 × 宽 = ${sideA} × ${sideB} = ${ans}（平方厘米）。`
+      };
+    }
+    // kind === 7：同分母或同分子分数比较
+    const sameDenom = randInt(0, 1, rng) === 0;
+    if (sameDenom) {
+      const denom = randInt(5, 12, rng);
+      const n1 = randInt(1, denom - 2, rng);
+      const n2 = randInt(n1 + 1, denom - 1, rng);
+      return {
+        id: `ma-dyn-frac-sd-${n1}-${n2}-${denom}`,
+        subject: 'math',
+        tag: '分数比较',
+        hints: ['分母相同，表示平均分成的总份数一样。', '分子越大，取的份数越多，分数就越大。'],
+        prompt: `比较分数大小：${n2}/${denom} 和 ${n1}/${denom}，哪一个更大？`,
+        options: [`${n2}/${denom} 更大`, `${n1}/${denom} 更大`, '一样大', '无法比较'],
+        answer: 0,
+        explain: `分母相同比分子，因为 ${n2} > ${n1}，所以 ${n2}/${denom} > ${n1}/${denom}。`
+      };
+    }
+    const d1 = randInt(2, 6, rng);
+    const d2 = randInt(d1 + 1, 9, rng);
     return {
-      hints: ['周长是沿草坪走一圈的长度。', `先算一长一宽共多少米，再把 ${l + w} 米乘 2。`],
-      id: `ma-dyn-peri-${l}x${w}`,
+      id: `ma-dyn-frac-sn-${d1}-${d2}`,
       subject: 'math',
-      tag: '几何 · 周长',
-      prompt: `一块长方形草坪长 ${l} 米、宽 ${w} 米，它的周长是多少米？`,
-      options: [`${ans} 米`, `${l + w} 米`, `${l * w} 米`, `${ans + 4} 米`],
+      tag: '分数比较',
+      hints: ['同一个西瓜，平均分成的份数越多，每一份反而越小。', '分子都是 1 时，分母越小分数越大。'],
+      prompt: `比较分数大小：1/${d1} 和 1/${d2}，哪一个更大？`,
+      options: [`1/${d1} 更大`, `1/${d2} 更大`, '一样大', '无法比较'],
       answer: 0,
-      explain: `长方形周长 = (${l} + ${w}) × 2 = ${ans} 米。`
+      explain: `分子相同比分母，分母越小每一份越大，因为 ${d1} < ${d2}，所以 1/${d1} > 1/${d2}。`
+    };
+  }
+
+  // 英语听音选词动态题库（配合 speechSynthesis 练听力）
+  const LISTENING_WORDS = [
+    ['elephant', '大象'], ['giraffe', '长颈鹿'], ['rabbit', '兔子'], ['panda', '熊猫'],
+    ['apple', '苹果'], ['banana', '香蕉'], ['strawberry', '草莓'], ['watermelon', '西瓜'],
+    ['eraser', '橡皮'], ['pencil', '铅笔'], ['ruler', '尺子'], ['schoolbag', '书包'],
+    ['library', '图书馆'], ['playground', '操场'], ['sunny', '晴朗的'], ['rainy', '下雨的']
+  ];
+
+  function generateDynamicListening(rng) {
+    const idx = randInt(0, LISTENING_WORDS.length - 1, rng);
+    const [word, meaning] = LISTENING_WORDS[idx];
+    const distractors = [];
+    const used = new Set([idx]);
+    while (distractors.length < 3) {
+      const other = randInt(0, LISTENING_WORDS.length - 1, rng);
+      if (!used.has(other)) {
+        used.add(other);
+        distractors.push(LISTENING_WORDS[other][1]);
+      }
+    }
+    return {
+      id: `en-dyn-listen-${word}`,
+      subject: 'english',
+      tag: '听音选词',
+      inputMode: 'audio-choice',
+      speakText: word,
+      prompt: '🎧 仔细听英语发音，选出听到的单词的中文意思！',
+      options: [meaning, distractors[0], distractors[1], distractors[2]],
+      answer: 0,
+      explain: `刚才朗读的单词是 “${word}”，意思是「${meaning}」。`,
+      hints: ['点击「慢速朗读」仔细听清开头的音节。', `这个词的中文意思和「${meaning.slice(0, 1)}」有关。`]
     };
   }
 
@@ -671,12 +811,19 @@
       return shuffleOptions(picked, rng);
     }
 
-    // 2. 数学 35% 概率动态出题
-    if (subject === 'math' && rng() < 0.35) {
+    // 2. 数学 40% 概率动态出题；英语 30% 概率动态听音选词（仅当默认或未禁用英语动态题时）
+    if (subject === 'math' && rng() < 0.4) {
       const dynamic = generateDynamicMath(rng, options.level);
       dynamic.level = options.level ?? 1;
       if (!options.blocked?.has(dynamic.id) && !recentIds.has(dynamic.id)) {
         return shuffleOptions(dynamic, rng);
+      }
+    }
+    if (subject === 'english' && (!options.enabledPacks || options.enabledPacks.includes(DEFAULT_PACK_ID)) && rng() < 0.3) {
+      const listening = generateDynamicListening(rng);
+      listening.level = options.level ?? 1;
+      if (!options.blocked?.has(listening.id) && !recentIds.has(listening.id)) {
+        return shuffleOptions(listening, rng);
       }
     }
 
@@ -700,6 +847,7 @@
     listPacks,
     getActivePool,
     generateDynamicMath,
+    generateDynamicListening,
     pickQuestion,
     shuffleOptions
   };

@@ -206,7 +206,7 @@
       const canHint = q.options.length > 2 && !enc.misses && enc.eliminatedOptions.length === 0 && (hasFreeRareHint || p.hints > 0);
       const canSuper = enc.kind === 'wild' && p.superBalls > 0 && !enc.usedSuperBall && enc.hp > 1;
 
-      const canSpeak = q.speakText && q.prompt.toLowerCase().includes(q.speakText.toLowerCase());
+      const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.toLowerCase().includes(q.speakText.toLowerCase()));
       const assistHtml = (st.mode === 'coop' && p.role === 'parent')
         ? `
           <div class="assist-bar">
@@ -270,21 +270,41 @@
         });
       }
       if ($('btn-speak')) {
-        $('btn-speak').addEventListener('click', () => speakEnglish(q.speakText));
-      }
-      body.querySelectorAll('.option-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const res = engine.submitAnswer(Number(btn.dataset.opt));
-          if (window.PlayLearnAudio && res) {
-            if (res.correct) {
-              window.PlayLearnAudio.play(res.finished ? 'victory' : 'correct');
-            } else {
-              window.PlayLearnAudio.play('wrong');
-            }
-          }
-          renderAll();
+        let slowNext = false;
+        $('btn-speak').addEventListener('click', () => {
+          if (window.PlayLearnQuizUI) window.PlayLearnQuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
+          else speakEnglish(q.speakText);
+          if (q.inputMode === 'audio-choice') slowNext = !slowNext;
         });
-      });
+      }
+
+      const handleIslandAnswer = (optIdx) => {
+        const res = engine.submitAnswer(optIdx);
+        if (window.PlayLearnAudio && res) {
+          if (res.correct) {
+            window.PlayLearnAudio.play(res.finished ? 'victory' : 'correct');
+          } else {
+            window.PlayLearnAudio.play('wrong');
+          }
+        }
+        renderAll();
+      };
+
+      const bindChoiceButtons = () => {
+        body.querySelectorAll('.option-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleIslandAnswer(Number(btn.dataset.opt)));
+        });
+      };
+
+      const optionsGrid = body.querySelector('.options-grid');
+      if (q.inputMode === 'numeric' && !enc.misses && enc.eliminatedOptions.length === 0 && window.PlayLearnQuizUI && optionsGrid) {
+        window.PlayLearnQuizUI.renderNumericPad(optionsGrid, q, handleIslandAnswer, () => {
+          optionsGrid.innerHTML = optionsHtml;
+          bindChoiceButtons();
+        });
+      } else {
+        bindChoiceButtons();
+      }
       if ($('btn-hint')) {
         $('btn-hint').addEventListener('click', () => {
           engine.useHint();

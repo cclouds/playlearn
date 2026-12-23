@@ -410,31 +410,50 @@
     $('quiz-prompt').textContent = q.prompt;
 
     const speakBtn = $('quiz-speak');
-    if (q.speakText) {
+    if (q.speakText && (q.inputMode === 'audio-choice' || q.prompt.includes(q.speakText))) {
       speakBtn.hidden = false;
-      speakBtn.onclick = () => speakEnglish(q.speakText);
+      speakBtn.textContent = q.inputMode === 'audio-choice' ? '🔊 听发音 / 慢速切换' : '🔊 听英语发音';
+      let slowNext = false;
+      speakBtn.onclick = () => {
+        if (window.PlayLearnQuizUI) window.PlayLearnQuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
+        else speakEnglish(q.speakText);
+        if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+      };
+      if (q.inputMode === 'audio-choice' && window.PlayLearnQuizUI) {
+        window.PlayLearnQuizUI.speak(q.speakText, 0.92);
+      }
     } else {
       speakBtn.hidden = true;
     }
 
     const optsEl = $('quiz-options');
-    optsEl.innerHTML = '';
-    q.options.forEach((opt, i) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'quiz-opt';
-      btn.textContent = `${['A', 'B', 'C', 'D'][i] || i + 1}. ${opt}`;
-      btn.addEventListener('click', () => {
-        const res = engine.submitQuizAnswer(i);
-        $('dialog-quiz').close();
-        if (res) {
-          playSfx(res.correct ? 'correct' : 'wrong');
-          showToast(res.correct ? res.rewardText : `💡 ${res.rewardText}（${res.explain}）`);
-        }
-        renderAll();
+    const handleAnswer = (optIdx) => {
+      const res = engine.submitQuizAnswer(optIdx);
+      $('dialog-quiz').close();
+      if (res) {
+        playSfx(res.correct ? 'correct' : 'wrong');
+        showToast(res.correct ? res.rewardText : `💡 ${res.rewardText}（${res.explain}）`);
+      }
+      renderAll();
+    };
+
+    const renderChoices = () => {
+      optsEl.innerHTML = '';
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quiz-opt';
+        btn.textContent = `${['A', 'B', 'C', 'D'][i] || i + 1}. ${opt}`;
+        btn.addEventListener('click', () => handleAnswer(i));
+        optsEl.appendChild(btn);
       });
-      optsEl.appendChild(btn);
-    });
+    };
+
+    if (q.inputMode === 'numeric' && window.PlayLearnQuizUI) {
+      window.PlayLearnQuizUI.renderNumericPad(optsEl, q, handleAnswer, renderChoices);
+    } else {
+      renderChoices();
+    }
 
     const dlg = $('dialog-quiz');
     if (!dlg.open) dlg.showModal();

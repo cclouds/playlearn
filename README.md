@@ -44,7 +44,7 @@ Node.js 22+ 下运行单元测试：
 npm test
 ```
 
-两款游戏共享 `public/shared/questions.js` 及 `public/shared/packs/*.js` 内置题库包（共 5 个年级/专题包、110 道固定题 + 动态数学题），学习档案与备份逻辑分别位于 `public/shared/profile.js`、`public/shared/backup.js`。
+两款游戏与精灵自走棋共享 `public/shared/questions.js` 及 `public/shared/packs/*.js` 内置题库包（共 5 个年级/专题包、110 道固定题 + 8 类动态数学考点 + 英语听音选词，纯数字口算题支持大按钮数字键盘填空），学习档案与备份逻辑分别位于 `public/shared/profile.js`、`public/shared/backup.js`。
 
 手动验收建议在独立浏览器配置下进行，避免覆盖日常存档：
 
