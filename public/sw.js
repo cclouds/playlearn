@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v1.3';
+const CACHE_NAME = 'playlearn-cache-v1.4';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const PRECACHE_ASSETS = [
   './icon.svg',
   './castle.svg',
   './island.svg',
+  './autochess.svg',
   './manifest.webmanifest',
   './shared/questions.js',
   './shared/profile.js',
@@ -31,7 +32,13 @@ const PRECACHE_ASSETS = [
   './games/island-adventure/style.css',
   './games/island-adventure/data.js',
   './games/island-adventure/game.js',
-  './games/island-adventure/ui.js'
+  './games/island-adventure/ui.js',
+  './games/spirit-autochess/',
+  './games/spirit-autochess/index.html',
+  './games/spirit-autochess/style.css',
+  './games/spirit-autochess/data.js',
+  './games/spirit-autochess/game.js',
+  './games/spirit-autochess/ui.js'
 ];
 
 self.addEventListener('install', event => {

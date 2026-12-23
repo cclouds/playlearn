@@ -11,6 +11,7 @@
   const STORAGE_KEYS = {
     blockAcademy: 'playlearn-block-save-v1',
     islandAdventure: 'playlearn-island-save-v1',
+    spiritAutochess: 'playlearn-autochess-save-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1'
   };
@@ -67,10 +68,11 @@
 
   function readStorageData(storage) {
     if (!storage || typeof storage.getItem !== 'function') {
-      return { blockAcademy: null, islandAdventure: null, customQuestions: [], profile: null };
+      return { blockAcademy: null, islandAdventure: null, spiritAutochess: null, customQuestions: [], profile: null };
     }
     const blockRaw = safeParse(storage.getItem(STORAGE_KEYS.blockAcademy));
     const islandRaw = safeParse(storage.getItem(STORAGE_KEYS.islandAdventure));
+    const autochessRaw = safeParse(storage.getItem(STORAGE_KEYS.spiritAutochess));
     const customRaw = safeParse(storage.getItem(STORAGE_KEYS.customQuestions));
     const profileRaw = safeParse(storage.getItem(STORAGE_KEYS.profile));
 
@@ -83,6 +85,7 @@
     return {
       blockAcademy: isPlainObject(blockRaw) ? blockRaw : null,
       islandAdventure: isPlainObject(islandRaw) ? islandRaw : null,
+      spiritAutochess: isPlainObject(autochessRaw) ? autochessRaw : null,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null
     };
@@ -104,11 +107,20 @@
       islandSummary = `第 ${round} 回合 · ${badges} 枚徽章`;
     }
 
+    let autochessSummary = '暂无存档';
+    if (data.spiritAutochess) {
+      const round = Number(data.spiritAutochess.round) || 1;
+      const lives = Number(data.spiritAutochess.lives) || 0;
+      autochessSummary = `第 ${round} 关 · ❤️ ${lives}`;
+    }
+
     return {
       hasBlockAcademy: Boolean(data.blockAcademy),
       hasIslandAdventure: Boolean(data.islandAdventure),
+      hasSpiritAutochess: Boolean(data.spiritAutochess),
       blockSummary,
       islandSummary,
+      autochessSummary,
       customQuestionCount: data.customQuestions.length
     };
   }
@@ -148,6 +160,7 @@
     const {
       blockAcademy = null,
       islandAdventure = null,
+      spiritAutochess = null,
       customQuestions = [],
       profile = null
     } = payload.data;
@@ -157,6 +170,9 @@
     }
     if (islandAdventure !== null && !isPlainObject(islandAdventure)) {
       throw new Error('精灵岛冒险存档格式无效');
+    }
+    if (spiritAutochess !== null && !isPlainObject(spiritAutochess)) {
+      throw new Error('精灵自走棋存档格式无效');
     }
     if (profile !== null && !isPlainObject(profile)) {
       throw new Error('统一学习档案格式无效');
@@ -177,6 +193,7 @@
       data: {
         blockAcademy,
         islandAdventure,
+        spiritAutochess,
         customQuestions: mergedCustom,
         profile
       }
@@ -190,7 +207,7 @@
     const opts = options || {};
     const mode = opts.mode === 'questions-only' ? 'questions-only' : 'replace';
     const validated = validateBackup(input);
-    const { blockAcademy, islandAdventure, customQuestions, profile } = validated.data;
+    const { blockAcademy, islandAdventure, spiritAutochess, customQuestions, profile } = validated.data;
 
     if (mode === 'questions-only') {
       const currentData = readStorageData(storage);
@@ -204,6 +221,7 @@
         mode,
         restoredBlock: false,
         restoredIsland: false,
+        restoredAutochess: false,
         addedQuestions: added,
         totalQuestions: merged.length
       };
@@ -211,6 +229,7 @@
 
     let restoredBlock = false;
     let restoredIsland = false;
+    let restoredAutochess = false;
     if (blockAcademy) {
       storage.setItem(STORAGE_KEYS.blockAcademy, JSON.stringify(blockAcademy));
       restoredBlock = true;
@@ -225,6 +244,13 @@
       storage.removeItem(STORAGE_KEYS.islandAdventure);
     }
 
+    if (spiritAutochess) {
+      storage.setItem(STORAGE_KEYS.spiritAutochess, JSON.stringify(spiritAutochess));
+      restoredAutochess = true;
+    } else if (opts.clearMissing && typeof storage.removeItem === 'function') {
+      storage.removeItem(STORAGE_KEYS.spiritAutochess);
+    }
+
     storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(customQuestions));
     if (profile) {
       const nextProfile = { ...profile, customQuestions };
@@ -237,6 +263,7 @@
       mode,
       restoredBlock,
       restoredIsland,
+      restoredAutochess,
       addedQuestions: customQuestions.length,
       totalQuestions: customQuestions.length
     };

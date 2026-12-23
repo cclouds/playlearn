@@ -16,6 +16,7 @@
   const GAME_LABELS = {
     'block-academy': '方块学园',
     'island-adventure': '精灵岛冒险',
+    'spirit-autochess': '精灵自走棋',
     shared: '跨游戏'
   };
 
@@ -53,6 +54,8 @@
     const summary = Backup.getBackupSummary(storage);
     document.getElementById('sum-block').textContent = summary.blockSummary;
     document.getElementById('sum-island').textContent = summary.islandSummary;
+    const autoEl = document.getElementById('sum-autochess');
+    if (autoEl) autoEl.textContent = summary.autochessSummary;
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 
@@ -382,6 +385,7 @@
           const parts = [];
           if (res.restoredBlock) parts.push('方块学园');
           if (res.restoredIsland) parts.push('精灵岛冒险');
+          if (res.restoredAutochess) parts.push('精灵自走棋');
           parts.push(res.totalQuestions + ' 道自定义题');
           setStatus(backupStatusEl, '恢复成功：已导入 ' + parts.join('、') + '。', false);
         }

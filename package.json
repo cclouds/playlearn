@@ -1,7 +1,7 @@
 {
   "name": "playlearn",
-  "version": "1.3.0",
-  "description": "三年级亲子学习网页游戏大厅（零第三方运行依赖），包含方块学园与精灵岛冒险。",
+  "version": "1.4.0",
+  "description": "面向家庭的开源亲子学习网页游戏大厅（零第三方运行依赖），包含方块学园、精灵岛冒险与精灵自走棋。",
   "license": "MIT",
   "repository": {
     "type": "git",

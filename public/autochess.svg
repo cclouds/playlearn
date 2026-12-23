@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" role="img" aria-label="精灵自走棋封面">
+  <rect width="600" height="320" fill="#eef4ff"/>
+  <circle cx="90" cy="70" r="64" fill="#ffe79a" opacity=".75"/>
+  <circle cx="520" cy="255" r="78" fill="#c7e8ff" opacity=".8"/>
+  <!-- 棋盘 -->
+  <g transform="translate(115 62)" stroke="#202b4c" stroke-width="5">
+    <rect x="0" y="0" width="370" height="196" rx="22" fill="#fff"/>
+    <rect x="18" y="18" width="80" height="72" rx="12" fill="#ffe9e6"/>
+    <rect x="106" y="18" width="80" height="72" rx="12" fill="#fff3d6"/>
+    <rect x="194" y="18" width="80" height="72" rx="12" fill="#e5f6ff"/>
+    <rect x="282" y="18" width="70" height="72" rx="12" fill="#e6f7ea"/>
+    <rect x="18" y="106" width="80" height="72" rx="12" fill="#e6f7ea"/>
+    <rect x="106" y="106" width="80" height="72" rx="12" fill="#e5f6ff"/>
+    <rect x="194" y="106" width="80" height="72" rx="12" fill="#fff3d6"/>
+    <rect x="282" y="106" width="70" height="72" rx="12" fill="#ffe9e6"/>
+  </g>
+  <!-- 棋子徽章 -->
+  <g font-family="system-ui,sans-serif" text-anchor="middle">
+    <circle cx="173" cy="116" r="24" fill="#ffce53" stroke="#202b4c" stroke-width="4"/>
+    <text x="173" y="126" font-size="26">🦁</text>
+    <circle cx="349" cy="116" r="24" fill="#7fe4cd" stroke="#202b4c" stroke-width="4"/>
+    <text x="349" y="126" font-size="26">🐳</text>
+    <circle cx="261" cy="204" r="26" fill="#ff8f70" stroke="#202b4c" stroke-width="4"/>
+    <text x="261" y="214" font-size="28">🦅</text>
+    <circle cx="432" cy="204" r="24" fill="#9ae6b4" stroke="#202b4c" stroke-width="4"/>
+    <text x="432" y="214" font-size="26">🐼</text>
+    <text x="300" y="42" font-size="22" font-weight="900" fill="#6651ce">★ ★ ★  三合一自动进化</text>
+  </g>
+</svg>

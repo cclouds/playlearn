@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6651ce">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <title>精灵自走棋 · 四科羁绊与三合一进化 · PlayLearn</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../shared/questions.js"></script>
+  <script defer src="../../shared/packs/grade2-bridge.js"></script>
+  <script defer src="../../shared/packs/grade4-preview.js"></script>
+  <script defer src="../../shared/packs/poetry-idiom.js"></script>
+  <script defer src="../../shared/packs/math-thinking.js"></script>
+  <script defer src="../../shared/profile.js"></script>
+  <script defer src="../../shared/audio.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="back-link" href="../../">← 大厅</a>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">♟️</span>
+        <div>
+          <strong>精灵自走棋</strong>
+          <small>四科羁绊 · 三合一进化 · 10 关闯关</small>
+        </div>
+      </div>
+      <div class="hud-pills">
+        <span id="pill-round" class="pill round">第 1 / 10 关</span>
+        <span id="pill-lives" class="pill lives">❤️ 5/5</span>
+        <span id="pill-gold" class="pill gold">🪙 10</span>
+        <span id="pill-pop" class="pill pop">👥 2/3</span>
+        <button id="btn-speed" class="quiet" type="button">⏩ 1x</button>
+        <button id="btn-audio" class="quiet" type="button">🔊 音效</button>
+        <button id="btn-restart" class="quiet" type="button">↻ 新的一局</button>
+      </div>
+    </header>
+
+    <div id="result-banner" class="result-banner" hidden></div>
+
+    <main class="layout">
+      <!-- 左侧主战场：5x4 棋盘 + 备战席 -->
+      <section class="board-col">
+        <div class="wave-bar">
+          <strong id="wave-title">第 1 关 · 森林试炼</strong>
+          <span id="blessing-badge" class="blessing-badge" hidden>✨ 战前祝福生效中</span>
+          <span class="wave-tip" id="board-tip">上方为敌阵，点击备战席或己方精灵即可布阵换位</span>
+        </div>
+
+        <div id="chess-board" class="chess-board" aria-label="精灵自走棋棋盘"></div>
+
+        <div id="selection-bar" class="selection-bar" hidden>
+          <span id="selection-info"></span>
+          <div class="selection-actions">
+            <button id="btn-recall" class="mini-btn" type="button" hidden>下阵到备战席</button>
+            <button id="btn-sell" class="mini-btn danger" type="button">出售</button>
+            <button id="btn-deselect" class="mini-btn" type="button">取消</button>
+          </div>
+        </div>
+
+        <div class="bench-wrap">
+          <div class="section-head">
+            <h3>备战席 <small id="bench-count">(0/6)</small></h3>
+            <span class="hint">凑齐 3 只同名精灵自动进化升星</span>
+          </div>
+          <div id="bench-grid" class="bench-grid"></div>
+        </div>
+      </section>
+
+      <!-- 右侧控制面板：羁绊 + 知识补给 + 商店 + 日志 -->
+      <aside class="side-col">
+        <div class="panel">
+          <div class="section-head">
+            <h3>当前羁绊</h3>
+            <span class="hint">上阵不同精灵凑羁绊</span>
+          </div>
+          <div id="traits-list" class="traits-list"></div>
+        </div>
+
+        <div class="panel quiz-panel">
+          <div class="section-head">
+            <h3>📚 知识补给</h3>
+            <span id="quiz-left" class="hint">本关剩余 2/2 次</span>
+          </div>
+          <div class="quiz-actions">
+            <button class="quiz-btn" data-reward="gold" type="button">🪙 金币 +5</button>
+            <button class="quiz-btn" data-reward="reroll" type="button">🔄 刷店+经验</button>
+            <button class="quiz-btn" data-reward="blessing" type="button">✨ 战前祝福</button>
+          </div>
+        </div>
+
+        <div class="panel shop-panel">
+          <div class="section-head">
+            <h3>精灵商店</h3>
+            <div class="shop-tools">
+              <button id="btn-xp" class="mini-btn" type="button">⬆️ 升人口 (4🪙)</button>
+              <button id="btn-reroll" class="mini-btn" type="button">🔄 刷新 (2🪙)</button>
+            </div>
+          </div>
+          <div id="shop-grid" class="shop-grid"></div>
+          <button id="btn-fight" class="fight-btn" type="button">⚔️ 开始战斗</button>
+        </div>
+
+        <div class="panel log-panel">
+          <h3>战报记录</h3>
+          <ul id="log-list" class="log-list"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 答题弹窗 -->
+  <dialog id="dialog-quiz" class="modal">
+    <div class="modal-head">
+      <strong id="quiz-title">📚 知识补给</strong>
+      <span id="quiz-tag" class="quiz-tag">数学</span>
+    </div>
+    <p id="quiz-prompt" class="quiz-prompt"></p>
+    <button id="quiz-speak" class="mini-btn" type="button" hidden>🔊 听英语发音</button>
+    <div id="quiz-options" class="quiz-options"></div>
+    <div class="modal-foot">
+      <span class="hint">答错会记入跨游戏共享错题本</span>
+      <button id="quiz-cancel" class="mini-btn" type="button">暂不答题</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+</body>
+</html>
