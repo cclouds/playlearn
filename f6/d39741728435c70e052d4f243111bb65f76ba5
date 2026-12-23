@@ -1,0 +1,68 @@
+public/shared/packs/grade4-preview.js
+  s_77b8e1784b0d88::t_d09a32de35f8cf 1-148
+public/index.html
+  s_77b8e1784b0d88::t_b43bf97b26c1e9 25-26,45,85,111-119,166-170
+public/shared/questions.js
+  s_77b8e1784b0d88::t_436a65ed5ec672 580-655,683-684,697-701
+tests/packs.test.cjs
+  s_77b8e1784b0d88::t_bac26d4015f72c 1-62
+public/shared/packs/math-thinking.js
+  s_77b8e1784b0d88::t_4023b4760e7908 1-116
+public/hall.css
+  s_77b8e1784b0d88::t_7fb151dd099b87 84-92,95
+public/games/block-academy/index.html
+  s_77b8e1784b0d88::t_c9953e3ed6faca 10-13
+public/shared/packs/poetry-idiom.js
+  s_77b8e1784b0d88::t_d25c73ba638c04 1-116
+public/hall.js
+  s_77b8e1784b0d88::t_1bc31ffc767823 3,13,39,64,68-94,178,190,249-264
+  s_77b8e1784b0d88::t_78c1236a266482 265-266
+public/shared/packs/grade2-bridge.js
+  s_77b8e1784b0d88::t_19ce2ecfce1978 1-148
+public/games/island-adventure/index.html
+  s_77b8e1784b0d88::t_74c4d3801c7c00 11-14
+public/shared/profile.js
+  s_77b8e1784b0d88::t_673947e2f3197f 58-59,64,206-212,503-518,552-553,564,578-579
+public/games/block-academy/game.js
+  s_77b8e1784b0d88::t_6427f93b6176a0 572,575
+README.md
+  s_77b8e1784b0d88::t_7b68c324269bd4 28,44
+package.json
+  s_77b8e1784b0d88::t_e9081b7cd07f4e 3
+public/games/island-adventure/game.js
+  s_77b8e1784b0d88::t_7d948f7b2eacbd 478-479,488
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "f6d39741728435c70e052d4f243111bb65f76ba5",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_19ce2ecfce1978": 8,
+    "t_1bc31ffc767823": 8,
+    "t_4023b4760e7908": 8,
+    "t_436a65ed5ec672": 8,
+    "t_6427f93b6176a0": 8,
+    "t_673947e2f3197f": 8,
+    "t_74c4d3801c7c00": 8,
+    "t_7b68c324269bd4": 8,
+    "t_7d948f7b2eacbd": 8,
+    "t_7fb151dd099b87": 8,
+    "t_b43bf97b26c1e9": 8,
+    "t_bac26d4015f72c": 8,
+    "t_c9953e3ed6faca": 8,
+    "t_d09a32de35f8cf": 8,
+    "t_d25c73ba638c04": 8,
+    "t_e9081b7cd07f4e": 8
+  }
+}
