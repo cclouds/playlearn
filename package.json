@@ -1,7 +1,27 @@
 {
   "name": "playlearn",
   "version": "1.0.0",
-  "private": true,
+  "description": "三年级亲子学习网页游戏大厅（零第三方运行依赖），包含方块学园与精灵岛冒险。",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cclouds/playlearn.git"
+  },
+  "homepage": "https://cclouds.github.io/playlearn/",
+  "bugs": {
+    "url": "https://github.com/cclouds/playlearn/issues"
+  },
+  "keywords": [
+    "education",
+    "learning-game",
+    "family-game",
+    "html5-game",
+    "zero-dependency",
+    "playlearn"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "python3 -m http.server 8787 --bind 127.0.0.1 --directory public",
     "test": "node --test tests/*.test.cjs"
