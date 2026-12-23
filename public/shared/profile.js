@@ -57,6 +57,107 @@
 
   const DEFAULT_ENABLED_PACKS = ['grade3-core'];
 
+  const ACHIEVEMENTS = [
+    {
+      id: 'first-answer', icon: '🌱', name: '初出茅庐', desc: '累计答对 1 道题',
+      progress: p => ({ current: sumCorrect(p), target: 1 })
+    },
+    {
+      id: 'daily-goal', icon: '🎯', name: '今日达标', desc: '首次完成每日答题目标',
+      progress: p => ({ current: (p.checkInDates || []).length, target: 1 })
+    },
+    {
+      id: 'streak-3', icon: '🔥', name: '坚持 3 天', desc: '连续 3 天完成每日目标',
+      progress: (p, streakInfo) => ({ current: streakInfo.bestStreak, target: 3 })
+    },
+    {
+      id: 'streak-7', icon: '🏆', name: '一周全勤王', desc: '连续 7 天完成每日目标',
+      progress: (p, streakInfo) => ({ current: streakInfo.bestStreak, target: 7 })
+    },
+    {
+      id: 'correct-100', icon: '📚', name: '百题小博士', desc: '跨游戏累计答对 100 道题',
+      progress: p => ({ current: sumCorrect(p), target: 100 })
+    },
+    {
+      id: 'all-subjects', icon: '🌈', name: '全科小达人', desc: '语/数/英/科每科各答对 3 题',
+      progress: p => ({
+        current: SUBJECTS.filter(s => (p.stats?.[s]?.correct || 0) >= 3).length,
+        target: 4
+      })
+    },
+    {
+      id: 'wrong-master', icon: '🧹', name: '错题克星', desc: '累计消灭 5 道错题',
+      progress: p => ({ current: Number(p.totalWrongCleared) || 0, target: 5 })
+    },
+    {
+      id: 'all-games', icon: '🎮', name: '玩学大满贯', desc: '在至少 3 款游戏中完成答题',
+      progress: p => ({ current: (p.gamesPlayed || []).length, target: 3 })
+    }
+  ];
+
+  function sumCorrect(profile) {
+    return SUBJECTS.reduce((acc, s) => acc + (profile.stats?.[s]?.correct || 0), 0);
+  }
+
+  function addDays(date, delta) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta);
+    return d;
+  }
+
+  function computeStreakInfo(checkInDates, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const todayKey = formatDateKey(todayDate);
+    const yesterdayKey = formatDateKey(addDays(todayDate, -1));
+    const dateSet = new Set(Array.isArray(checkInDates) ? checkInDates : []);
+
+    // 计算当前连续打卡天数（今天已打从今天算，否则若昨天已打从昨天算）
+    let streak = 0;
+    let cursor = dateSet.has(todayKey) ? todayDate : (dateSet.has(yesterdayKey) ? addDays(todayDate, -1) : null);
+    while (cursor && dateSet.has(formatDateKey(cursor))) {
+      streak += 1;
+      cursor = addDays(cursor, -1);
+    }
+
+    // 计算历史最长连续打卡
+    const sorted = Array.from(dateSet).sort();
+    let bestStreak = 0;
+    let run = 0;
+    let prevTime = null;
+    for (const key of sorted) {
+      const parts = key.split('-').map(Number);
+      if (parts.length !== 3) continue;
+      const curTime = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      if (prevTime !== null && curTime - prevTime === 86400000) {
+        run += 1;
+      } else {
+        run = 1;
+      }
+      if (run > bestStreak) bestStreak = run;
+      prevTime = curTime;
+    }
+
+    const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
+    const last7Days = [];
+    for (let offset = -6; offset <= 0; offset++) {
+      const d = addDays(todayDate, offset);
+      const key = formatDateKey(d);
+      last7Days.push({
+        date: key,
+        label: weekLabels[d.getDay()],
+        done: dateSet.has(key),
+        isToday: offset === 0
+      });
+    }
+
+    return {
+      streak,
+      bestStreak: Math.max(bestStreak, streak),
+      totalDays: dateSet.size,
+      checkedInToday: dateSet.has(todayKey),
+      last7Days
+    };
+  }
+
   function createEmptyProfile(now) {
     return {
       version: 1,
@@ -67,6 +168,9 @@
         total: 0,
         correct: 0
       },
+      checkInDates: [],
+      gamesPlayed: [],
+      totalWrongCleared: 0,
       stats: createEmptyStats(),
       tagStats: {},
       wrongPool: [],
@@ -250,6 +354,22 @@
       profile.customQuestions = mergeQuestionLists([], raw.customQuestions).merged;
     }
 
+    if (Array.isArray(raw.checkInDates)) {
+      profile.checkInDates = Array.from(new Set(
+        raw.checkInDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))
+      )).sort().slice(-90);
+    }
+
+    if (Array.isArray(raw.gamesPlayed)) {
+      profile.gamesPlayed = Array.from(new Set(
+        raw.gamesPlayed.filter(g => typeof g === 'string' && g.trim())
+      ));
+    }
+
+    if (Number.isFinite(Number(raw.totalWrongCleared))) {
+      profile.totalWrongCleared = Math.max(0, Number(raw.totalWrongCleared));
+    }
+
     return profile;
   }
 
@@ -302,13 +422,22 @@
     profile.stats[subject].total += 1;
     if (isCorrect) profile.stats[subject].correct += 1;
 
-    // 2. 今日目标进度
+    // 2. 今日目标进度与自动打卡
     const today = formatDateKey(now);
     if (profile.dailyProgress.date !== today) {
       profile.dailyProgress = { date: today, total: 0, correct: 0 };
     }
     profile.dailyProgress.total += 1;
     if (isCorrect) profile.dailyProgress.correct += 1;
+    if (profile.dailyProgress.total >= profile.dailyGoal && !profile.checkInDates.includes(today)) {
+      profile.checkInDates.push(today);
+      profile.checkInDates = Array.from(new Set(profile.checkInDates)).sort().slice(-90);
+    }
+
+    // 记录体验过的游戏
+    if (game && game !== 'shared' && !profile.gamesPlayed.includes(game)) {
+      profile.gamesPlayed.push(game);
+    }
 
     // 3. 知识点标签统计
     const tag = String(q.tag || '综合').trim() || '综合';
@@ -327,6 +456,7 @@
         profile.wrongPool[idx].updatedAt = now.getTime();
         if (profile.wrongPool[idx].rightStreak >= 2) {
           profile.wrongPool.splice(idx, 1);
+          profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
         }
       }
     } else {
@@ -357,6 +487,7 @@
     const before = profile.wrongPool.length;
     profile.wrongPool = profile.wrongPool.filter(item => item.id !== id);
     if (profile.wrongPool.length !== before) {
+      profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
       saveProfile(storage, profile);
     }
 
@@ -516,8 +647,46 @@
     return { ok: true, enabledPacks: cleaned };
   }
 
+  function getAchievements(storage, now) {
+    const profile = loadProfile(storage, now);
+    const streakInfo = computeStreakInfo(profile.checkInDates, now);
+    return ACHIEVEMENTS.map(a => {
+      const { current, target } = a.progress(profile, streakInfo);
+      const clamped = Math.min(target, Math.max(0, current));
+      return {
+        id: a.id,
+        icon: a.icon,
+        name: a.name,
+        desc: a.desc,
+        current: clamped,
+        target,
+        unlocked: clamped >= target
+      };
+    });
+  }
+
+  function getCheckInStatus(storage, now) {
+    const profile = loadProfile(storage, now);
+    return computeStreakInfo(profile.checkInDates, now);
+  }
+
   function getSummary(storage, now) {
     const profile = loadProfile(storage, now);
+    const streakInfo = computeStreakInfo(profile.checkInDates, now);
+    const achievements = ACHIEVEMENTS.map(a => {
+      const { current, target } = a.progress(profile, streakInfo);
+      const clamped = Math.min(target, Math.max(0, current));
+      return {
+        id: a.id,
+        icon: a.icon,
+        name: a.name,
+        desc: a.desc,
+        current: clamped,
+        target,
+        unlocked: clamped >= target
+      };
+    });
+    const unlockedBadgeCount = achievements.filter(a => a.unlocked).length;
     const subjects = SUBJECTS.map(id => {
       const s = profile.stats[id];
       const rate = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
@@ -549,6 +718,13 @@
       dailyTotal: profile.dailyProgress.total,
       dailyCorrect: profile.dailyProgress.correct,
       goalReached: profile.dailyProgress.total >= profile.dailyGoal,
+      streak: streakInfo.streak,
+      bestStreak: streakInfo.bestStreak,
+      totalCheckInDays: streakInfo.totalDays,
+      last7Days: streakInfo.last7Days,
+      achievements,
+      unlockedBadgeCount,
+      totalBadgeCount: achievements.length,
       enabledPacks: profile.enabledPacks.slice(),
       enabledPackCount: profile.enabledPacks.length,
       subjects,
@@ -563,6 +739,7 @@
     LEGACY_CUSTOM_Q_KEY,
     DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
+    ACHIEVEMENTS,
     createEmptyProfile,
     loadProfile,
     saveProfile,
@@ -577,6 +754,8 @@
     setDailyGoal,
     getEnabledPacks,
     setEnabledPacks,
+    getCheckInStatus,
+    getAchievements,
     getSummary
   };
 });

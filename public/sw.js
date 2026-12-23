@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v1.6';
+const CACHE_NAME = 'playlearn-cache-v1.8';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const PRECACHE_ASSETS = [
   './castle.svg',
   './island.svg',
   './autochess.svg',
+  './meteor.svg',
   './manifest.webmanifest',
   './shared/questions.js',
   './shared/profile.js',
@@ -39,7 +40,12 @@ const PRECACHE_ASSETS = [
   './games/spirit-autochess/style.css',
   './games/spirit-autochess/data.js',
   './games/spirit-autochess/game.js',
-  './games/spirit-autochess/ui.js'
+  './games/spirit-autochess/ui.js',
+  './games/meteor-quiz/',
+  './games/meteor-quiz/index.html',
+  './games/meteor-quiz/style.css',
+  './games/meteor-quiz/game.js',
+  './games/meteor-quiz/ui.js'
 ];
 
 self.addEventListener('install', event => {

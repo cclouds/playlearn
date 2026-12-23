@@ -131,3 +131,44 @@ test('summary tracks daily goal, subject accuracy, weak tags, and manual mastery
   Backup.importBackup(target, JSON.stringify(exported), { mode: 'replace' });
   assert.equal(Profile.getSummary(target, now).dailyGoal, 10);
 });
+
+test('check-in streak and achievement badges unlock across days and games', () => {
+  const storage = createMemoryStorage();
+  const day1 = new Date('2026-12-21T10:00:00.000Z');
+  const day2 = new Date('2026-12-22T10:00:00.000Z');
+  const day3 = new Date('2026-12-23T10:00:00.000Z');
+  Profile.setDailyGoal(storage, 5, day1);
+
+  const sampleQ = (id, subject) => ({
+    id, subject, tag: '综合', prompt: id, options: ['A', 'B'], answer: 0
+  });
+
+  // 连续 3 天各答对 5 题，跨 3 款游戏
+  const games = ['block-academy', 'island-adventure', 'meteor-quiz'];
+  [day1, day2, day3].forEach((d, dayIdx) => {
+    for (let i = 0; i < 5; i++) {
+      Profile.recordAnswer(storage, {
+        question: sampleQ(`q-${dayIdx}-${i}`, ['chinese', 'math', 'english', 'science', 'math'][i]),
+        isCorrect: true,
+        game: games[dayIdx],
+        now: d
+      });
+    }
+  });
+
+  const status = Profile.getCheckInStatus(storage, day3);
+  assert.equal(status.streak, 3);
+  assert.equal(status.bestStreak, 3);
+  assert.equal(status.totalDays, 3);
+  assert.equal(status.last7Days.length, 7);
+  assert.equal(status.last7Days[6].done, true);
+
+  const badges = Profile.getAchievements(storage, day3);
+  const byId = Object.fromEntries(badges.map(b => [b.id, b]));
+  assert.equal(byId['first-answer'].unlocked, true);
+  assert.equal(byId['daily-goal'].unlocked, true);
+  assert.equal(byId['streak-3'].unlocked, true);
+  assert.equal(byId['all-subjects'].unlocked, true);
+  assert.equal(byId['all-games'].unlocked, true);
+  assert.equal(byId['streak-7'].unlocked, false);
+});

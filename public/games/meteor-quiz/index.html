@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#182144">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <title>知识流星雨 · 3 分钟连击快刷 · PlayLearn</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../shared/questions.js"></script>
+  <script defer src="../../shared/packs/grade2-bridge.js"></script>
+  <script defer src="../../shared/packs/grade4-preview.js"></script>
+  <script defer src="../../shared/packs/poetry-idiom.js"></script>
+  <script defer src="../../shared/packs/math-thinking.js"></script>
+  <script defer src="../../shared/profile.js"></script>
+  <script defer src="../../shared/audio.js"></script>
+  <script defer src="../../shared/quiz-ui.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="back-link" href="../../">← 大厅</a>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">☄️</span>
+        <div>
+          <strong>知识流星雨</strong>
+          <small>3 分钟快节奏连击 · 单手可玩</small>
+        </div>
+      </div>
+      <div class="hud-pills">
+        <span id="pill-time" class="pill time">⏱️ 03:00</span>
+        <span id="pill-shields" class="pill shields">🛡️🛡️🛡️</span>
+        <span id="pill-score" class="pill score">⭐ 0</span>
+        <button id="btn-audio" class="quiet" type="button">🔊 音效</button>
+      </div>
+    </header>
+
+    <!-- 准备界面 -->
+    <section id="screen-ready" class="card ready-card">
+      <h1>准备迎接<span>知识流星雨！</span></h1>
+      <p class="sub">流星落地前答对题目发射激光击碎它！连对 3 题倍率升级（最高 4x），连对 5 题充能「🌈 彩虹清屏脉冲」。</p>
+      <div class="record-strip">
+        <span>历史最高分：<b id="rec-high">0</b></span>
+        <span>最高连击：<b id="rec-combo">0</b></span>
+        <span>累计击碎：<b id="rec-total">0</b> 颗</span>
+      </div>
+      <div class="config-grid">
+        <label>挑战时长
+          <select id="cfg-duration">
+            <option value="60">1 分钟极速热身</option>
+            <option value="180" selected>3 分钟标准挑战（推荐）</option>
+            <option value="300">5 分钟耐力冲刺</option>
+          </select>
+        </label>
+        <label>学科范围
+          <select id="cfg-subject">
+            <option value="all" selected>全科混战（语/数/英/科）</option>
+            <option value="math">数学专场（含口算数字键盘）</option>
+            <option value="english">英语专场（含听音选词）</option>
+            <option value="chinese">语文专场（古诗与成语）</option>
+            <option value="science">科学专场（自然与实验）</option>
+          </select>
+        </label>
+      </div>
+      <button id="btn-start" class="start-btn" type="button">🚀 发射！开始挑战</button>
+    </section>
+
+    <!-- 战斗界面 -->
+    <section id="screen-play" class="play-wrap" hidden>
+      <div class="sky-stage" id="sky-stage">
+        <div class="sky-top">
+          <span id="combo-badge" class="combo-badge">🔥 0 连击 · 1x</span>
+          <button id="btn-pulse" class="pulse-btn" type="button">🌈 彩虹脉冲 (1)</button>
+        </div>
+        <div class="meteor-track">
+          <div id="meteor-orb" class="meteor-orb" style="top:0%">
+            <span class="meteor-emoji">☄️</span>
+            <span id="meteor-tag" class="meteor-tag">数学</span>
+          </div>
+          <div id="laser-beam" class="laser-beam" hidden></div>
+        </div>
+        <div class="turret-base">🚀 知识防御炮台</div>
+      </div>
+
+      <div id="feedback-bar" class="feedback-bar" hidden></div>
+
+      <div class="card quiz-card">
+        <div class="quiz-meta">
+          <span id="q-subject-tag" class="q-tag">数学</span>
+          <span id="q-progress-text" class="q-sub">已击碎 0 颗流星</span>
+        </div>
+        <p id="q-prompt" class="q-prompt"></p>
+        <button id="q-speak" class="speak-btn" type="button" hidden>🔊 听发音 / 慢速切换</button>
+        <div id="q-options" class="q-options"></div>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="screen-end" class="card end-card" hidden>
+      <h2 id="end-title">🎉 挑战完成！</h2>
+      <p id="end-sub" class="sub"></p>
+      <div class="end-stats">
+        <div><small>本局得分</small><strong id="end-score">0</strong></div>
+        <div><small>击碎流星</small><strong id="end-cleared">0</strong></div>
+        <div><small>最高连击</small><strong id="end-combo">0</strong></div>
+        <div><small>正确率</small><strong id="end-acc">0%</strong></div>
+      </div>
+      <p id="end-daily" class="daily-note"></p>
+      <div class="end-actions">
+        <button id="btn-retry" class="start-btn" type="button">🚀 再来一局</button>
+        <button id="btn-config" class="quiet-lg" type="button">⚙️ 调整时长与学科</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

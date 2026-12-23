@@ -17,6 +17,7 @@
     'block-academy': '方块学园',
     'island-adventure': '精灵岛冒险',
     'spirit-autochess': '精灵自走棋',
+    'meteor-quiz': '知识流星雨',
     shared: '跨游戏'
   };
 
@@ -37,6 +38,8 @@
     const summary = Profile.getSummary(storage);
     document.getElementById('strip-daily').textContent =
       `今日目标 ${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉' : ''}`;
+    document.getElementById('strip-streak').textContent = `🔥 连续打卡 ${summary.streak} 天`;
+    document.getElementById('strip-badges').textContent = `🏅 勋章 ${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`;
     document.getElementById('strip-packs').textContent = `题库包 ${summary.enabledPackCount} 个`;
     document.getElementById('strip-wrong').textContent = `共享错题 ${summary.wrongCount} 道`;
     document.getElementById('strip-custom').textContent = `自定义题 ${summary.customCount} 道`;
@@ -64,9 +67,32 @@
     const wrongPool = Profile.getWrongPool(storage);
     const customQuestions = Profile.getCustomQuestions(storage);
 
+    document.getElementById('tab-badge-count').textContent = `${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`;
     document.getElementById('tab-pack-count').textContent = String(summary.enabledPackCount);
     document.getElementById('tab-wrong-count').textContent = String(wrongPool.length);
     document.getElementById('tab-custom-count').textContent = String(customQuestions.length);
+
+    // 打卡与成就勋章墙
+    document.getElementById('checkin-streak-text').textContent = `🔥 当前连续打卡 ${summary.streak} 天`;
+    document.getElementById('checkin-meta').textContent =
+      `历史最长 ${summary.bestStreak} 天 · 累计达标 ${summary.totalCheckInDays} 天`;
+    document.getElementById('checkin-week-row').innerHTML = summary.last7Days.map(d => `
+      <div class="day-dot${d.done ? ' is-done' : ''}${d.isToday ? ' is-today' : ''}" title="${d.date}">
+        <span>周${d.label}</span>
+        <span>${d.done ? '✓' : (d.isToday ? '今日' : '·')}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('badge-wall-list').innerHTML = summary.achievements.map(a => `
+      <div class="badge-card${a.unlocked ? ' is-unlocked' : ''}">
+        <span class="badge-icon">${a.icon}</span>
+        <div class="badge-body">
+          <strong>${escapeHtml(a.name)}</strong>
+          <small>${escapeHtml(a.desc)}</small>
+          <span class="badge-prog">${a.unlocked ? '✓ 已解锁' : `进度 ${a.current} / ${a.target}`}</span>
+        </div>
+      </div>
+    `).join('');
 
     // 0. 题库包列表
     if (Questions && typeof Questions.listPacks === 'function') {
@@ -190,6 +216,7 @@
       btn.setAttribute('aria-selected', String(active));
     });
     document.getElementById('panel-overview').hidden = tabName !== 'overview';
+    document.getElementById('panel-badges').hidden = tabName !== 'badges';
     document.getElementById('panel-packs').hidden = tabName !== 'packs';
     document.getElementById('panel-wrong').hidden = tabName !== 'wrong';
     document.getElementById('panel-questions').hidden = tabName !== 'questions';

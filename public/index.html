@@ -25,8 +25,12 @@
 <main>
 <h1>今天去哪儿<span>冒险？</span></h1>
 <p>和家人一起挑战语文、数学、英语和科学。</p>
-<button type="button" class="study-strip" id="study-strip" aria-label="打开家长中心查看今日学习进度">
+<button type="button" class="study-strip" id="study-strip" aria-label="打开家长中心查看今日学习进度与勋章">
   <span id="strip-daily">今日目标 0 / 20 题</span>
+  <span class="dot">·</span>
+  <span id="strip-streak">🔥 连续打卡 0 天</span>
+  <span class="dot">·</span>
+  <span id="strip-badges">🏅 勋章 0/8</span>
   <span class="dot">·</span>
   <span id="strip-packs">题库包 1 个</span>
   <span class="dot">·</span>
@@ -51,10 +55,16 @@
 <img src="autochess.svg" alt="">
 <div><small>策略构筑　·　自动战棋</small>
 <h2>精灵自走棋</h2>
-<p>招募四科精灵凑羁绊、三合一自动进化，答题赢金币与战前祝福，连闯 10 关！</p>
+<p>招募四科精灵凑羁绊、三合一自动进化，答题赢金币与装备，连闯 10 关！</p>
 <strong>开启战棋 <span>→</span></strong></div></a>
+<a href="games/meteor-quiz/">
+<img src="meteor.svg" alt="">
+<div><small>3 分钟快刷　·　连击街机</small>
+<h2>知识流星雨</h2>
+<p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
+<strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.6 · 支持口算数字键盘、英语听音选词与离线安装</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 1.8 · 四款亲子学习游戏、连续打卡与成就勋章</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -95,6 +105,7 @@
   </div>
   <div class="tabs" role="tablist">
     <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">学情概览</button>
+    <button type="button" class="tab-btn" data-tab="badges" role="tab" aria-selected="false">🏅 打卡与勋章 (<span id="tab-badge-count">0/8</span>)</button>
     <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">题库包 (<span id="tab-pack-count">1</span>)</button>
     <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">共享错题本 (<span id="tab-wrong-count">0</span>)</button>
     <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">共享题库 (<span id="tab-custom-count">0</span>)</button>
@@ -119,6 +130,18 @@
     <div class="subject-grid" id="subject-stats-list"></div>
     <h3 class="panel-title">薄弱知识点</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-badges" hidden>
+    <div class="checkin-card">
+      <div class="checkin-head">
+        <strong id="checkin-streak-text">🔥 当前连续打卡 0 天</strong>
+        <span class="sub-note" id="checkin-meta">历史最长 0 天 · 累计达标 0 天</span>
+      </div>
+      <div class="week-row" id="checkin-week-row"></div>
+    </div>
+    <h3 class="panel-title">跨游戏成就勋章墙</h3>
+    <div class="badge-grid" id="badge-wall-list"></div>
   </div>
 
   <div class="tab-panel" id="panel-packs" hidden>

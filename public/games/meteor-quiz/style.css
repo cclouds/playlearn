@@ -1,0 +1,72 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#202b4c;background:radial-gradient(#e5e1d5 1px,transparent 1.5px) 0 0/22px 22px,#fffbef;font:15px/1.55 system-ui,sans-serif}
+.app{width:min(94%,680px);margin:0 auto;padding:14px 0 32px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#fff;border:3px solid #202b4c;border-radius:20px;box-shadow:0 5px #202b4c;margin-bottom:14px}
+.back-link{color:#6651ce;text-decoration:none;font-weight:800;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-icon{width:34px;height:34px;display:grid;place-items:center;background:#182144;color:#ffce53;border:2px solid #202b4c;border-radius:10px;font-size:18px}
+.brand strong{display:block;font-size:17px;line-height:1.1}
+.brand small{font-size:11px;color:#58667b}
+.hud-pills{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.pill{padding:3px 10px;border-radius:999px;border:2px solid #202b4c;font-weight:800;font-size:13px;background:#faf7ed}
+.pill.time{background:#ede7ff;color:#513cb8}
+.pill.shields{background:#ffe9e6}
+.pill.score{background:#fff1bf}
+button{font:inherit;font-weight:700;color:inherit;background:#fff;border:2px solid #202b4c;border-radius:14px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){background:#fff4d2}
+button:disabled{opacity:.48;cursor:not-allowed}
+.quiet{font-size:13px;padding:3px 10px;border-radius:999px}
+.quiet-lg{width:100%;padding:10px;border-radius:16px}
+
+.card{background:#fff;border:3px solid #202b4c;border-radius:24px;padding:20px;box-shadow:0 6px #202b4c}
+.ready-card,.end-card{text-align:center}
+.ready-card h1{font-size:clamp(26px,5vw,38px);margin:4px 0 8px}
+.ready-card h1 span{color:#6651ce}
+.sub{color:#51607a;margin:0 0 16px;font-size:14px}
+.record-strip{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;padding:10px 14px;background:#faf7ed;border:2px solid #e4dec9;border-radius:14px;font-size:14px;margin-bottom:16px}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin-bottom:18px}
+.config-grid label{display:grid;gap:6px;font-size:13px;font-weight:700}
+.config-grid select{font:inherit;font-size:14px;padding:9px 10px;border:2px solid #202b4c;border-radius:12px;background:#fff}
+.start-btn{width:100%;padding:12px 18px;font-size:17px;background:#ffce53;border-radius:16px;box-shadow:0 4px #202b4c}
+.start-btn:hover{background:#ffd975}
+
+/* 星空舞台 */
+.play-wrap{display:grid;gap:12px}
+.sky-stage{position:relative;height:184px;background:radial-gradient(circle at 20% 25%,#2d3b78,#131a36 75%);border:3px solid #202b4c;border-radius:22px;padding:10px 14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px #202b4c;color:#fff}
+.sky-top{display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:2}
+.combo-badge{background:#ffce53;color:#202b4c;border:2px solid #202b4c;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:900}
+.pulse-btn{background:#7fe4cd;color:#202b4c;border-radius:999px;padding:4px 12px;font-size:13px}
+.meteor-track{position:relative;flex:1;margin:4px 0}
+.meteor-orb{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(255,206,83,.2);border:2px solid #ffce53;border-radius:999px;padding:4px 12px;transition:top .2s linear;white-space:nowrap}
+.meteor-orb.is-danger{border-color:#ff6b6b;background:rgba(255,107,107,.28)}
+.meteor-emoji{font-size:22px;line-height:1}
+.meteor-tag{font-size:12px;font-weight:800;color:#fff8d6}
+.laser-beam{position:absolute;left:50%;bottom:0;top:18%;width:6px;transform:translateX(-50%);background:linear-gradient(to top,#7fe4cd,#fff);border-radius:999px;box-shadow:0 0 14px #7fe4cd;z-index:3}
+.turret-base{text-align:center;font-size:13px;font-weight:800;color:#c7e8ff;z-index:2}
+
+.feedback-bar{padding:9px 14px;border-radius:14px;border:2px solid #202b4c;font-size:13px;font-weight:700;background:#e6f7f3}
+.feedback-bar.is-wrong{background:#fff0ec}
+.feedback-bar.is-pulse{background:#ede7ff}
+
+.quiz-card{padding:16px 18px}
+.quiz-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.q-tag{background:#ede7ff;color:#513cb8;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.q-sub{font-size:12px;color:#58667b;font-weight:700}
+.q-prompt{font-size:17px;font-weight:800;margin:0 0 12px}
+.speak-btn{margin-bottom:10px;background:#e8f4ff;color:#154a8a;border-radius:999px;font-size:13px}
+.q-options{display:grid;gap:8px}
+.q-opt{text-align:left;padding:11px 14px;border-radius:14px;background:#faf7ed;font-size:15px}
+.q-opt:hover{background:#fff1bf}
+
+.end-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.end-stats div{padding:12px 8px;background:#faf7ed;border:2px solid #e4dec9;border-radius:14px;display:grid;gap:4px}
+.end-stats small{font-size:12px;color:#58667b}
+.end-stats strong{font-size:22px;color:#6651ce}
+.daily-note{font-size:14px;font-weight:700;color:#16766b;margin:0 0 16px}
+.end-actions{display:grid;gap:10px}
+
+@media(max-width:600px){
+  .config-grid{grid-template-columns:1fr}
+  .end-stats{grid-template-columns:1fr 1fr}
+}

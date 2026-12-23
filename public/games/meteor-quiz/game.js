@@ -1,0 +1,282 @@
+/* 知识流星雨 · 3 分钟快节奏连击街机引擎（零外部依赖） */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    const Questions = require('../../shared/questions.js');
+    const Profile = require('../../shared/profile.js');
+    module.exports = factory(Questions, Profile);
+  } else {
+    root.MeteorQuizGame = factory(root.PlayLearnQuestions, root.PlayLearnProfile);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Questions, Profile) {
+  const SAVE_KEY = 'playlearn-meteor-save-v1';
+  const SUBJECTS = ['chinese', 'math', 'english', 'science'];
+  const DEFAULT_DURATION = 180; // 3 分钟
+  const METEOR_FALL_SECONDS = 18; // 每颗流星默认 18 秒落地
+
+  function createEmptyRecord() {
+    return {
+      version: 1,
+      highScore: 0,
+      bestCombo: 0,
+      totalCleared: 0,
+      preferredDuration: DEFAULT_DURATION,
+      preferredSubject: 'all'
+    };
+  }
+
+  function createIdleState(record) {
+    return {
+      phase: 'ready', // 'ready' | 'playing' | 'ended'
+      duration: record.preferredDuration || DEFAULT_DURATION,
+      subjectFilter: record.preferredSubject || 'all',
+      timeLeft: record.preferredDuration || DEFAULT_DURATION,
+      shields: 3,
+      maxShields: 3,
+      score: 0,
+      combo: 0,
+      bestCombo: 0,
+      cleared: 0,
+      missed: 0,
+      pulses: 1, // 初始送 1 颗彩虹清屏脉冲，每连对 5 题 +1（上限 2）
+      maxPulses: 2,
+      meteor: null, // { id, question, progress (0..100), fallTime, elapsed }
+      recentQuestionIds: [],
+      lastFeedback: null,
+      isNewRecord: false
+    };
+  }
+
+  class MeteorQuizEngine {
+    constructor(opts) {
+      const options = opts || {};
+      this.rng = options.rng || (() => Math.random());
+      this.storage = options.storage !== undefined
+        ? options.storage
+        : (typeof localStorage !== 'undefined' ? localStorage : null);
+      this.record = this.loadRecord();
+      this.state = createIdleState(this.record);
+    }
+
+    loadRecord() {
+      if (!this.storage) return createEmptyRecord();
+      try {
+        const raw = this.storage.getItem(SAVE_KEY);
+        if (!raw) return createEmptyRecord();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return createEmptyRecord();
+        return {
+          ...createEmptyRecord(),
+          highScore: Math.max(0, Number(parsed.highScore) || 0),
+          bestCombo: Math.max(0, Number(parsed.bestCombo) || 0),
+          totalCleared: Math.max(0, Number(parsed.totalCleared) || 0),
+          preferredDuration: [60, 180, 300].includes(Number(parsed.preferredDuration))
+            ? Number(parsed.preferredDuration)
+            : DEFAULT_DURATION,
+          preferredSubject: ['all', ...SUBJECTS].includes(parsed.preferredSubject)
+            ? parsed.preferredSubject
+            : 'all'
+        };
+      } catch (_) {
+        return createEmptyRecord();
+      }
+    }
+
+    saveRecord() {
+      if (!this.storage) return;
+      try {
+        this.storage.setItem(SAVE_KEY, JSON.stringify(this.record));
+      } catch (_) {}
+    }
+
+    setPreferences({ duration, subjectFilter }) {
+      if ([60, 180, 300].includes(Number(duration))) {
+        this.record.preferredDuration = Number(duration);
+      }
+      if (['all', ...SUBJECTS].includes(subjectFilter)) {
+        this.record.preferredSubject = subjectFilter;
+      }
+      if (this.state.phase !== 'playing') {
+        this.state.duration = this.record.preferredDuration;
+        this.state.timeLeft = this.record.preferredDuration;
+        this.state.subjectFilter = this.record.preferredSubject;
+      }
+      this.saveRecord();
+    }
+
+    getMultiplier() {
+      return Math.min(4, 1 + Math.floor(this.state.combo / 3));
+    }
+
+    drawNextMeteor() {
+      const filter = this.state.subjectFilter;
+      const subject = filter === 'all'
+        ? SUBJECTS[Math.floor(this.rng() * SUBJECTS.length)]
+        : filter;
+
+      const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
+      const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
+      const wrongQueue = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+
+      const q = Questions.pickQuestion(subject, {
+        rng: this.rng,
+        enabledPacks,
+        customQuestions,
+        wrongQueue,
+        recentIds: this.state.recentQuestionIds
+      });
+      this.state.recentQuestionIds.push(q.id);
+      if (this.state.recentQuestionIds.length > 16) this.state.recentQuestionIds.shift();
+
+      // 随着击碎数增多，流星下落速度略微加快（下限 11 秒）
+      const fallTime = Math.max(11, METEOR_FALL_SECONDS - Math.floor(this.state.cleared / 6));
+      this.meteorSeq = (this.meteorSeq || 0) + 1;
+      this.state.meteor = {
+        uid: 'm-' + this.meteorSeq,
+        question: q,
+        fallTime,
+        elapsed: 0,
+        progress: 0
+      };
+      return this.state.meteor;
+    }
+
+    startRun(opts) {
+      const options = opts || {};
+      if (options.duration || options.subjectFilter) {
+        this.setPreferences(options);
+      }
+      this.state = createIdleState(this.record);
+      this.state.phase = 'playing';
+      this.drawNextMeteor();
+      return this.state;
+    }
+
+    tick(deltaSeconds) {
+      if (this.state.phase !== 'playing' || !this.state.meteor) return null;
+      const dt = Math.max(0, Number(deltaSeconds) || 0);
+      this.state.timeLeft = Math.max(0, Number((this.state.timeLeft - dt).toFixed(2)));
+      if (this.state.timeLeft <= 0) {
+        return this.endRun('time');
+      }
+
+      const m = this.state.meteor;
+      m.elapsed += dt;
+      m.progress = Math.min(100, Math.round((m.elapsed / m.fallTime) * 100));
+      if (m.elapsed >= m.fallTime) {
+        return this.handleMeteorImpact();
+      }
+      return { ended: false, impact: false, progress: m.progress };
+    }
+
+    handleMeteorImpact() {
+      const q = this.state.meteor.question;
+      this.state.shields = Math.max(0, this.state.shields - 1);
+      this.state.combo = 0;
+      this.state.missed += 1;
+
+      if (Profile && this.storage) {
+        Profile.recordAnswer(this.storage, { question: q, isCorrect: false, game: 'meteor-quiz' });
+      }
+
+      this.state.lastFeedback = {
+        type: 'miss',
+        text: `💥 流星撞击护盾！答案是「${q.options[q.answer]}」`,
+        explain: q.explain
+      };
+
+      if (this.state.shields <= 0) {
+        return this.endRun('shields');
+      }
+      this.drawNextMeteor();
+      return { ended: false, impact: true, feedback: this.state.lastFeedback };
+    }
+
+    submitAnswer(optionIndex) {
+      if (this.state.phase !== 'playing' || !this.state.meteor) return null;
+      const q = this.state.meteor.question;
+      const correct = optionIndex === q.answer;
+
+      if (Profile && this.storage) {
+        Profile.recordAnswer(this.storage, { question: q, isCorrect: correct, game: 'meteor-quiz' });
+      }
+
+      if (correct) {
+        this.state.combo += 1;
+        this.state.bestCombo = Math.max(this.state.bestCombo, this.state.combo);
+        this.state.cleared += 1;
+        const mult = this.getMultiplier();
+        const gained = 100 * mult;
+        this.state.score += gained;
+
+        let pulseGained = false;
+        if (this.state.combo % 5 === 0 && this.state.pulses < this.state.maxPulses) {
+          this.state.pulses += 1;
+          pulseGained = true;
+        }
+
+        this.state.lastFeedback = {
+          type: 'hit',
+          text: `⚡ 击碎流星！+${gained} 分（${this.state.combo} 连击 · ${mult}x）${pulseGained ? ' · 🌈 脉冲 +1！' : ''}`,
+          explain: q.explain
+        };
+        this.drawNextMeteor();
+        return { correct: true, gained, combo: this.state.combo, pulseGained, ended: false };
+      }
+
+      this.state.shields = Math.max(0, this.state.shields - 1);
+      this.state.combo = 0;
+      this.state.missed += 1;
+      this.state.lastFeedback = {
+        type: 'wrong',
+        text: `💡 正确答案是「${q.options[q.answer]}」`,
+        explain: q.explain
+      };
+
+      if (this.state.shields <= 0) {
+        const endRes = this.endRun('shields');
+        return { correct: false, ended: true, endRes };
+      }
+      this.drawNextMeteor();
+      return { correct: false, ended: false, explain: q.explain };
+    }
+
+    useRainbowPulse() {
+      if (this.state.phase !== 'playing' || !this.state.meteor) return { ok: false, reason: '未在挑战中' };
+      if (this.state.pulses <= 0) return { ok: false, reason: '脉冲能量不足（连对 5 题可充能）' };
+
+      const q = this.state.meteor.question;
+      this.state.pulses -= 1;
+      this.state.cleared += 1;
+      this.state.score += 50;
+      this.state.lastFeedback = {
+        type: 'pulse',
+        text: `🌈 彩虹脉冲清屏！本题答案「${q.options[q.answer]}」`,
+        explain: q.explain
+      };
+      this.drawNextMeteor();
+      return { ok: true, answerText: q.options[q.answer], explain: q.explain };
+    }
+
+    endRun(reason) {
+      this.state.phase = 'ended';
+      this.state.meteor = null;
+      this.state.endReason = reason;
+      this.record.totalCleared += this.state.cleared;
+      if (this.state.score > this.record.highScore) {
+        this.record.highScore = this.state.score;
+        this.state.isNewRecord = true;
+      }
+      if (this.state.bestCombo > this.record.bestCombo) {
+        this.record.bestCombo = this.state.bestCombo;
+      }
+      this.saveRecord();
+      return { ended: true, reason, score: this.state.score, isNewRecord: this.state.isNewRecord };
+    }
+  }
+
+  return {
+    SAVE_KEY,
+    DEFAULT_DURATION,
+    MeteorQuizEngine
+  };
+});

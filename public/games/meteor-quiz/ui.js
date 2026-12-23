@@ -1,0 +1,236 @@
+/* 知识流星雨 · 界面渲染与 3 分钟倒计时循环 */
+(function () {
+  const { MeteorQuizEngine } = window.MeteorQuizGame;
+  const Profile = window.PlayLearnProfile;
+  const Audio = window.PlayLearnAudio;
+  const QuizUI = window.PlayLearnQuizUI;
+
+  const engine = new MeteorQuizEngine();
+  const $ = id => document.getElementById(id);
+
+  const SUBJECT_LABELS = {
+    chinese: '语文',
+    math: '数学',
+    english: '英语',
+    science: '科学'
+  };
+
+  let loopTimer = null;
+  let renderedMeteorUid = null;
+
+  function playSfx(kind) {
+    if (Audio) Audio.play(kind);
+  }
+
+  function formatTime(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function flashLaser() {
+    const beam = $('laser-beam');
+    beam.hidden = false;
+    setTimeout(() => { beam.hidden = true; }, 220);
+  }
+
+  function stopLoop() {
+    if (loopTimer) {
+      clearInterval(loopTimer);
+      loopTimer = null;
+    }
+  }
+
+  function startLoop() {
+    stopLoop();
+    loopTimer = setInterval(() => {
+      if (engine.state.phase !== 'playing') {
+        stopLoop();
+        return;
+      }
+      const res = engine.tick(0.25);
+      if (res && res.impact) {
+        playSfx('wrong');
+      }
+      if (res && res.ended) {
+        stopLoop();
+        playSfx(res.reason === 'time' ? 'victory' : 'wrong');
+      }
+      renderFrame();
+    }, 250);
+  }
+
+  function renderHud() {
+    const s = engine.state;
+    $('pill-time').textContent = `⏱️ ${formatTime(s.timeLeft)}`;
+    $('pill-shields').textContent = s.shields > 0 ? '🛡️'.repeat(s.shields) : '💔';
+    $('pill-score').textContent = `⭐ ${s.score}`;
+  }
+
+  function renderReady() {
+    $('rec-high').textContent = String(engine.record.highScore);
+    $('rec-combo').textContent = String(engine.record.bestCombo);
+    $('rec-total').textContent = String(engine.record.totalCleared);
+    $('cfg-duration').value = String(engine.record.preferredDuration);
+    $('cfg-subject').value = engine.record.preferredSubject;
+  }
+
+  function renderQuestionIfNeeded() {
+    const m = engine.state.meteor;
+    if (!m || m.uid === renderedMeteorUid) return;
+    renderedMeteorUid = m.uid;
+
+    const q = m.question;
+    $('meteor-tag').textContent = `${SUBJECT_LABELS[q.subject] || q.subject} · ${q.tag || '挑战'}`;
+    $('q-subject-tag').textContent = `${SUBJECT_LABELS[q.subject] || q.subject} · ${q.tag || '综合'}`;
+    $('q-prompt').textContent = q.prompt;
+
+    const speakBtn = $('q-speak');
+    const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.includes(q.speakText));
+    if (canSpeak && QuizUI) {
+      speakBtn.hidden = false;
+      let slowNext = false;
+      speakBtn.onclick = () => {
+        QuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
+        if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+      };
+      if (q.inputMode === 'audio-choice') QuizUI.speak(q.speakText, 0.92);
+    } else {
+      speakBtn.hidden = true;
+    }
+
+    const optsEl = $('q-options');
+    const handleAnswer = (optIdx) => {
+      const res = engine.submitAnswer(optIdx);
+      if (!res) return;
+      if (res.correct) {
+        flashLaser();
+        playSfx(res.pulseGained ? 'victory' : 'correct');
+      } else {
+        playSfx('wrong');
+      }
+      if (res.ended) stopLoop();
+      renderFrame();
+    };
+
+    const renderChoices = () => {
+      optsEl.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'q-opt';
+        btn.textContent = `${letters[idx] || idx + 1}. ${opt}`;
+        btn.addEventListener('click', () => handleAnswer(idx));
+        optsEl.appendChild(btn);
+      });
+    };
+
+    if (q.inputMode === 'numeric' && QuizUI) {
+      QuizUI.renderNumericPad(optsEl, q, handleAnswer, renderChoices);
+    } else {
+      renderChoices();
+    }
+  }
+
+  function renderPlay() {
+    const s = engine.state;
+    const mult = engine.getMultiplier();
+    $('combo-badge').textContent = `🔥 ${s.combo} 连击 · ${mult}x`;
+    const pulseBtn = $('btn-pulse');
+    pulseBtn.textContent = `🌈 彩虹脉冲 (${s.pulses})`;
+    pulseBtn.disabled = s.pulses <= 0;
+    $('q-progress-text').textContent = `已击碎 ${s.cleared} 颗流星`;
+
+    if (s.meteor) {
+      const orb = $('meteor-orb');
+      const topPct = Math.min(72, Math.round(s.meteor.progress * 0.72));
+      orb.style.top = `${topPct}%`;
+      orb.classList.toggle('is-danger', s.meteor.progress >= 65);
+    }
+
+    const fb = $('feedback-bar');
+    if (s.lastFeedback) {
+      fb.hidden = false;
+      fb.className = 'feedback-bar' +
+        (s.lastFeedback.type === 'wrong' || s.lastFeedback.type === 'miss' ? ' is-wrong' :
+          s.lastFeedback.type === 'pulse' ? ' is-pulse' : '');
+      fb.textContent = s.lastFeedback.text;
+    } else {
+      fb.hidden = true;
+    }
+
+    renderQuestionIfNeeded();
+  }
+
+  function renderEnd() {
+    const s = engine.state;
+    const total = s.cleared + s.missed;
+    const acc = total > 0 ? Math.round((s.cleared / total) * 100) : 0;
+    $('end-title').textContent = s.isNewRecord ? '🏆 刷新历史最高分！' : (s.endReason === 'time' ? '🎉 时间到，挑战完成！' : '🛡️ 护盾耗尽，下次更强！');
+    $('end-sub').textContent = s.endReason === 'time'
+      ? '在规定时间内成功守住了星空！'
+      : '答错的题目已自动收入跨游戏共享错题本。';
+    $('end-score').textContent = String(s.score);
+    $('end-cleared').textContent = String(s.cleared);
+    $('end-combo').textContent = String(s.bestCombo);
+    $('end-acc').textContent = `${acc}%`;
+
+    if (Profile) {
+      const summary = Profile.getSummary(window.localStorage);
+      $('end-daily').textContent = `今日学习目标进度：${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉 已达标！' : ''}`;
+    }
+  }
+
+  function renderFrame() {
+    const phase = engine.state.phase;
+    renderHud();
+    $('screen-ready').hidden = phase !== 'ready';
+    $('screen-play').hidden = phase !== 'playing';
+    $('screen-end').hidden = phase !== 'ended';
+
+    if (phase === 'ready') renderReady();
+    else if (phase === 'playing') renderPlay();
+    else if (phase === 'ended') renderEnd();
+  }
+
+  $('btn-start').addEventListener('click', () => {
+    renderedMeteorUid = null;
+    engine.startRun({
+      duration: Number($('cfg-duration').value),
+      subjectFilter: $('cfg-subject').value
+    });
+    playSfx('click');
+    renderFrame();
+    startLoop();
+  });
+
+  $('btn-pulse').addEventListener('click', () => {
+    const res = engine.useRainbowPulse();
+    if (!res.ok) return;
+    flashLaser();
+    playSfx('victory');
+    renderFrame();
+  });
+
+  $('btn-retry').addEventListener('click', () => {
+    renderedMeteorUid = null;
+    engine.startRun();
+    playSfx('click');
+    renderFrame();
+    startLoop();
+  });
+
+  $('btn-config').addEventListener('click', () => {
+    stopLoop();
+    engine.state.phase = 'ready';
+    renderFrame();
+  });
+
+  if (Audio) {
+    Audio.bindToggleButton($('btn-audio'));
+  }
+
+  renderFrame();
+})();
