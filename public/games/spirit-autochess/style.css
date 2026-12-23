@@ -33,6 +33,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .wave-bar strong{font-size:16px}
 .wave-tip{font-size:12px;color:#58667b}
 .blessing-badge{background:#ffce53;border:2px solid #202b4c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.weather-pill{background:#e7f3ff;border:2px solid #202b4c;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;color:#174b85}
 
 /* 5x4 棋盘 */
 .chess-board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
@@ -47,6 +48,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .unit-icon{font-size:28px;line-height:1}
 .unit-name{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .unit-badge{position:absolute;top:4px;right:4px;font-size:11px;line-height:1}
+.unit-items{position:absolute;bottom:3px;right:4px;font-size:11px;line-height:1;letter-spacing:1px}
 .bars{width:92%;display:grid;gap:2px;margin-top:2px}
 .bar{height:5px;border-radius:999px;background:#e5e0d0;overflow:hidden}
 .bar-hp{height:100%;background:#2e9e5b;transition:width .18s}
@@ -56,8 +58,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .float-fx{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:#202b4c;color:#fff;font-size:11px;font-weight:800;padding:1px 6px;border-radius:999px;white-space:nowrap;pointer-events:none;z-index:2}
 .float-fx.heal{background:#1b8a5a}
 .float-fx.skill{background:#6651ce}
+.float-fx.combo{background:#d97706}
 
 .selection-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:#f4f0ff;border:2px solid #6651ce;border-radius:14px;margin-bottom:10px;font-size:13px;font-weight:700}
+.selection-items{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .selection-actions{display:flex;gap:6px}
 
 /* 备战席 */
@@ -69,8 +73,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 /* 羁绊 & 答题 & 商店 */
 .traits-list{display:flex;flex-wrap:wrap;gap:6px}
+.combos-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:8px;border-top:1.5px dashed #e4dec9}
 .trait-pill{font-size:12px;padding:4px 9px;border-radius:999px;border:2px solid #dfd8c2;background:#faf7ed;font-weight:700}
 .trait-pill.is-active{border-color:#202b4c;background:#ffce53}
+.combo-pill{font-size:11px;padding:3px 8px;border-radius:999px;border:1.5px dashed #cfc7b0;background:#faf7ed;color:#58667b;font-weight:700}
+.combo-pill.is-ready{border-style:solid;border-color:#202b4c;background:#d7c9ff;color:#202b4c}
+.craft-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.craft-btn{font-size:12px;padding:5px 10px;border-radius:12px;background:#ffce53}
+.bag-list{display:flex;flex-wrap:wrap;gap:6px}
+.bag-item{font-size:12px;padding:5px 9px;border-radius:10px;background:#faf7ed}
+.bag-item.is-special{background:#ede7ff;border-color:#6651ce}
 .quiz-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .quiz-btn{padding:8px 6px;font-size:13px;background:#eef9f6;border-radius:12px}
 .quiz-btn:hover:not(:disabled){background:#c9f2e7}

@@ -54,6 +54,8 @@
       if (step && step.finished) {
         stopBattleLoop();
         playSfx(step.won ? 'victory' : 'wrong');
+      } else if (step && step.events && step.events.some(e => e.type === 'combo')) {
+        playSfx('victory');
       } else if (step && step.events && step.events.some(e => e.type === 'skill')) {
         playSfx('click');
       }
@@ -69,7 +71,9 @@
     $('pill-pop').textContent = `👥 ${s.board.length}/${s.level}`;
 
     const wave = Data.WAVES[Math.min(s.round - 1, Data.WAVES.length - 1)];
+    const weather = engine.getCurrentWeather();
     $('wave-title').textContent = `第 ${s.round} 关 · ${wave.title}`;
+    $('weather-pill').textContent = `${weather.icon} ${weather.name} · ${weather.desc}`;
     $('blessing-badge').hidden = !s.blessingActive;
     $('board-tip').textContent = s.phase === 'battle'
       ? '⚔️ 自动战斗中…'
@@ -153,9 +157,11 @@
             const u = item.unit;
             const spec = Data.getUnitById(u.unitId);
             const name = Data.getDisplayName(u.unitId, u.star);
+            const itemIcons = (u.items || []).map(id => Data.getItemById(id)?.icon || '').join('');
             if (item.mode === 'enemy-preview') cell.classList.add('is-enemy-unit');
             cell.innerHTML = `
               <span class="unit-badge">${Data.ELEMENTS[spec.element].icon}</span>
+              ${itemIcons ? `<span class="unit-items">${itemIcons}</span>` : ''}
               <div class="unit-card">
                 <span class="unit-stars">${'★'.repeat(u.star)}</span>
                 <span class="unit-icon">${spec.icon}</span>
@@ -189,8 +195,10 @@
       if (u) {
         const spec = Data.getUnitById(u.unitId);
         const name = Data.getDisplayName(u.unitId, u.star);
+        const itemIcons = (u.items || []).map(id => Data.getItemById(id)?.icon || '').join('');
         slot.innerHTML = `
           <span class="unit-badge">${Data.ELEMENTS[spec.element].icon}</span>
+          ${itemIcons ? `<span class="unit-items">${itemIcons}</span>` : ''}
           <span class="unit-stars">${'★'.repeat(u.star)}</span>
           <span class="unit-icon">${spec.icon}</span>
           <span class="unit-name">${name}</span>
@@ -226,6 +234,24 @@
 
     $('selection-info').textContent =
       `${spec.icon} ${name} ${'★'.repeat(unit.star)} · 血量 ${stats.maxHp} · 攻击 ${stats.atk} · 大招：${spec.skill.name}`;
+    const itemsWrap = $('selection-items');
+    itemsWrap.innerHTML = '';
+    (unit.items || []).forEach((itemId, idx) => {
+      const itemSpec = Data.getItemById(itemId);
+      if (!itemSpec) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mini-btn';
+      btn.textContent = `${itemSpec.icon} ${itemSpec.name} ✕`;
+      btn.title = `点击卸下（${itemSpec.desc}）`;
+      btn.addEventListener('click', () => {
+        const targetPos = selected.where === 'bench' ? selected.index : { row: selected.row, col: selected.col };
+        engine.unequipItem(selected.where, targetPos, idx);
+        playSfx('click');
+        renderAll();
+      });
+      itemsWrap.appendChild(btn);
+    });
     $('btn-recall').hidden = selected.where !== 'board';
     $('btn-sell').textContent = `出售 (+${Math.max(1, refund)}🪙)`;
     bar.hidden = false;
@@ -235,7 +261,7 @@
     const s = engine.state;
     const isPrep = s.phase === 'prep';
 
-    // 羁绊
+    // 羁绊 & 双人合体技
     const { list } = engine.getActiveTraits();
     const traitsEl = $('traits-list');
     if (list.length === 0) {
@@ -246,6 +272,69 @@
         const title = active ? t.activeTier.label : `需 ${t.nextCount} 只激活`;
         return `<span class="trait-pill${active ? ' is-active' : ''}" title="${title}">${t.icon} ${t.name} ${t.count}/${t.nextCount}${active ? ` · ${t.activeTier.label}` : ''}</span>`;
       }).join('');
+    }
+
+    const combosEl = $('combos-list');
+    const combos = engine.getReadyCombos();
+    combosEl.innerHTML = combos.map(c =>
+      `<span class="combo-pill${c.ready ? ' is-ready' : ''}" title="${c.desc}">${c.icon} ${c.name}${c.ready ? ' ✓已就绪' : ''}</span>`
+    ).join('');
+
+    // 装备背包与二合一合成
+    const bag = s.bag || [];
+    $('bag-count').textContent = `(${bag.length})`;
+    const craftList = $('craft-list');
+    craftList.innerHTML = '';
+    const craftable = engine.getCraftableRecipes().filter(r => r.canCraft);
+    craftable.forEach(recipe => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'craft-btn';
+      btn.disabled = !isPrep;
+      btn.title = recipe.desc;
+      btn.textContent = `⚒️ 合成 ${recipe.icon} ${recipe.name}`;
+      btn.addEventListener('click', () => {
+        const res = engine.craftItem(recipe.id);
+        if (!res.ok) showToast(res.reason);
+        else {
+          playSfx('victory');
+          showToast(`⚒️ 合成了「${res.item.icon} ${res.item.name}」（${res.item.desc}）！`);
+        }
+        renderAll();
+      });
+      craftList.appendChild(btn);
+    });
+
+    const bagList = $('bag-list');
+    bagList.innerHTML = '';
+    if (bag.length === 0) {
+      bagList.innerHTML = '<span class="hint">通关或答题「祝福+装备」可获得装备</span>';
+    } else {
+      bag.forEach((itemId, idx) => {
+        const itemSpec = Data.getItemById(itemId);
+        if (!itemSpec) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bag-item' + (itemSpec.tier === 'special' ? ' is-special' : '');
+        btn.disabled = !isPrep;
+        btn.title = itemSpec.desc;
+        btn.textContent = `${itemSpec.icon} ${itemSpec.name}`;
+        btn.addEventListener('click', () => {
+          if (!selected) {
+            showToast(`请先点击一只精灵，再点击「${itemSpec.name}」穿戴（${itemSpec.desc}）`);
+            return;
+          }
+          const targetPos = selected.where === 'bench' ? selected.index : { row: selected.row, col: selected.col };
+          const res = engine.equipItem(idx, selected.where, targetPos);
+          if (!res.ok) showToast(res.reason);
+          else {
+            playSfx('build');
+            showToast(`已穿戴「${itemSpec.icon} ${itemSpec.name}」！`);
+          }
+          renderAll();
+        });
+        bagList.appendChild(btn);
+      });
     }
 
     // 知识补给

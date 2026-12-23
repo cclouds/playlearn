@@ -158,8 +158,72 @@
   const QUIZ_REWARDS = {
     gold: { id: 'gold', name: '金币补给', icon: '🪙', desc: '答对 +5 金币' },
     reroll: { id: 'reroll', name: '免费刷店 +2经验', icon: '🔄', desc: '答对免费刷新并 +2 经验' },
-    blessing: { id: 'blessing', name: '战前祝福', icon: '✨', desc: '本关全队攻击 +20% 且护盾 +20' }
+    blessing: { id: 'blessing', name: '战前祝福 +装备', icon: '✨', desc: '答对激活战前祝福并获得 1 件基础装备' }
   };
+
+  // 5 种关卡天气（敌我共享，按关卡轮换）
+  const WEATHERS = [
+    { id: 'sunny', name: '晴天', icon: '☀️', desc: '科学·烈焰单位攻击 +15%' },
+    { id: 'rain', name: '暴雨', icon: '🌧️', desc: '英语·潮汐单位普攻额外回蓝 +8' },
+    { id: 'storm', name: '雷暴', icon: '⚡', desc: '数学·雷鸣单位开场 +20 蓝' },
+    { id: 'dew', name: '晨露', icon: '🌿', desc: '语文·森灵单位每拍回复 +5 生命' },
+    { id: 'sand', name: '沙暴', icon: '🏜️', desc: '铁壁单位额外减伤 +10%' }
+  ];
+  const WEATHER_MAP = Object.fromEntries(WEATHERS.map(w => [w.id, w]));
+
+  // 基础装备与二合一特殊装备
+  const ITEMS = [
+    { id: 'power_glove', name: '力量护腕', icon: '🥊', tier: 'base', desc: '攻击 +12', bonus: { atk: 12 } },
+    { id: 'vital_orb', name: '生命宝珠', icon: '💚', tier: 'base', desc: '生命 +65', bonus: { hp: 65 } },
+    { id: 'mana_crystal', name: '能量水晶', icon: '💎', tier: 'base', desc: '开场蓝 +20 · 普攻回蓝 +5', bonus: { startMana: 20, bonusMana: 5 } },
+    { id: 'iron_shell', name: '坚硬甲壳', icon: '🐢', tier: 'base', desc: '开场护盾 +40 · 减伤 +10%', bonus: { shield: 40, dmgReduce: 0.1 } },
+
+    { id: 'vamp_fang', name: '吸血之牙', icon: '🦷', tier: 'special', recipe: ['vital_orb', 'power_glove'], desc: '生命 +80 · 攻击 +16 · 普攻吸血 25%', bonus: { hp: 80, atk: 16, lifesteal: 0.25 } },
+    { id: 'crit_eye', name: '暴击之眼', icon: '👁️', tier: 'special', recipe: ['power_glove', 'mana_crystal'], desc: '攻击 +18 · 开场蓝 +20 · 暴击 +25%', bonus: { atk: 18, startMana: 20, crit: 0.25 } },
+    { id: 'aegis_shield', name: '守护圣盾', icon: '🛡️', tier: 'special', recipe: ['vital_orb', 'iron_shell'], desc: '生命 +90 · 开场护盾 +95 · 减伤 +15%', bonus: { hp: 90, shield: 95, dmgReduce: 0.15 } },
+    { id: 'thorns_armor', name: '反伤铠甲', icon: '🌵', tier: 'special', recipe: ['iron_shell', 'power_glove'], desc: '攻击 +14 · 护盾 +50 · 反弹 20% 普攻伤害', bonus: { atk: 14, shield: 50, reflect: 0.2 } },
+    { id: 'frost_orb', name: '冰冻宝珠', icon: '❄️', tier: 'special', recipe: ['mana_crystal', 'iron_shell'], desc: '开场蓝 +30 · 护盾 +45 · 技能伤害 +25%', bonus: { startMana: 30, shield: 45, skillPct: 0.25 } },
+    { id: 'heal_gem', name: '治疗宝石', icon: '💖', tier: 'special', recipe: ['vital_orb', 'mana_crystal'], desc: '生命 +75 · 开场蓝 +25 · 每拍自愈 +10', bonus: { hp: 75, startMana: 25, regen: 10 } }
+  ];
+  const ITEM_MAP = Object.fromEntries(ITEMS.map(item => [item.id, item]));
+  const BASE_ITEM_IDS = ITEMS.filter(i => i.tier === 'base').map(i => i.id);
+  const SPECIAL_RECIPES = ITEMS.filter(i => i.tier === 'special');
+
+  // 4 组学科双人合体技（每场各触发一次）
+  const COMBO_SKILLS = [
+    {
+      id: 'combo-dew-tide',
+      name: '润物无声',
+      icon: '🌊',
+      elements: ['chinese', 'english'],
+      triggerTick: 2,
+      desc: '语文+英语：全队 +45 护盾并 +20 蓝量'
+    },
+    {
+      id: 'combo-storm-tide',
+      name: '导电风暴',
+      icon: '⛈️',
+      elements: ['math', 'english'],
+      triggerTick: 3,
+      desc: '数学+英语：雷水打击至多 3 敌并削减蓝量'
+    },
+    {
+      id: 'combo-flame-forest',
+      name: '烈焰藤蔓',
+      icon: '🌺',
+      elements: ['science', 'chinese'],
+      triggerTick: 4,
+      desc: '科学+语文：全体敌军灼烧并回复我方 15% 生命'
+    },
+    {
+      id: 'combo-thunder-core',
+      name: '熔核雷霆',
+      icon: '☄️',
+      elements: ['math', 'science'],
+      triggerTick: 5,
+      desc: '数学+科学：锁定敌方最高血量施放超强重击'
+    }
+  ];
 
   // 10 关 PvE 关卡
   const WAVES = [
@@ -276,6 +340,14 @@
     };
   }
 
+  function getItemById(id) {
+    return ITEM_MAP[id] || null;
+  }
+
+  function getWeatherById(id) {
+    return WEATHER_MAP[id] || WEATHERS[0];
+  }
+
   return {
     BOARD_ROWS,
     BOARD_COLS,
@@ -287,8 +359,15 @@
     TRAITS,
     UNITS,
     QUIZ_REWARDS,
+    WEATHERS,
+    ITEMS,
+    BASE_ITEM_IDS,
+    SPECIAL_RECIPES,
+    COMBO_SKILLS,
     WAVES,
     getUnitById,
+    getItemById,
+    getWeatherById,
     getDisplayName,
     getScaledStats
   };

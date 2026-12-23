@@ -49,6 +49,7 @@
       <section class="board-col">
         <div class="wave-bar">
           <strong id="wave-title">第 1 关 · 森林试炼</strong>
+          <span id="weather-pill" class="weather-pill">☀️ 晴天</span>
           <span id="blessing-badge" class="blessing-badge" hidden>✨ 战前祝福生效中</span>
           <span class="wave-tip" id="board-tip">上方为敌阵，点击备战席或己方精灵即可布阵换位</span>
         </div>
@@ -56,7 +57,10 @@
         <div id="chess-board" class="chess-board" aria-label="精灵自走棋棋盘"></div>
 
         <div id="selection-bar" class="selection-bar" hidden>
-          <span id="selection-info"></span>
+          <div>
+            <span id="selection-info"></span>
+            <div id="selection-items" class="selection-items"></div>
+          </div>
           <div class="selection-actions">
             <button id="btn-recall" class="mini-btn" type="button" hidden>下阵到备战席</button>
             <button id="btn-sell" class="mini-btn danger" type="button">出售</button>
@@ -77,10 +81,20 @@
       <aside class="side-col">
         <div class="panel">
           <div class="section-head">
-            <h3>当前羁绊</h3>
-            <span class="hint">上阵不同精灵凑羁绊</span>
+            <h3>当前羁绊 & ⚡ 合体技</h3>
+            <span class="hint">双元素存活自动放合体技</span>
           </div>
           <div id="traits-list" class="traits-list"></div>
+          <div id="combos-list" class="combos-list"></div>
+        </div>
+
+        <div class="panel bag-panel">
+          <div class="section-head">
+            <h3>🎒 装备背包与合成 <small id="bag-count">(0)</small></h3>
+            <span class="hint">先点精灵再点装备穿戴</span>
+          </div>
+          <div id="craft-list" class="craft-list"></div>
+          <div id="bag-list" class="bag-list"></div>
         </div>
 
         <div class="panel quiz-panel">
@@ -91,7 +105,7 @@
           <div class="quiz-actions">
             <button class="quiz-btn" data-reward="gold" type="button">🪙 金币 +5</button>
             <button class="quiz-btn" data-reward="reroll" type="button">🔄 刷店+经验</button>
-            <button class="quiz-btn" data-reward="blessing" type="button">✨ 战前祝福</button>
+            <button class="quiz-btn" data-reward="blessing" type="button">✨ 祝福+装备</button>
           </div>
         </div>
 

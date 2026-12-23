@@ -130,3 +130,64 @@ test('auto-battle resolves round, advances wave on win, and persists in backup',
   assert.equal(reloaded.loadSaved(), true);
   assert.equal(reloaded.state.round, 2);
 });
+
+test('equipment crafting, equipping, unequipping, and evolution inheritance work', () => {
+  const storage = createMemoryStorage();
+  const engine = new SpiritAutochessEngine({ rng: () => 0.1, storage });
+  // 开局自带 power_glove + vital_orb，可合成吸血之牙 vamp_fang
+  const craftable = engine.getCraftableRecipes().filter(r => r.canCraft);
+  assert.ok(craftable.some(r => r.id === 'vamp_fang'));
+
+  const crafted = engine.craftItem('vamp_fang');
+  assert.equal(crafted.ok, true);
+  assert.deepEqual(engine.state.bag, ['vamp_fang']);
+
+  // 穿戴到棋盘上的 ch-sprout (row 2, col 1)
+  assert.equal(engine.equipItem(0, 'board', { row: 2, col: 1 }).ok, true);
+  assert.equal(engine.state.bag.length, 0);
+  assert.deepEqual(engine.state.board[0].items, ['vamp_fang']);
+
+  // 三合一进化时保留装备并将同名重复特殊装退回背包
+  engine.state.bench = [
+    { uid: 'b1', unitId: 'ch-sprout', star: 1, items: ['vamp_fang', 'iron_shell'] },
+    { uid: 'b2', unitId: 'ch-sprout', star: 1, items: ['mana_crystal'] }
+  ];
+  const evolved = engine.checkAutoCombine();
+  assert.equal(evolved.length, 1);
+  const hero = engine.state.board.find(u => u.unitId === 'ch-sprout');
+  assert.equal(hero.star, 2);
+  assert.equal(hero.items.length, 2);
+  // 多出的重复 vamp_fang 和第 3 件 mana_crystal 退回背包
+  assert.equal(engine.state.bag.length, 2);
+
+  // 卸下装备回到背包
+  assert.equal(engine.unequipItem('board', { row: hero.row, col: hero.col }, 0).ok, true);
+  assert.equal(engine.state.bag.length, 3);
+});
+
+test('weather buffs fighters and dual-element combo skills trigger during battle', () => {
+  const storage = createMemoryStorage();
+  const engine = new SpiritAutochessEngine({ rng: () => 0.2, storage });
+  engine.state.weatherOrder = ['storm', 'sunny', 'rain', 'dew', 'sand'];
+  assert.equal(engine.getCurrentWeather().id, 'storm');
+
+  // 放置语文 + 英语 + 数学三只精灵，同时满足「润物无声」(tick 2) 和雷暴天气 (+20 蓝)
+  engine.state.board = [
+    { uid: 'u1', unitId: 'ch-sprout', star: 2, row: 2, col: 1, items: [] },
+    { uid: 'u2', unitId: 'en-otter', star: 2, row: 2, col: 3, items: [] },
+    { uid: 'u3', unitId: 'ma-fox', star: 2, row: 3, col: 2, items: [] }
+  ];
+
+  const readyCombos = engine.getReadyCombos().filter(c => c.ready).map(c => c.id);
+  assert.ok(readyCombos.includes('combo-dew-tide'));
+  assert.ok(readyCombos.includes('combo-storm-tide'));
+
+  engine.startBattle();
+  const fox = engine.state.battle.fighters.find(f => f.uid === 'u3');
+  assert.equal(fox.mana, 20); // 雷暴天气数学单位开场 +20 蓝
+
+  engine.stepBattle(); // tick 1
+  const step2 = engine.stepBattle(); // tick 2 触发「润物无声」
+  assert.ok(engine.state.battle.triggeredCombos.includes('combo-dew-tide'));
+  assert.ok(step2.events.some(e => e.type === 'combo'));
+});
