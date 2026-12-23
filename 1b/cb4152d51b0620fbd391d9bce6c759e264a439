@@ -1,0 +1,62 @@
+public/games/block-academy/index.html
+  s_77b8e1784b0d88::t_b65e9ad6c9e734 7-9,18,42
+README.md
+  s_77b8e1784b0d88::t_dfa0fb37c12408 31-32
+public/games/island-adventure/ui.js
+  s_77b8e1784b0d88::t_ca302bfa7a399c 580-583
+  s_77b8e1784b0d88::t_f0dedff05dfcc5 186,277-284
+public/icon.svg
+  s_77b8e1784b0d88::t_1ec70c85e2f8bf 1-6
+public/games/island-adventure/index.html
+  s_77b8e1784b0d88::t_8e68e7873fa9c9 7-9,19,39
+public/sw.js
+  s_77b8e1784b0d88::t_5b287bc5bfb344 1-67
+public/index.html
+  s_77b8e1784b0d88::t_99bd6bef382ec7 6-9,18-19,51,179
+public/hall.js
+  s_77b8e1784b0d88::t_026417ab57ca4e 396-430
+tests/pwa-audio.test.cjs
+  s_77b8e1784b0d88::t_8c8043616ba7e9 1-57
+public/games/block-academy/ui.js
+  s_77b8e1784b0d88::t_a44018e4301e84 890-893
+  s_77b8e1784b0d88::t_d7b716708d83a3 381-384,393-396,721
+public/manifest.webmanifest
+  s_77b8e1784b0d88::t_5b1f9e67b9055a 1-20
+public/shared/audio.js
+  s_77b8e1784b0d88::t_b12f9b96e3d1b8 1-149
+package.json
+  s_77b8e1784b0d88::t_69e5cf7568495f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.2",
+  "base_commit_sha": "1bcb4152d51b0620fbd391d9bce6c759e264a439",
+  "prompts": {},
+  "sessions": {
+    "s_77b8e1784b0d88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "225b20b6-c3cf-44f0-97d9-3be2bb656527",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "cclouds <12321754+cclouds@users.noreply.github.com>"
+    }
+  },
+  "trace_turns": {
+    "t_026417ab57ca4e": 10,
+    "t_1ec70c85e2f8bf": 10,
+    "t_5b1f9e67b9055a": 10,
+    "t_5b287bc5bfb344": 10,
+    "t_69e5cf7568495f": 10,
+    "t_8c8043616ba7e9": 10,
+    "t_8e68e7873fa9c9": 10,
+    "t_99bd6bef382ec7": 10,
+    "t_a44018e4301e84": 10,
+    "t_b12f9b96e3d1b8": 10,
+    "t_b65e9ad6c9e734": 10,
+    "t_ca302bfa7a399c": 10,
+    "t_d7b716708d83a3": 10,
+    "t_dfa0fb37c12408": 10,
+    "t_f0dedff05dfcc5": 10
+  }
+}
