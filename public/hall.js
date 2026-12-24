@@ -236,6 +236,14 @@
       }).join('');
     }
 
+    // 同步 AI 出题助手的默认年级为当前启用的年级
+    if (Questions && typeof Questions.inferGradeFromPacks === 'function') {
+      const gNum = Questions.inferGradeFromPacks(summary.enabledPacks);
+      const gradeNames = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
+      const aiGradeEl = document.getElementById('ai-grade');
+      if (aiGradeEl && gradeNames[gNum]) aiGradeEl.value = gradeNames[gNum];
+    }
+
     // 3. 共享题库列表
     const customEl = document.getElementById('custom-q-list');
     if (customQuestions.length === 0) {
@@ -464,6 +472,40 @@
     renderParentCenter();
     refreshHallStrip();
     setStatus(parentStatusEl, '已添加到共享题库，两款游戏均可直接抽到！', false);
+  });
+
+  // AI 出题助手：一键生成并复制标准化出题指令，同时预填推荐题库包名
+  document.getElementById('ai-copy-btn').addEventListener('click', async () => {
+    const grade = document.getElementById('ai-grade').value;
+    const subject = document.getElementById('ai-subject').value;
+    const count = Number(document.getElementById('ai-count').value) || 10;
+    const topic = document.getElementById('ai-topic').value.trim() || '单元综合复习';
+
+    const prompt = Profile.buildAiPrompt({ grade, subject, topic, count });
+    const preview = document.getElementById('ai-prompt-preview');
+    preview.value = prompt;
+    preview.hidden = false;
+
+    const packNameEl = document.getElementById('batch-pack-name');
+    if (packNameEl && !packNameEl.value.trim()) {
+      packNameEl.value = `${grade}·${topic}`.slice(0, 24);
+    }
+
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(prompt);
+        copied = true;
+      } catch (_) {}
+    }
+    if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+    setStatus(
+      parentStatusEl,
+      copied
+        ? '已复制 AI 出题指令！发给任意 AI 后，把回复粘贴到下方导入框即可一键建包。'
+        : '已生成 AI 出题指令（请全选下方预览框复制），发给 AI 后将回复粘贴到导入框即可。',
+      false
+    );
   });
 
   // 批量导入题目（若填了包名则存为独立命名题库包）

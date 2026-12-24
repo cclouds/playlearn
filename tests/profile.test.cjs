@@ -205,3 +205,38 @@ test('named custom packs can be created, toggled, exported, imported, and delete
   assert.equal(Profile.deleteCustomPack(otherStorage, imported.pack.id), true);
   assert.deepEqual(Profile.getEnabledPacks(otherStorage), ['grade3-core']);
 });
+
+test('buildAiPrompt generates structured instructions and parser cleans dirty AI replies', () => {
+  const prompt = Profile.buildAiPrompt({
+    grade: '四年级',
+    subject: 'math',
+    topic: '乘法分配律',
+    count: 10
+  });
+  assert.ok(prompt.includes('四年级'));
+  assert.ok(prompt.includes('乘法分配律'));
+  assert.ok(prompt.includes('10 道'));
+
+  // 模拟带寒暄、序号、粗体和代码块围栏的 AI 文本回复
+  const dirtyPipeReply = [
+    '好的，为你整理了以下题目：',
+    '```text',
+    '学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析',
+    '1. **数学**|25 × (4 + 8) 等于多少？|300|200|100|320|乘法分配律：25×4+25×8=300',
+    '- 数学|125 × 8 等于多少？|1000|800|900|1200|记住经典凑整：125×8=1000',
+    '```',
+    '祝学习愉快！'
+  ].join('\n');
+
+  const p1 = Profile.parseBatchQuestions(dirtyPipeReply);
+  assert.equal(p1.items.length, 2);
+  assert.equal(p1.errors.length, 0);
+  assert.equal(p1.items[0].subject, 'math');
+  assert.equal(p1.items[0].options[0], '300');
+
+  // 模拟带前后说明文字的 JSON 数组 AI 回复
+  const dirtyJsonReply = '以下是生成的 JSON 题目：\n[{"subject":"english","prompt":"“太阳”的英文是？","options":["sun","moon","star","sky"],"answer":0,"explain":"sun 表示太阳"}]\n希望有帮助！';
+  const p2 = Profile.parseBatchQuestions(dirtyJsonReply);
+  assert.equal(p2.items.length, 1);
+  assert.equal(p2.items[0].subject, 'english');
+});

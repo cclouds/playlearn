@@ -65,7 +65,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 2.1 · 小学 1–6 年级全科自适应与离线安装</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 2.2 · 小学 1–6 年级全科自适应与 AI 辅助出题</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -195,10 +195,43 @@
       <button type="submit" class="primary-btn">添加到共享题库</button>
     </form>
 
+    <div class="ai-box">
+      <h3 class="panel-title" style="margin-top:0">✨ AI 辅助出题（零费用无限扩题）</h3>
+      <p class="sub-note" style="margin-bottom:8px">选好年级与知识点，一键复制指令发给豆包 / DeepSeek / ChatGPT / Gemini，把 AI 回复直接粘贴到下方导入框即可生成题库包。</p>
+      <div class="ai-grid">
+        <select id="ai-grade" aria-label="年级">
+          <option value="一年级">一年级</option>
+          <option value="二年级">二年级</option>
+          <option value="三年级" selected>三年级</option>
+          <option value="四年级">四年级</option>
+          <option value="五年级">五年级</option>
+          <option value="六年级">六年级</option>
+        </select>
+        <select id="ai-subject" aria-label="学科">
+          <option value="all">四科均衡</option>
+          <option value="math">仅数学</option>
+          <option value="chinese">仅语文</option>
+          <option value="english">仅英语</option>
+          <option value="science">仅科学</option>
+        </select>
+        <select id="ai-count" aria-label="题量">
+          <option value="5">5 题</option>
+          <option value="10" selected>10 题</option>
+          <option value="15">15 题</option>
+          <option value="20">20 题</option>
+        </select>
+      </div>
+      <div class="ai-topic-row">
+        <input id="ai-topic" type="text" placeholder="知识点或单元主题（如：期中综合复习 / 乘法分配律 / Unit 3）" maxlength="30">
+        <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">📋 生成并复制指令</button>
+      </div>
+      <textarea id="ai-prompt-preview" class="ai-preview" rows="4" readonly hidden></textarea>
+    </div>
+
     <div class="batch-box">
-      <h3 class="panel-title">批量导入题目（文本行或 JSON）</h3>
+      <h3 class="panel-title">批量导入题目（直接粘贴 AI 回复、文本行或 JSON）</h3>
       <input id="batch-pack-name" type="text" placeholder="可选：填写名称保存为独立题库包（如：期中数学复习），留空则加入散装题库" maxlength="24">
-      <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)&#10;示例：数学|7 × 8 等于多少？|56|54|48|63|七八五十六"></textarea>
+      <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)&#10;支持直接粘贴 AI 生成的带序号/代码块回复！"></textarea>
       <button type="button" class="secondary-btn" id="batch-import-btn">批量导入到共享题库</button>
     </div>
     <p class="backup-status" id="parent-status" role="status" aria-live="polite"></p>

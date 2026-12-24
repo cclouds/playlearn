@@ -686,15 +686,54 @@
     return false;
   }
 
-  function parseBatchQuestions(text, rng) {
-    const raw = String(text || '').trim();
-    if (!raw) return { items: [], errors: ['输入内容为空'] };
+  function buildAiPrompt(opts) {
+    const options = opts || {};
+    const grade = String(options.grade || '三年级').trim() || '三年级';
+    const subjectRaw = String(options.subject || 'all').trim();
+    const subjectText = subjectRaw === 'all'
+      ? '语文、数学、英语、科学四科均衡出题'
+      : `仅出「${SUBJECT_LABELS[subjectRaw] || subjectRaw}」学科`;
+    const topic = String(options.topic || '单元综合复习').trim() || '单元综合复习';
+    const count = Math.min(30, Math.max(3, Number(options.count) || 10));
 
-    // 1. JSON 数组模式
-    if (raw.startsWith('[') || raw.startsWith('{')) {
+    return [
+      `请你作为资深小学教研老师，为「${grade}」学生出 ${count} 道四选一选择题（${subjectText}，重点围绕：${topic}）。`,
+      '请严格按照以下格式输出，每行一题，不要输出编号和多余解释：',
+      '学科|题干|正确答案|干扰项1|干扰项2|干扰项3|简短解析',
+      '',
+      '要求：',
+      '1. 学科只能填写：语文、数学、英语、科学 之一。',
+      '2. 正确答案必须放在第 3 列，3 个干扰项与正确答案互不重复且贴近常见易错点。',
+      '3. 难度适合小学生，解析一句话讲清思路，不要包含竖线符号“|”。',
+      '4. 示例：数学|7 × 8 等于多少？|56|54|48|63|根据乘法口诀七八五十六，7 × 8 = 56。'
+    ].join('\n');
+  }
+
+  function stripCodeFence(text) {
+    const fenced = text.match(/```(?:json|txt|text|markdown)?\s*([\s\S]*?)```/i);
+    return fenced ? fenced[1].trim() : text;
+  }
+
+  function parseBatchQuestions(text, rng) {
+    const cleaned = stripCodeFence(String(text || '').trim());
+    if (!cleaned) return { items: [], errors: ['输入内容为空'] };
+
+    // 1. JSON 数组/对象模式（兼容 AI 在 JSON 前后附带说明文字）
+    let jsonCandidate = null;
+    if (cleaned.startsWith('[') || cleaned.startsWith('{')) {
+      jsonCandidate = cleaned;
+    } else {
+      const firstBracket = cleaned.indexOf('[');
+      const lastBracket = cleaned.lastIndexOf(']');
+      if (firstBracket >= 0 && lastBracket > firstBracket && cleaned.slice(firstBracket, lastBracket + 1).includes('"prompt"')) {
+        jsonCandidate = cleaned.slice(firstBracket, lastBracket + 1);
+      }
+    }
+
+    if (jsonCandidate) {
       let parsed;
       try {
-        parsed = JSON.parse(raw);
+        parsed = JSON.parse(jsonCandidate);
       } catch (_) {
         return { items: [], errors: ['JSON 格式有误，请检查括号与引号'] };
       }
@@ -709,16 +748,22 @@
       return { items, errors };
     }
 
-    // 2. 简易文本行模式：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)
-    const lines = raw.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+    // 2. 简易文本行模式：自动剥离 AI 常见的序号/列表符与不含竖线的寒暄行
+    const rawLines = cleaned.split(/\r?\n/).map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+    const pipeLines = rawLines.filter(line => /[|｜]/.test(line));
+    const targetLines = pipeLines.length > 0 ? pipeLines : rawLines;
     const items = [];
     const errors = [];
-    lines.forEach((line, idx) => {
+    targetLines.forEach((rawLine, idx) => {
+      // 去掉行首如 "1. "、"1、"、"- "、"• "、"**" 等 AI 常见修饰符
+      const line = rawLine.replace(/^\s*(?:\d+[.、)）]\s*|[-*•]\s*)/, '').replace(/\*\*/g, '').trim();
       const parts = line.split(/[|｜]/).map(s => s.trim());
       if (parts.length < 4) {
         errors.push(`第 ${idx + 1} 行字段不足（格式：学科|题干|正确答案|干扰项1|干扰项2|解析）`);
         return;
       }
+      // 跳过表头行（如 "学科|题干|正确答案|..."）
+      if (parts[0] === '学科' && parts[1] === '题干') return;
       const subject = SUBJECT_ALIASES[parts[0].toLowerCase()] || SUBJECT_ALIASES[parts[0]];
       if (!subject) {
         errors.push(`第 ${idx + 1} 行学科无效：「${parts[0]}」（请填语文/数学/英语/科学）`);
@@ -914,6 +959,7 @@
     importCustomPack,
     addCustomQuestion,
     removeCustomQuestion,
+    buildAiPrompt,
     parseBatchQuestions,
     importBatchQuestions,
     setDailyGoal,

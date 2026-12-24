@@ -105,6 +105,13 @@ dialog::backdrop{background:#14183380}
 .blitz-btn{background:#ffce53}
 .blitz-btn:disabled{opacity:.45;cursor:not-allowed}
 .batch-box input{font:inherit;font-size:14px;padding:7px 10px;border:2px solid #d5ceb8;border-radius:10px;background:#fff;color:#202b4c;width:100%}
+.ai-box{display:grid;gap:8px;padding:12px 14px;background:#f4f0ff;border:2px solid #cfc4f7;border-radius:16px;margin-bottom:14px}
+.ai-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ai-topic-row{display:flex;gap:8px;flex-wrap:wrap}
+.ai-topic-row input{flex:1;min-width:180px}
+.ai-box select,.ai-box input,.ai-preview{font:inherit;font-size:13px;padding:7px 10px;border:2px solid #cfc4f7;border-radius:10px;background:#fff;color:#202b4c}
+.ai-copy-btn{background:#ffce53;white-space:nowrap}
+.ai-preview{width:100%;font-size:12px;color:#424f68;background:#fffdf7}
 .checkin-card{padding:14px 16px;background:#faf7ed;border:2px solid #e4dec9;border-radius:16px;margin-bottom:12px}
 .checkin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .checkin-head .sub-note{margin:0}
