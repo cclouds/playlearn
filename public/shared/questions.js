@@ -427,8 +427,239 @@
     });
   }
 
-  // 动态生成三年级数学题（8 大高频考点：乘/加减/除/周长/有余数除法/时间推算/面积/分数比较）
-  function generateDynamicMath(rng, level = 1) {
+  // 根据当前启用的题库包推断目标年级（1..6，默认 3）
+  function inferGradeFromPacks(enabledPackIds) {
+    if (!Array.isArray(enabledPackIds) || enabledPackIds.length === 0) return 3;
+    const nums = [];
+    for (const id of enabledPackIds) {
+      const pack = QUESTION_PACKS.get(id);
+      if (pack && pack.category === 'grade' && Number.isInteger(pack.gradeNum) && pack.gradeNum >= 1 && pack.gradeNum <= 6) {
+        nums.push(pack.gradeNum);
+      }
+    }
+    if (nums.length === 0) return 3;
+    // 多选年级时取最高年级以匹配挑战需求
+    return Math.max(...nums);
+  }
+
+  function makeNumericDistractors(ans, candidates) {
+    const set = new Set();
+    for (const c of candidates) {
+      if (Number.isFinite(c) && c >= 0 && c !== ans) set.add(c);
+      if (set.size === 3) break;
+    }
+    let step = 1;
+    while (set.size < 3) {
+      const cand = ans + step;
+      if (cand !== ans) set.add(cand);
+      step++;
+    }
+    return Array.from(set).map(String);
+  }
+
+  function generateGrade1Math(rng) {
+    const kind = randInt(0, 2, rng);
+    if (kind === 0) {
+      // 20 以内进位加法
+      const a = randInt(6, 9, rng);
+      const b = randInt(4, 9, rng);
+      const ans = a + b;
+      const d = makeNumericDistractors(ans, [ans + 1, ans - 1, ans + 2]);
+      return {
+        id: `ma-dyn-g1-add-${a}+${b}`,
+        subject: 'math', tag: '一年级 · 20以内加法', inputMode: 'numeric', numericAnswer: String(ans),
+        prompt: `算一算：${a} + ${b} = ?`,
+        options: [String(ans), d[0], d[1], d[2]], answer: 0,
+        explain: `用凑十法：${a} + ${b} = ${ans}。`,
+        hints: [`想一想 ${a} 加几等于 10。`, `把 ${b} 拆开凑成 10 再加剩下的数。`]
+      };
+    }
+    if (kind === 1) {
+      // 20 以内退位减法
+      const b = randInt(4, 9, rng);
+      const ans = randInt(3, 9, rng);
+      const a = b + ans;
+      const d = makeNumericDistractors(ans, [ans + 1, ans - 1, ans + 2]);
+      return {
+        id: `ma-dyn-g1-sub-${a}-${b}`,
+        subject: 'math', tag: '一年级 · 20以内减法', inputMode: 'numeric', numericAnswer: String(ans),
+        prompt: `算一算：${a} - ${b} = ?`,
+        options: [String(ans), d[0], d[1], d[2]], answer: 0,
+        explain: `因为 ${b} + ${ans} = ${a}，所以 ${a} - ${b} = ${ans}。`,
+        hints: [`想加法算减法：${b} 加几等于 ${a}？`, `先从 10 里减去 ${b}，再加上个位上的数。`]
+      };
+    }
+    // 整十数加一位数
+    const tens = randInt(1, 8, rng) * 10;
+    const ones = randInt(1, 9, rng);
+    const ans = tens + ones;
+    const d = makeNumericDistractors(ans, [ans + 10, ans - 1, ans + 1]);
+    return {
+      id: `ma-dyn-g1-ten-${tens}+${ones}`,
+      subject: 'math', tag: '一年级 · 整十加法', inputMode: 'numeric', numericAnswer: String(ans),
+      prompt: `算一算：${tens} + ${ones} = ?`,
+      options: [String(ans), d[0], d[1], d[2]], answer: 0,
+      explain: `${tens / 10} 个十和 ${ones} 个一合起来是 ${ans}。`,
+      hints: [`十位上是 ${tens / 10}，个位上是 ${ones}。`, '直接把十位和个位合起来读。']
+    };
+  }
+
+  function generateGrade2Math(rng) {
+    const kind = randInt(0, 2, rng);
+    if (kind === 0) {
+      // 表内乘法
+      const a = randInt(3, 9, rng);
+      const b = randInt(3, 9, rng);
+      const ans = a * b;
+      const d = makeNumericDistractors(ans, [ans + a, ans - a, ans + b]);
+      return {
+        id: `ma-dyn-g2-mul-${a}x${b}`,
+        subject: 'math', tag: '二年级 · 表内乘法', inputMode: 'numeric', numericAnswer: String(ans),
+        prompt: `算一算：${a} × ${b} = ?`,
+        options: [String(ans), d[0], d[1], d[2]], answer: 0,
+        explain: `根据乘法口诀，${a} × ${b} = ${ans}。`,
+        hints: [`背一背 ${Math.min(a, b)} 的乘法口诀。`, `${a} 个 ${b} 相加是多少？`]
+      };
+    }
+    if (kind === 1) {
+      // 表内除法
+      const divisor = randInt(2, 9, rng);
+      const quotient = randInt(2, 9, rng);
+      const dividend = divisor * quotient;
+      const d = makeNumericDistractors(quotient, [quotient + 1, quotient - 1, quotient + 2]);
+      return {
+        id: `ma-dyn-g2-div-${dividend}d${divisor}`,
+        subject: 'math', tag: '二年级 · 表内除法', inputMode: 'numeric', numericAnswer: String(quotient),
+        prompt: `算一算：${dividend} ÷ ${divisor} = ?`,
+        options: [String(quotient), d[0], d[1], d[2]], answer: 0,
+        explain: `因为 ${divisor} × ${quotient} = ${dividend}，所以结果是 ${quotient}。`,
+        hints: [`想乘法口诀：${divisor} 乘几等于 ${dividend}？`, '用乘法口诀反推商。']
+      };
+    }
+    // 100 以内两位数加减
+    const a = randInt(35, 88, rng);
+    const b = randInt(12, Math.min(34, a - 5), rng);
+    const isAdd = randInt(0, 1, rng) === 0 && a + b <= 99;
+    const ans = isAdd ? a + b : a - b;
+    const op = isAdd ? '+' : '-';
+    const d = makeNumericDistractors(ans, [ans + 10, Math.max(0, ans - 10), ans + 1]);
+    return {
+      id: `ma-dyn-g2-pm-${a}${op}${b}`,
+      subject: 'math', tag: '二年级 · 百以内加减', inputMode: 'numeric', numericAnswer: String(ans),
+      prompt: `算一算：${a} ${op} ${b} = ?`,
+      options: [String(ans), d[0], d[1], d[2]], answer: 0,
+      explain: `${a} ${op} ${b} = ${ans}，相同数位对齐计算。`,
+      hints: ['先算个位，再算十位。', `注意有没有进位或退位哦！`]
+    };
+  }
+
+  function generateGrade5Math(rng) {
+    const kind = randInt(0, 2, rng);
+    if (kind === 0) {
+      // 简易方程 ax + b = c
+      const a = randInt(2, 6, rng);
+      const x = randInt(3, 12, rng);
+      const b = randInt(4, 18, rng);
+      const c = a * x + b;
+      const d = makeNumericDistractors(x, [x + 1, x - 1, x + 2]);
+      return {
+        id: `ma-dyn-g5-eq-${a}x+${b}=${c}`,
+        subject: 'math', tag: '五年级 · 简易方程', inputMode: 'numeric', numericAnswer: String(x),
+        prompt: `解方程：${a}x + ${b} = ${c}，x 等于多少？`,
+        options: [String(x), d[0], d[1], d[2]], answer: 0,
+        explain: `两边减 ${b} 得 ${a}x = ${c - b}，再除以 ${a} 得 x = ${x}。`,
+        hints: [`先算 ${c} - ${b} = ${c - b}。`, `再把 ${c - b} 除以 ${a}。`]
+      };
+    }
+    if (kind === 1) {
+      // 三角形面积
+      const base = randInt(4, 12, rng) * 2;
+      const h = randInt(4, 11, rng);
+      const ans = (base * h) / 2;
+      const d = makeNumericDistractors(ans, [base * h, ans + h, ans + base]);
+      return {
+        id: `ma-dyn-g5-tri-${base}x${h}`,
+        subject: 'math', tag: '五年级 · 三角形面积', inputMode: 'numeric', numericAnswer: String(ans),
+        prompt: `一个三角形底是 ${base} 厘米、高是 ${h} 厘米，面积是多少平方厘米？`,
+        options: [String(ans), d[0], d[1], d[2]], answer: 0,
+        explain: `三角形面积 = 底 × 高 ÷ 2 = ${base} × ${h} ÷ 2 = ${ans}（平方厘米）。`,
+        hints: ['三角形面积公式：底 × 高 ÷ 2。', '别忘了除以 2！']
+      };
+    }
+    // 小数乘法巧算（结果为整数）
+    const k = randInt(2, 12, rng);
+    const ans = k;
+    const n = k * 4;
+    const d = makeNumericDistractors(ans, [ans * 10, ans + 2, ans + 4]);
+    return {
+      id: `ma-dyn-g5-dec-025x${n}`,
+      subject: 'math', tag: '五年级 · 小数巧算', inputMode: 'numeric', numericAnswer: String(ans),
+      prompt: `巧算：0.25 × ${n} = ?`,
+      options: [String(ans), d[0], d[1], d[2]], answer: 0,
+      explain: `0.25 × 4 = 1，把 ${n} 拆成 4 × ${k}，所以 0.25 × ${n} = ${ans}。`,
+      hints: ['记住好朋友：0.25 × 4 = 1。', `看看 ${n} 里有几个 4。`]
+    };
+  }
+
+  function generateGrade6Math(rng) {
+    const kind = randInt(0, 2, rng);
+    if (kind === 0) {
+      // 百分数打折
+      const price = randInt(2, 9, rng) * 50; // 100..450
+      const discount = randInt(5, 9, rng); // 5折..9折
+      const ans = (price * discount) / 10;
+      const d = makeNumericDistractors(ans, [price - ans, ans + 20, ans + 10]);
+      return {
+        id: `ma-dyn-g6-pct-${price}x${discount}`,
+        subject: 'math', tag: '六年级 · 百分数打折', inputMode: 'numeric', numericAnswer: String(ans),
+        prompt: `一件原价 ${price} 元的科普套装打 ${discount} 折（${discount * 10}%），现价多少元？`,
+        options: [String(ans), d[0], d[1], d[2]], answer: 0,
+        explain: `${price} × ${discount * 10}% = ${ans}（元）。`,
+        hints: [`打 ${discount} 折就是原价乘以 0.${discount}。`, `先算 ${price / 10} × ${discount}。`]
+      };
+    }
+    if (kind === 1) {
+      // 圆的周长（π取3.14）
+      const diam = randInt(2, 9, rng) * 2; // 4..18
+      const ans = Number((3.14 * diam).toFixed(2));
+      const d1 = Number((3.14 * (diam / 2)).toFixed(2));
+      const d2 = Number((3.14 * (diam + 2)).toFixed(2));
+      const d3 = Number((3.14 * (diam / 2) * (diam / 2)).toFixed(2));
+      const opts = Array.from(new Set([`${ans} 厘米`, `${d1} 厘米`, `${d2} 厘米`, `${d3} 厘米`, `${Number((ans + 3.14).toFixed(2))} 厘米`])).slice(0, 4);
+      return {
+        id: `ma-dyn-g6-cir-${diam}`,
+        subject: 'math', tag: '六年级 · 圆的周长',
+        prompt: `一个圆的直径是 ${diam} 厘米（π 取 3.14），它的周长是多少厘米？`,
+        options: opts, answer: 0,
+        explain: `圆的周长 C = πd = 3.14 × ${diam} = ${ans}（厘米）。`,
+        hints: ['圆的周长公式 C = π × 直径。', `计算 3.14 × ${diam}。`]
+      };
+    }
+    // 最简整数比
+    const a = randInt(2, 5, rng);
+    const b = a + randInt(1, 4, rng);
+    const g = (x, y) => (y === 0 ? x : g(y, x % y));
+    const gcd = g(a, b);
+    const sa = a / gcd;
+    const sb = b / gcd;
+    const factor = randInt(3, 7, rng);
+    const ansStr = `${sa} : ${sb}`;
+    return {
+      id: `ma-dyn-g6-ratio-${sa * factor}-${sb * factor}`,
+      subject: 'math', tag: '六年级 · 化简比',
+      prompt: `把 ${sa * factor} : ${sb * factor} 化成最简整数比是？`,
+      options: [ansStr, `${sb} : ${sa}`, `${sa * 2} : ${sb * 2}`, `${sa + 1} : ${sb + 1}`], answer: 0,
+      explain: `前后项同时除以最大公因数 ${factor}，得到最简整数比 ${ansStr}。`,
+      hints: ['找前后两个数的最大公因数。', `试试同时除以 ${factor}。`]
+    };
+  }
+
+  // 动态生成 1–6 年级自适应数学题（默认 3 年级，兼容所有既有调用）
+  function generateDynamicMath(rng, level = 1, grade = 3) {
+    if (grade === 1) return generateGrade1Math(rng);
+    if (grade === 2) return generateGrade2Math(rng);
+    if (grade === 5) return generateGrade5Math(rng);
+    if (grade === 6) return generateGrade6Math(rng);
     const safeLevel = level === 0 || level === 2 ? level : 1;
     const kind = randInt(0, 7, rng);
     if (kind === 0) {
@@ -819,15 +1050,16 @@
       return shuffleOptions(picked, rng);
     }
 
-    // 2. 数学 40% 概率动态出题；英语 30% 概率动态听音选词（仅当默认或未禁用英语动态题时）
+    // 2. 数学 40% 概率按当前年级动态出题；英语 25% 概率动态听音选词
+    const targetGrade = inferGradeFromPacks(options.enabledPacks);
     if (subject === 'math' && rng() < 0.4) {
-      const dynamic = generateDynamicMath(rng, options.level);
+      const dynamic = generateDynamicMath(rng, options.level, targetGrade);
       dynamic.level = options.level ?? 1;
       if (!options.blocked?.has(dynamic.id) && !recentIds.has(dynamic.id)) {
         return shuffleOptions(dynamic, rng);
       }
     }
-    if (subject === 'english' && (!options.enabledPacks || options.enabledPacks.includes(DEFAULT_PACK_ID)) && rng() < 0.3) {
+    if (subject === 'english' && rng() < 0.25) {
       const listening = generateDynamicListening(rng);
       listening.level = options.level ?? 1;
       if (!options.blocked?.has(listening.id) && !recentIds.has(listening.id)) {
@@ -854,6 +1086,7 @@
     registerPack,
     listPacks,
     getActivePool,
+    inferGradeFromPacks,
     generateDynamicMath,
     generateDynamicListening,
     pickQuestion,

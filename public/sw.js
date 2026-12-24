@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v2.0';
+const CACHE_NAME = 'playlearn-cache-v2.1';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

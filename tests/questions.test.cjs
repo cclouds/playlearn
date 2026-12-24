@@ -62,3 +62,29 @@ test('generateDynamicListening produces audio-choice English questions without l
     assert.ok(q.options[q.answer]);
   }
 });
+
+test('generateDynamicMath adapts difficulty across grades 1, 2, 5, and 6', () => {
+  assert.equal(Questions.inferGradeFromPacks(['grade1-starter']), 1);
+  assert.equal(Questions.inferGradeFromPacks(['grade2-bridge', 'poetry-idiom']), 2);
+  assert.equal(Questions.inferGradeFromPacks(['grade5-advance']), 5);
+  assert.equal(Questions.inferGradeFromPacks(['grade6-sprint']), 6);
+
+  for (const grade of [1, 2, 5, 6]) {
+    for (let k = 0; k < 3; k++) {
+      let calls = 0;
+      const rng = () => {
+        const idx = calls++;
+        if (idx === 0) return (k + 0.05) / 3;
+        return ((idx * 31 + grade * 7) % 97) / 100;
+      };
+      const q = Questions.generateDynamicMath(rng, 1, grade);
+      assert.equal(q.subject, 'math');
+      assert.equal(q.options.length, 4, q.id);
+      assert.equal(new Set(q.options).size, 4, `duplicate options in ${q.id}: ${q.options.join(', ')}`);
+      assert.ok(q.id.startsWith(`ma-dyn-g${grade}-`), `expected grade ${grade} id, got ${q.id}`);
+      if (q.inputMode === 'numeric') {
+        assert.equal(q.numericAnswer, q.options[q.answer], q.id);
+      }
+    }
+  }
+});

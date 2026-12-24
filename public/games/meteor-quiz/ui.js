@@ -31,8 +31,20 @@
 
   function flashLaser() {
     const beam = $('laser-beam');
+    const burst = $('burst-fx');
+    const orb = $('meteor-orb');
     beam.hidden = false;
-    setTimeout(() => { beam.hidden = true; }, 220);
+    if (burst && orb) {
+      burst.style.top = orb.style.top || '30%';
+      burst.hidden = false;
+      burst.style.animation = 'none';
+      void burst.offsetWidth;
+      burst.style.animation = '';
+    }
+    setTimeout(() => {
+      beam.hidden = true;
+      if (burst) burst.hidden = true;
+    }, 280);
   }
 
   function stopLoop() {
@@ -138,6 +150,11 @@
     const s = engine.state;
     const mult = engine.getMultiplier();
     $('combo-badge').textContent = `🔥 ${s.combo} 连击 · ${mult}x`;
+    const sky = $('sky-stage');
+    if (sky) {
+      sky.classList.toggle('is-hot', s.combo >= 3 && s.combo < 6);
+      sky.classList.toggle('is-fire', s.combo >= 6);
+    }
     const pulseBtn = $('btn-pulse');
     pulseBtn.textContent = `🌈 彩虹脉冲 (${s.pulses})`;
     pulseBtn.disabled = s.pulses <= 0;
@@ -243,6 +260,46 @@
     stopLoop();
     engine.state.phase = 'ready';
     renderFrame();
+  });
+
+  // 实体键盘快捷键：数字键 1-4 / A-D 选答案，口算模式直接敲 0-9 / Backspace / Enter，空格键放脉冲
+  window.addEventListener('keydown', e => {
+    if (engine.state.phase !== 'playing') return;
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+    if (e.code === 'Space') {
+      const pulseBtn = $('btn-pulse');
+      if (pulseBtn && !pulseBtn.disabled) {
+        e.preventDefault();
+        pulseBtn.click();
+      }
+      return;
+    }
+
+    const numpad = document.querySelector('#q-options .pl-numpad');
+    if (numpad) {
+      if (/^[0-9]$/.test(e.key)) {
+        const keyBtn = numpad.querySelector(`.pl-numpad-key[data-key="${e.key}"]`);
+        if (keyBtn) { e.preventDefault(); keyBtn.click(); }
+      } else if (e.key === 'Backspace') {
+        const backBtn = numpad.querySelector('.pl-numpad-key[data-key="⌫"]');
+        if (backBtn) { e.preventDefault(); backBtn.click(); }
+      } else if (e.key === 'Enter') {
+        const subBtn = numpad.querySelector('.pl-numpad-key.is-submit');
+        if (subBtn && !subBtn.disabled) { e.preventDefault(); subBtn.click(); }
+      }
+      return;
+    }
+
+    const map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+    const idx = map[String(e.key || '').toLowerCase()];
+    if (idx !== undefined) {
+      const opts = document.querySelectorAll('#q-options .q-opt');
+      if (opts[idx]) {
+        e.preventDefault();
+        opts[idx].click();
+      }
+    }
   });
 
   if (Audio) {

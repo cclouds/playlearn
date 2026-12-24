@@ -12,6 +12,16 @@
   let battleTimer = null;
   let speed = 1;
   let toastTimer = null;
+  let comboBannerTimer = null;
+
+  function showComboBanner(text) {
+    const el = $('combo-banner');
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(comboBannerTimer);
+    comboBannerTimer = setTimeout(() => { el.hidden = true; }, 1700);
+  }
 
   function playSfx(kind) {
     if (Audio) Audio.play(kind);
@@ -56,6 +66,8 @@
         playSfx(step.won ? 'victory' : 'wrong');
       } else if (step && step.events && step.events.some(e => e.type === 'combo')) {
         playSfx('victory');
+        const comboEv = step.events.find(e => e.type === 'combo');
+        if (comboEv) showComboBanner(`💥 合体技发动：${comboEv.text}`);
       } else if (step && step.events && step.events.some(e => e.type === 'skill')) {
         playSfx('click');
       }
@@ -75,9 +87,12 @@
     $('wave-title').textContent = `第 ${s.round} 关 · ${wave.title}`;
     $('weather-pill').textContent = `${weather.icon} ${weather.name} · ${weather.desc}`;
     $('blessing-badge').hidden = !s.blessingActive;
+    const canStarterCraft = s.round === 1 && engine.getCraftableRecipes().some(r => r.canCraft);
     $('board-tip').textContent = s.phase === 'battle'
       ? '⚔️ 自动战斗中…'
-      : '上方为敌阵，点击备战席或己方精灵即可布阵换位';
+      : canStarterCraft
+        ? '💡 新手建议：先点右侧「⚒️ 合成 🦷 吸血之牙」，再点一只精灵穿戴！'
+        : '上方为敌阵，点击备战席或己方精灵即可布阵换位';
 
     const banner = $('result-banner');
     if (s.lastResult && s.phase !== 'battle') {
@@ -97,10 +112,12 @@
     // 预建棋盘格子映射
     const cellMap = new Map();
     const fxByUid = new Map();
+    const castingUids = new Set();
 
     if (s.phase === 'battle' && s.battle) {
       for (const ev of s.battle.events || []) {
         fxByUid.set(ev.targetUid, ev);
+        if (ev.type === 'skill' || ev.type === 'combo') castingUids.add(ev.actorUid);
       }
       for (const f of s.battle.fighters) {
         if (f.alive) cellMap.set(`${f.row},${f.col}`, { mode: 'battle', fighter: f });
@@ -139,6 +156,12 @@
             const hpPct = Math.max(0, Math.round((f.hp / f.maxHp) * 100));
             const manaPct = Math.min(100, Math.round((f.mana / f.maxMana) * 100));
             const fx = fxByUid.get(f.uid);
+            if (fx && (fx.type === 'attack' || fx.type === 'skill' || fx.type === 'combo')) {
+              cell.classList.add('is-hit');
+            }
+            if (castingUids.has(f.uid)) {
+              cell.classList.add('is-casting');
+            }
             cell.innerHTML = `
               ${f.shield > 0 ? `<span class="shield-tag">🛡️${f.shield}</span>` : ''}
               <span class="unit-badge">${Data.ELEMENTS[f.element].icon}</span>
