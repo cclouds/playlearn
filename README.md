@@ -1,9 +1,27 @@
 # PlayLearn 玩学园
 
+[![CI](https://github.com/cclouds/playlearn/actions/workflows/ci.yml/badge.svg)](https://github.com/cclouds/playlearn/actions/workflows/ci.yml)
+[![Pages](https://github.com/cclouds/playlearn/actions/workflows/pages.yml/badge.svg)](https://cclouds.github.io/playlearn/)
+[![Release](https://img.shields.io/github/v/release/cclouds/playlearn?color=6651ce)](https://github.com/cclouds/playlearn/releases)
+[![Code License: MIT](https://img.shields.io/badge/Code-MIT-blue.svg)](LICENSE)
+[![Content License: CC BY-SA 4.0](https://img.shields.io/badge/Content-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-CONTENT)
+
 面向小学 1–6 年级家庭的开源亲子学习游戏厅。纯静态 HTML/CSS/JS，浏览器直接运行，无第三方运行依赖，无需账号与后端服务器。
 
-- **在线试玩（GitHub Pages）**：<https://cclouds.github.io/playlearn/>（推送到 `main` 分支后需在仓库 `Settings → Pages` 将 Source 设为 `GitHub Actions`）
-- **仓库地址**：<https://github.com/cclouds/playlearn>
+- **在线试玩（GitHub Pages）**：<https://cclouds.github.io/playlearn/>
+- **更新日志**：[CHANGELOG.md](CHANGELOG.md) · **仓库地址**：<https://github.com/cclouds/playlearn>
+
+## 界面预览
+
+![PlayLearn 大厅 · 小学 1–6 年级一键切换与四款亲子学习游戏](docs/screenshots/hall.png)
+
+| 方块学园（双人同屏策略守城） | 精灵岛冒险（掷骰收集养成） |
+| :---: | :---: |
+| ![方块学园](docs/screenshots/block-academy.png) | ![精灵岛冒险](docs/screenshots/island-adventure.png) |
+
+| 精灵自走棋（四科羁绊与装备合成） | 知识流星雨（3 分钟连击快刷） |
+| :---: | :---: |
+| ![精灵自走棋](docs/screenshots/spirit-autochess.png) | ![知识流星雨](docs/screenshots/meteor-quiz.png) |
 
 ## 内置游戏
 
