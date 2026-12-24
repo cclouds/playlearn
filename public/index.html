@@ -13,7 +13,7 @@
 <body>
 <header>
   <b><i>▶</i> Play<span>Learn</span></b>
-  <small>三年级亲子游戏厅</small>
+  <small>小学 1–6 年级亲子游戏厅</small>
   <nav class="hall-actions" aria-label="大厅工具">
     <button type="button" id="install-pwa-btn" hidden>安装应用</button>
     <button type="button" id="btn-audio">🔊 音效</button>
@@ -24,7 +24,8 @@
 </header>
 <main>
 <h1>今天去哪儿<span>冒险？</span></h1>
-<p>和家人一起挑战语文、数学、英语和科学。</p>
+<p>和家人一起挑战语文、数学、英语和科学，随时切换小学 1–6 年级题库。</p>
+<div class="grade-bar" id="grade-bar" role="group" aria-label="选择年级题库包"></div>
 <button type="button" class="study-strip" id="study-strip" aria-label="打开家长中心查看今日学习进度与勋章">
   <span id="strip-daily">今日目标 0 / 20 题</span>
   <span class="dot">·</span>
@@ -64,7 +65,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 1.9 · 错题专项突击与可分享自定义题库包</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 2.0 · 支持小学 1–6 年级一键切换题库包</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -209,8 +210,11 @@
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>
 
 <script src="shared/questions.js"></script>
+<script src="shared/packs/grade1-starter.js"></script>
 <script src="shared/packs/grade2-bridge.js"></script>
 <script src="shared/packs/grade4-preview.js"></script>
+<script src="shared/packs/grade5-advance.js"></script>
+<script src="shared/packs/grade6-sprint.js"></script>
 <script src="shared/packs/poetry-idiom.js"></script>
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>

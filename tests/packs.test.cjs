@@ -16,7 +16,9 @@ function createMemoryStorage() {
 
 test('all registered question packs have unique IDs and valid options', () => {
   const packs = Questions.listPacks();
-  assert.equal(packs.length, 5);
+  assert.equal(packs.length, 8);
+  const gradePacks = packs.filter(p => p.category === 'grade');
+  assert.deepEqual(gradePacks.map(p => p.gradeNum), [1, 2, 3, 4, 5, 6]);
   const validSubjects = new Set(['chinese', 'math', 'english', 'science']);
   const ids = new Set();
 
@@ -32,7 +34,7 @@ test('all registered question packs have unique IDs and valid options', () => {
       assert.equal(new Set(q.options).size, q.options.length, q.id);
     }
   }
-  assert.equal(ids.size, 110);
+  assert.equal(ids.size, 158);
 });
 
 test('switching enabled packs changes questions drawn in both games and falls back safely', () => {
@@ -59,4 +61,13 @@ test('switching enabled packs changes questions drawn in both games and falls ba
   const qMathFallback = block.drawQuestion('math');
   assert.equal(qMathFallback.subject, 'math');
   assert.ok(qMathFallback.prompt && qMathFallback.options.length >= 2);
+
+  // selectGradePack 一键切换年级包（如切到六年级），同时自动保留已启用的专题包
+  const allGradeIds = Questions.listPacks().filter(p => p.category === 'grade').map(p => p.id);
+  Profile.setEnabledPacks(storage, ['grade1-starter', 'poetry-idiom']);
+  const switched = Profile.selectGradePack(storage, 'grade6-sprint', allGradeIds);
+  assert.equal(switched.ok, true);
+  assert.deepEqual(switched.enabledPacks, ['grade6-sprint', 'poetry-idiom']);
+  const qGrade6 = block.drawQuestion('science');
+  assert.ok(qGrade6.id.startsWith('g6-sc-'), qGrade6.id);
 });

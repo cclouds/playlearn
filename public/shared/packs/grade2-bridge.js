@@ -12,6 +12,7 @@
     name: '二年级衔接包',
     category: 'grade',
     grade: '二年级',
+    gradeNum: 2,
     desc: '经典古诗、表内乘除、基础英语词汇与自然常识，适合低龄或基础巩固。',
     defaultEnabled: false,
     questions: [

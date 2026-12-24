@@ -792,6 +792,19 @@
     return { ok: true, enabledPacks: cleaned };
   }
 
+  // 一键切换单一年级题库包，同时自动保留已启用的专题强化包与家长自定义题库包
+  function selectGradePack(storage, gradePackId, allGradePackIds, now) {
+    const id = String(gradePackId || '').trim();
+    if (!id) return { ok: false, error: '请选择有效的年级题库包' };
+    const gradeSet = new Set(Array.isArray(allGradePackIds) ? allGradePackIds : []);
+    const profile = loadProfile(storage, now);
+    const preserved = (profile.enabledPacks || []).filter(pid => !gradeSet.has(pid));
+    const next = Array.from(new Set([id, ...preserved]));
+    profile.enabledPacks = next;
+    saveProfile(storage, profile);
+    return { ok: true, enabledPacks: next };
+  }
+
   function getAchievements(storage, now) {
     const profile = loadProfile(storage, now);
     const streakInfo = computeStreakInfo(profile.checkInDates, now);
@@ -906,6 +919,7 @@
     setDailyGoal,
     getEnabledPacks,
     setEnabledPacks,
+    selectGradePack,
     getCheckInStatus,
     getAchievements,
     getSummary

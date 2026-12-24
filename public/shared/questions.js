@@ -728,6 +728,7 @@
       name: pack.name || pack.id,
       category: pack.category === 'topic' ? 'topic' : 'grade',
       grade: pack.grade || '通用',
+      gradeNum: Number.isInteger(pack.gradeNum) ? pack.gradeNum : 99,
       desc: pack.desc || '',
       defaultEnabled: Boolean(pack.defaultEnabled),
       subjects,
@@ -741,6 +742,7 @@
     name: '三年级全科基础包',
     category: 'grade',
     grade: '三年级',
+    gradeNum: 3,
     desc: '内置语数英科 54 道经典题 + 动态数学题，覆盖三年级核心知识点。',
     defaultEnabled: true,
     questions: Object.values(BUILTIN_QUESTIONS).flat()
@@ -748,8 +750,11 @@
 
   if (typeof require === 'function' && typeof module === 'object' && module.exports) {
     for (const rel of [
+      './packs/grade1-starter.js',
       './packs/grade2-bridge.js',
       './packs/grade4-preview.js',
+      './packs/grade5-advance.js',
+      './packs/grade6-sprint.js',
       './packs/poetry-idiom.js',
       './packs/math-thinking.js'
     ]) {
@@ -760,16 +765,19 @@
   }
 
   function listPacks() {
-    return Array.from(QUESTION_PACKS.values()).map(pack => ({
-      id: pack.id,
-      name: pack.name,
-      category: pack.category,
-      grade: pack.grade,
-      desc: pack.desc,
-      defaultEnabled: pack.defaultEnabled,
-      subjects: pack.subjects.slice(),
-      count: pack.questions.length
-    }));
+    return Array.from(QUESTION_PACKS.values())
+      .sort((a, b) => (a.category === b.category ? a.gradeNum - b.gradeNum : (a.category === 'grade' ? -1 : 1)))
+      .map(pack => ({
+        id: pack.id,
+        name: pack.name,
+        category: pack.category,
+        grade: pack.grade,
+        gradeNum: pack.gradeNum,
+        desc: pack.desc,
+        defaultEnabled: pack.defaultEnabled,
+        subjects: pack.subjects.slice(),
+        count: pack.questions.length
+      }));
   }
 
   function getActivePool(subject, enabledPackIds) {

@@ -34,6 +34,31 @@
     el.className = 'backup-status' + (isError ? ' is-error' : message ? ' is-ok' : '');
   }
 
+  function renderGradeBar() {
+    const bar = document.getElementById('grade-bar');
+    if (!bar || !Questions || typeof Questions.listPacks !== 'function') return;
+    const gradePacks = Questions.listPacks().filter(p => p.category === 'grade');
+    const enabledSet = new Set(Profile.getEnabledPacks(storage));
+    const allGradeIds = gradePacks.map(p => p.id);
+
+    bar.innerHTML = `<span class="grade-label">🎓 选择年级：</span>` + gradePacks.map(p => {
+      const active = enabledSet.has(p.id);
+      return `<button type="button" class="grade-pill${active ? ' is-active' : ''}" data-grade-pack="${escapeHtml(p.id)}" aria-pressed="${active}" title="${escapeHtml(p.name)}（${p.count} 题）">${escapeHtml(p.grade)}</button>`;
+    }).join('');
+
+    bar.querySelectorAll('[data-grade-pack]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = Profile.selectGradePack(storage, btn.dataset.gradePack, allGradeIds);
+        if (res.ok) {
+          if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+          renderGradeBar();
+          refreshHallStrip();
+          if (parentDialog.open) renderParentCenter();
+        }
+      });
+    });
+  }
+
   function refreshHallStrip() {
     const summary = Profile.getSummary(storage);
     document.getElementById('strip-daily').textContent =
@@ -321,9 +346,10 @@
       setStatus(packStatusEl, res.error, true);
       return;
     }
+    renderGradeBar();
     renderParentCenter();
     refreshHallStrip();
-    setStatus(packStatusEl, `已启用 ${res.enabledPacks.length} 个题库包，两款游戏将立即生效。`, false);
+    setStatus(packStatusEl, `已启用 ${res.enabledPacks.length} 个题库包，四款游戏将立即生效。`, false);
   });
 
   // 修改每日目标
@@ -561,6 +587,7 @@
     if (installBtn) installBtn.hidden = true;
   });
 
-  // 初始化大厅状态条
+  // 初始化大厅年级条与状态条
+  renderGradeBar();
   refreshHallStrip();
 })();

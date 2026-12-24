@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v1.9';
+const CACHE_NAME = 'playlearn-cache-v2.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -16,8 +16,11 @@ const PRECACHE_ASSETS = [
   './shared/backup.js',
   './shared/audio.js',
   './shared/quiz-ui.js',
+  './shared/packs/grade1-starter.js',
   './shared/packs/grade2-bridge.js',
   './shared/packs/grade4-preview.js',
+  './shared/packs/grade5-advance.js',
+  './shared/packs/grade6-sprint.js',
   './shared/packs/poetry-idiom.js',
   './shared/packs/math-thinking.js',
   './games/block-academy/',

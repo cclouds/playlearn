@@ -12,7 +12,12 @@ button:hover,button:focus-visible{background:#fff4d2}
 .badge{display:inline-block;font-style:normal;background:#e85d3f;color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:18px;margin-left:4px;vertical-align:1px}
 main{text-align:center}
 h1{font-size:clamp(32px,5vw,56px);margin:3vh 0 0;letter-spacing:-.04em}
-p{color:#51607a;margin:4px 0 18px}
+p{color:#51607a;margin:4px 0 14px}
+.grade-bar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 auto 14px}
+.grade-label{font-size:13px;font-weight:800;color:#58667b;margin-right:2px}
+.grade-pill{font-size:13px;padding:5px 14px;border-radius:999px;border:2px solid #d5ceb8;background:#fff;color:#3d4a66;font-weight:800;transition:transform .12s,background .12s}
+.grade-pill:hover{border-color:#202b4c;background:#fff6d6}
+.grade-pill.is-active{border-color:#202b4c;background:#6651ce;color:#fff;box-shadow:0 3px #202b4c;transform:translateY(-1px)}
 .study-strip{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;background:#fff;border:2px solid #202b4c;border-radius:999px;padding:6px 18px;font-size:14px;box-shadow:0 3px #202b4c;margin-bottom:8px}
 .study-strip .dot{color:#b4ad99}
 section{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;text-align:left;margin:28px auto 36px}

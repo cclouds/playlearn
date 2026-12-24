@@ -12,6 +12,7 @@
     name: '四年级进阶包',
     category: 'grade',
     grade: '四年级',
+    gradeNum: 4,
     desc: '大数读写、运算律、角与三角形、进阶古诗与电路科学，适合拔高挑战。',
     defaultEnabled: false,
     questions: [
