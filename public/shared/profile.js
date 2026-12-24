@@ -7,6 +7,10 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const PROFILE_KEY = 'playlearn-profile-v1';
+  const PROFILES_META_KEY = 'playlearn-profiles-meta-v1';
+  const DEFAULT_PROFILE_ID = 'default';
+  const MAX_PROFILES = 4;
+  const PROFILE_AVATARS = ['🧢', '🎀', '🦁', '🐼', '🦊', '🚀'];
   const LEGACY_CUSTOM_Q_KEY = 'island-adventure-custom-questions-v1';
   const LEGACY_BLOCK_SAVE_KEY = 'playlearn-block-save-v1';
   const LEGACY_ISLAND_SAVE_KEY = 'playlearn-island-save-v1';
@@ -395,10 +399,164 @@
     return profile;
   }
 
-  function saveProfile(storage, profile) {
+  function getProfileStorageKey(profileId) {
+    return !profileId || profileId === DEFAULT_PROFILE_ID
+      ? PROFILE_KEY
+      : `${PROFILE_KEY}::${profileId}`;
+  }
+
+  function createDefaultMeta() {
+    return {
+      version: 1,
+      activeId: DEFAULT_PROFILE_ID,
+      parentLockEnabled: false,
+      profiles: [{ id: DEFAULT_PROFILE_ID, name: '小队长', avatar: '🧢' }]
+    };
+  }
+
+  function loadProfilesMeta(storage) {
+    if (!storage || typeof storage.getItem !== 'function') return createDefaultMeta();
+    const raw = safeParse(storage.getItem(PROFILES_META_KEY));
+    if (!isPlainObject(raw) || !Array.isArray(raw.profiles) || raw.profiles.length === 0) {
+      return createDefaultMeta();
+    }
+    const seen = new Set();
+    const profiles = [];
+    for (const p of raw.profiles) {
+      if (!isPlainObject(p) || typeof p.id !== 'string' || !p.id.trim() || seen.has(p.id)) continue;
+      seen.add(p.id);
+      profiles.push({
+        id: p.id.trim(),
+        name: String(p.name || '小玩家').trim().slice(0, 12) || '小玩家',
+        avatar: String(p.avatar || '🧢').trim() || '🧢'
+      });
+    }
+    if (profiles.length === 0) return createDefaultMeta();
+    const activeId = profiles.some(p => p.id === raw.activeId) ? raw.activeId : profiles[0].id;
+    return {
+      version: 1,
+      activeId,
+      parentLockEnabled: Boolean(raw.parentLockEnabled),
+      profiles
+    };
+  }
+
+  function saveProfilesMeta(storage, meta) {
     if (!storage || typeof storage.setItem !== 'function') return;
     try {
-      storage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      storage.setItem(PROFILES_META_KEY, JSON.stringify(meta));
+    } catch (_) {}
+  }
+
+  function listProfiles(storage) {
+    const meta = loadProfilesMeta(storage);
+    const activeProfile = meta.profiles.find(p => p.id === meta.activeId) || meta.profiles[0];
+    return {
+      activeId: meta.activeId,
+      activeProfile,
+      parentLockEnabled: meta.parentLockEnabled,
+      profiles: meta.profiles.slice()
+    };
+  }
+
+  function switchProfile(storage, profileId) {
+    const meta = loadProfilesMeta(storage);
+    if (!meta.profiles.some(p => p.id === profileId)) {
+      return { ok: false, error: '未找到该小玩家档案' };
+    }
+    meta.activeId = profileId;
+    saveProfilesMeta(storage, meta);
+    // 将当前激活玩家的自定义题同步镜像至旧键
+    const activeProfileData = loadProfile(storage);
+    saveProfile(storage, activeProfileData);
+    return { ok: true, activeId: profileId };
+  }
+
+  function createProfile(storage, opts, rng) {
+    const options = opts || {};
+    const meta = loadProfilesMeta(storage);
+    if (meta.profiles.length >= MAX_PROFILES) {
+      return { ok: false, error: `最多支持创建 ${MAX_PROFILES} 个小玩家档案` };
+    }
+    const name = String(options.name || '').trim().slice(0, 12);
+    if (!name) return { ok: false, error: '请填写小玩家昵称' };
+    const avatar = String(options.avatar || PROFILE_AVATARS[meta.profiles.length % PROFILE_AVATARS.length]).trim() || '🧢';
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const id = 'p-' + Date.now() + '-' + Math.floor(rand() * 1000);
+    const entry = { id, name, avatar };
+    meta.profiles.push(entry);
+    meta.activeId = id;
+    saveProfilesMeta(storage, meta);
+
+    const initial = createEmptyProfile();
+    if (typeof options.gradePackId === 'string' && options.gradePackId.trim()) {
+      initial.enabledPacks = [options.gradePackId.trim()];
+    }
+    saveProfile(storage, initial);
+    return { ok: true, profile: entry };
+  }
+
+  function renameProfile(storage, profileId, name, avatar) {
+    const meta = loadProfilesMeta(storage);
+    const target = meta.profiles.find(p => p.id === profileId);
+    if (!target) return { ok: false, error: '未找到该小玩家档案' };
+    const cleaned = String(name || '').trim().slice(0, 12);
+    if (!cleaned) return { ok: false, error: '昵称不能为空' };
+    target.name = cleaned;
+    if (avatar) target.avatar = String(avatar).trim();
+    saveProfilesMeta(storage, meta);
+    return { ok: true, profile: target };
+  }
+
+  function deleteProfile(storage, profileId) {
+    const meta = loadProfilesMeta(storage);
+    if (meta.profiles.length <= 1) {
+      return { ok: false, error: '至少需要保留 1 个小玩家档案' };
+    }
+    const idx = meta.profiles.findIndex(p => p.id === profileId);
+    if (idx < 0) return { ok: false, error: '未找到该小玩家档案' };
+    meta.profiles.splice(idx, 1);
+    if (storage && typeof storage.removeItem === 'function') {
+      try {
+        storage.removeItem(getProfileStorageKey(profileId));
+      } catch (_) {}
+    }
+    if (meta.activeId === profileId) {
+      meta.activeId = meta.profiles[0].id;
+    }
+    saveProfilesMeta(storage, meta);
+    const activeData = loadProfile(storage);
+    saveProfile(storage, activeData);
+    return { ok: true, activeId: meta.activeId };
+  }
+
+  function isParentLockEnabled(storage) {
+    return loadProfilesMeta(storage).parentLockEnabled;
+  }
+
+  function setParentLockEnabled(storage, enabled) {
+    const meta = loadProfilesMeta(storage);
+    meta.parentLockEnabled = Boolean(enabled);
+    saveProfilesMeta(storage, meta);
+    return meta.parentLockEnabled;
+  }
+
+  function createParentChallenge(rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const a = 12 + Math.floor(rand() * 14); // 12..25
+    const b = 3 + Math.floor(rand() * 6); // 3..8
+    return {
+      prompt: `家长验证：${a} × ${b} = ?`,
+      answer: String(a * b)
+    };
+  }
+
+  function saveProfile(storage, profile) {
+    if (!storage || typeof storage.setItem !== 'function') return;
+    const meta = loadProfilesMeta(storage);
+    const key = getProfileStorageKey(meta.activeId);
+    try {
+      storage.setItem(key, JSON.stringify(profile));
       storage.setItem(LEGACY_CUSTOM_Q_KEY, JSON.stringify(profile.customQuestions || []));
     } catch (_) {
       // 忽略隐私模式或配额异常
@@ -409,14 +567,16 @@
     if (!storage || typeof storage.getItem !== 'function') {
       return createEmptyProfile(now);
     }
-    const raw = safeParse(storage.getItem(PROFILE_KEY));
+    const meta = loadProfilesMeta(storage);
+    const key = getProfileStorageKey(meta.activeId);
+    const raw = safeParse(storage.getItem(key));
     const profile = normalizeProfile(raw, now);
 
-    // 首次升级迁移旧数据；或者同步外部直接写入的旧版自定义题
-    if (!raw) {
+    // 仅默认档案首次升级时迁移 V1.0 旧键数据
+    if (!raw && meta.activeId === DEFAULT_PROFILE_ID) {
       const migrated = migrateLegacyData(storage, profile);
       if (migrated) saveProfile(storage, profile);
-    } else {
+    } else if (raw && meta.activeId === DEFAULT_PROFILE_ID) {
       const legacyCustom = safeParse(storage.getItem(LEGACY_CUSTOM_Q_KEY));
       if (Array.isArray(legacyCustom) && legacyCustom.length > 0 && profile.customQuestions.length === 0) {
         const { merged, added } = mergeQuestionLists(profile.customQuestions, legacyCustom);
@@ -940,11 +1100,23 @@
 
   return {
     PROFILE_KEY,
+    PROFILES_META_KEY,
+    DEFAULT_PROFILE_ID,
+    MAX_PROFILES,
+    PROFILE_AVATARS,
     LEGACY_CUSTOM_Q_KEY,
     DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
     ACHIEVEMENTS,
     createEmptyProfile,
+    listProfiles,
+    switchProfile,
+    createProfile,
+    renameProfile,
+    deleteProfile,
+    isParentLockEnabled,
+    setParentLockEnabled,
+    createParentChallenge,
     loadProfile,
     saveProfile,
     recordAnswer,

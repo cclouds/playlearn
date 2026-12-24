@@ -13,7 +13,8 @@
     islandAdventure: 'playlearn-island-save-v1',
     spiritAutochess: 'playlearn-autochess-save-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
-    profile: 'playlearn-profile-v1'
+    profile: 'playlearn-profile-v1',
+    profilesMeta: 'playlearn-profiles-meta-v1'
   };
 
   function isPlainObject(value) {
@@ -75,6 +76,16 @@
     const autochessRaw = safeParse(storage.getItem(STORAGE_KEYS.spiritAutochess));
     const customRaw = safeParse(storage.getItem(STORAGE_KEYS.customQuestions));
     const profileRaw = safeParse(storage.getItem(STORAGE_KEYS.profile));
+    const profilesMeta = safeParse(storage.getItem(STORAGE_KEYS.profilesMeta));
+    const extraProfiles = {};
+    if (isPlainObject(profilesMeta) && Array.isArray(profilesMeta.profiles)) {
+      for (const p of profilesMeta.profiles) {
+        if (p && p.id && p.id !== 'default') {
+          const parsed = safeParse(storage.getItem(`${STORAGE_KEYS.profile}::${p.id}`));
+          if (isPlainObject(parsed)) extraProfiles[p.id] = parsed;
+        }
+      }
+    }
 
     const profileCustom = isPlainObject(profileRaw) && Array.isArray(profileRaw.customQuestions)
       ? profileRaw.customQuestions.filter(isValidQuestion)
@@ -87,7 +98,9 @@
       islandAdventure: isPlainObject(islandRaw) ? islandRaw : null,
       spiritAutochess: isPlainObject(autochessRaw) ? autochessRaw : null,
       customQuestions,
-      profile: isPlainObject(profileRaw) ? profileRaw : null
+      profile: isPlainObject(profileRaw) ? profileRaw : null,
+      profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
+      extraProfiles
     };
   }
 
@@ -162,7 +175,9 @@
       islandAdventure = null,
       spiritAutochess = null,
       customQuestions = [],
-      profile = null
+      profile = null,
+      profilesMeta = null,
+      extraProfiles = {}
     } = payload.data;
 
     if (blockAcademy !== null && !isPlainObject(blockAcademy)) {
@@ -195,7 +210,9 @@
         islandAdventure,
         spiritAutochess,
         customQuestions: mergedCustom,
-        profile
+        profile,
+        profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
+        extraProfiles: isPlainObject(extraProfiles) ? extraProfiles : {}
       }
     };
   }
@@ -207,7 +224,7 @@
     const opts = options || {};
     const mode = opts.mode === 'questions-only' ? 'questions-only' : 'replace';
     const validated = validateBackup(input);
-    const { blockAcademy, islandAdventure, spiritAutochess, customQuestions, profile } = validated.data;
+    const { blockAcademy, islandAdventure, spiritAutochess, customQuestions, profile, profilesMeta, extraProfiles } = validated.data;
 
     if (mode === 'questions-only') {
       const currentData = readStorageData(storage);
@@ -257,6 +274,15 @@
       storage.setItem(STORAGE_KEYS.profile, JSON.stringify(nextProfile));
     } else if (typeof storage.removeItem === 'function') {
       storage.removeItem(STORAGE_KEYS.profile);
+    }
+
+    if (profilesMeta) {
+      storage.setItem(STORAGE_KEYS.profilesMeta, JSON.stringify(profilesMeta));
+      for (const [pid, pdata] of Object.entries(extraProfiles || {})) {
+        if (isPlainObject(pdata)) {
+          storage.setItem(`${STORAGE_KEYS.profile}::${pid}`, JSON.stringify(pdata));
+        }
+      }
     }
 
     return {

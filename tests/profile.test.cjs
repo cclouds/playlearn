@@ -240,3 +240,47 @@ test('buildAiPrompt generates structured instructions and parser cleans dirty AI
   assert.equal(p2.items.length, 1);
   assert.equal(p2.items[0].subject, 'english');
 });
+
+test('multi-player profiles isolate grades/wrongPool/stats, survive backup, and support parent lock', () => {
+  const storage = createMemoryStorage();
+  assert.equal(Profile.listProfiles(storage).profiles.length, 1);
+  assert.equal(Profile.isParentLockEnabled(storage), false);
+
+  // 默认档案（三年级）记一道错题
+  Profile.recordAnswer(storage, {
+    question: { id: 'p1-q', subject: 'math', tag: '乘法', prompt: '3×4=?', options: ['12', '10'], answer: 0 },
+    isCorrect: false,
+    game: 'meteor-quiz'
+  });
+  assert.equal(Profile.getWrongPool(storage).length, 1);
+
+  // 创建二宝档案（一年级）并自动切换
+  const created = Profile.createProfile(storage, { name: '妹妹', avatar: '🎀', gradePackId: 'grade1-starter' });
+  assert.equal(created.ok, true);
+  assert.equal(Profile.listProfiles(storage).activeProfile.name, '妹妹');
+  assert.deepEqual(Profile.getEnabledPacks(storage), ['grade1-starter']);
+  // 错题本与默认档案完全隔离
+  assert.equal(Profile.getWrongPool(storage).length, 0);
+
+  // 开启家长锁并验证算术挑战
+  assert.equal(Profile.setParentLockEnabled(storage, true), true);
+  const ch = Profile.createParentChallenge(() => 0);
+  assert.ok(ch.prompt.includes('12 × 3'));
+  assert.equal(ch.answer, '36');
+
+  // 备份导出/导入完整保留多孩档案与家长锁状态
+  const exported = Backup.exportBackup(storage);
+  const target = createMemoryStorage();
+  Backup.importBackup(target, JSON.stringify(exported), { mode: 'replace' });
+  assert.equal(Profile.listProfiles(target).profiles.length, 2);
+  assert.equal(Profile.listProfiles(target).activeProfile.name, '妹妹');
+  assert.equal(Profile.isParentLockEnabled(target), true);
+
+  // 切回默认档案，原有错题与三年级包完好无损
+  assert.equal(Profile.switchProfile(target, 'default').ok, true);
+  assert.equal(Profile.getWrongPool(target).length, 1);
+
+  // 删除多余档案，剩 1 个时禁止再删
+  assert.equal(Profile.deleteProfile(target, created.profile.id).ok, true);
+  assert.equal(Profile.deleteProfile(target, 'default').ok, false);
+});

@@ -15,6 +15,7 @@
   <b><i>▶</i> Play<span>Learn</span></b>
   <small>小学 1–6 年级亲子游戏厅</small>
   <nav class="hall-actions" aria-label="大厅工具">
+    <button type="button" id="open-profile-btn" class="profile-btn">🧢 小队长 ▾</button>
     <button type="button" id="install-pwa-btn" hidden>安装应用</button>
     <button type="button" id="btn-audio">🔊 音效</button>
     <button type="button" id="open-parent-btn">家长中心 <em class="badge" id="hall-wrong-badge" hidden>0</em></button>
@@ -65,7 +66,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 2.2 · 小学 1–6 年级全科自适应与 AI 辅助出题</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 2.3 · 多孩档案独立管理、家长锁与 AI 辅助出题</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -131,6 +132,12 @@
     <div class="subject-grid" id="subject-stats-list"></div>
     <h3 class="panel-title">薄弱知识点</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
+    <div class="lock-card">
+      <label class="radio-row">
+        <input type="checkbox" id="parent-lock-toggle">
+        <span>🔒 开启家长锁（进入家长中心需先答对一道两位数乘法，防孩子误改题库或误点已掌握）</span>
+      </label>
+    </div>
   </div>
 
   <div class="tab-panel" id="panel-badges" hidden>
@@ -238,6 +245,52 @@
     <h3 class="panel-title">已添加的共享题目</h3>
     <div class="item-list" id="custom-q-list"></div>
   </div>
+</dialog>
+
+<dialog id="profile-dialog" aria-labelledby="profile-title">
+  <div class="dialog-head">
+    <h2 id="profile-title">👤 切换小玩家档案</h2>
+    <button type="button" class="dialog-close" id="close-profile-btn" aria-label="关闭">✕</button>
+  </div>
+  <p class="sub-note">每个小玩家拥有独立的年级题库包、打卡日历、成就勋章、学情与错题本（最多 4 个档案，请仅使用昵称）。</p>
+  <div class="profile-list" id="profile-list"></div>
+  <form class="add-q-form" id="add-profile-form">
+    <h3 class="panel-title" style="margin:0">新增小玩家</h3>
+    <div class="form-row">
+      <input id="new-profile-name" type="text" placeholder="昵称（如：妹妹 / 乐乐）" maxlength="12" required>
+      <select id="new-profile-avatar" aria-label="头像">
+        <option value="🧢">🧢 帽子</option>
+        <option value="🎀">🎀 蝴蝶结</option>
+        <option value="🦁">🦁 小狮子</option>
+        <option value="🐼">🐼 小熊猫</option>
+        <option value="🦊">🦊 小狐狸</option>
+        <option value="🚀">🚀 火箭</option>
+      </select>
+    </div>
+    <select id="new-profile-grade" aria-label="初始年级">
+      <option value="grade1-starter">一年级启蒙包</option>
+      <option value="grade2-bridge">二年级衔接包</option>
+      <option value="grade3-core" selected>三年级全科基础包</option>
+      <option value="grade4-preview">四年级进阶包</option>
+      <option value="grade5-advance">五年级提高包</option>
+      <option value="grade6-sprint">六年级冲刺包</option>
+    </select>
+    <button type="submit" class="primary-btn">创建并切换</button>
+  </form>
+  <p class="backup-status" id="profile-status" role="status" aria-live="polite"></p>
+</dialog>
+
+<dialog id="lock-dialog" aria-labelledby="lock-title">
+  <div class="dialog-head">
+    <h2 id="lock-title">🔒 家长验证</h2>
+    <button type="button" class="dialog-close" id="close-lock-btn" aria-label="关闭">✕</button>
+  </div>
+  <p class="sub-note" id="lock-prompt">请计算下方算式以进入家长中心：</p>
+  <form id="lock-form" class="add-q-form">
+    <input id="lock-answer-input" type="number" inputmode="numeric" placeholder="请输入计算结果" required>
+    <button type="submit" class="primary-btn">验证并进入</button>
+  </form>
+  <p class="backup-status" id="lock-status" role="status" aria-live="polite"></p>
 </dialog>
 
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>

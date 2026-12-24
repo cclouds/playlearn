@@ -8,10 +8,16 @@
   const helpDialog = document.getElementById('help-dialog');
   const backupDialog = document.getElementById('backup-dialog');
   const parentDialog = document.getElementById('parent-dialog');
+  const profileDialog = document.getElementById('profile-dialog');
+  const lockDialog = document.getElementById('lock-dialog');
   const backupStatusEl = document.getElementById('backup-status');
   const parentStatusEl = document.getElementById('parent-status');
   const packStatusEl = document.getElementById('pack-status');
+  const profileStatusEl = document.getElementById('profile-status');
+  const lockStatusEl = document.getElementById('lock-status');
   const fileInput = document.getElementById('import-file-input');
+  let pendingParentTab = 'overview';
+  let currentLockChallenge = null;
 
   const GAME_LABELS = {
     'block-academy': '方块学园',
@@ -32,6 +38,31 @@
   function setStatus(el, message, isError) {
     el.textContent = message || '';
     el.className = 'backup-status' + (isError ? ' is-error' : message ? ' is-ok' : '');
+  }
+
+  function renderProfileButton() {
+    const btn = document.getElementById('open-profile-btn');
+    if (!btn || typeof Profile.listProfiles !== 'function') return;
+    const { activeProfile } = Profile.listProfiles(storage);
+    btn.textContent = `${activeProfile.avatar} ${activeProfile.name} ▾`;
+  }
+
+  function renderProfileDialog() {
+    const listEl = document.getElementById('profile-list');
+    if (!listEl || typeof Profile.listProfiles !== 'function') return;
+    const { activeId, profiles } = Profile.listProfiles(storage);
+    listEl.innerHTML = profiles.map(p => {
+      const isCurrent = p.id === activeId;
+      return `
+        <div class="profile-item${isCurrent ? ' is-active' : ''}">
+          <span class="profile-item-main">${escapeHtml(p.avatar)} ${escapeHtml(p.name)}${isCurrent ? ' <small style="color:#16766b">· 当前</small>' : ''}</span>
+          <div class="profile-item-actions">
+            ${isCurrent ? '' : `<button type="button" class="mini-btn" data-switch-profile="${escapeHtml(p.id)}">切换</button>`}
+            ${profiles.length > 1 ? `<button type="button" class="mini-btn" data-delete-profile="${escapeHtml(p.id)}">删除</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function renderGradeBar() {
@@ -211,6 +242,11 @@
       ).join('');
     }
 
+    const lockToggle = document.getElementById('parent-lock-toggle');
+    if (lockToggle && typeof Profile.isParentLockEnabled === 'function') {
+      lockToggle.checked = Profile.isParentLockEnabled(storage);
+    }
+
     // 2. 共享错题本
     const blitzBtn = document.getElementById('blitz-wrong-btn');
     if (blitzBtn) blitzBtn.disabled = wrongPool.length === 0;
@@ -266,12 +302,27 @@
     }
   }
 
-  function openParentCenter(tabName) {
+  function openParentCenterDirect(tabName) {
     renderParentCenter();
     setStatus(parentStatusEl, '', false);
     setStatus(packStatusEl, '', false);
     if (tabName) switchTab(tabName);
     parentDialog.showModal();
+  }
+
+  function openParentCenter(tabName) {
+    if (typeof Profile.isParentLockEnabled === 'function' && Profile.isParentLockEnabled(storage)) {
+      pendingParentTab = tabName || 'overview';
+      currentLockChallenge = Profile.createParentChallenge();
+      document.getElementById('lock-prompt').textContent = currentLockChallenge.prompt;
+      const ansInput = document.getElementById('lock-answer-input');
+      ansInput.value = '';
+      setStatus(lockStatusEl, '', false);
+      lockDialog.showModal();
+      ansInput.focus();
+      return;
+    }
+    openParentCenterDirect(tabName);
   }
 
   function switchTab(tabName) {
@@ -324,6 +375,79 @@
 
   // 事件绑定：顶部入口
   document.getElementById('open-help-btn').addEventListener('click', () => helpDialog.showModal());
+  document.getElementById('open-profile-btn').addEventListener('click', () => {
+    renderProfileDialog();
+    setStatus(profileStatusEl, '', false);
+    profileDialog.showModal();
+  });
+  document.getElementById('close-profile-btn').addEventListener('click', () => profileDialog.close());
+  document.getElementById('close-lock-btn').addEventListener('click', () => lockDialog.close());
+
+  document.getElementById('profile-list').addEventListener('click', e => {
+    const swBtn = e.target.closest('[data-switch-profile]');
+    if (swBtn) {
+      const res = Profile.switchProfile(storage, swBtn.dataset.switchProfile);
+      if (res.ok) {
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+        renderProfileButton();
+        renderProfileDialog();
+        renderGradeBar();
+        refreshHallStrip();
+        setStatus(profileStatusEl, '已切换小玩家档案！年级题库与打卡进度已同步更新。', false);
+      }
+      return;
+    }
+    const delBtn = e.target.closest('[data-delete-profile]');
+    if (delBtn) {
+      const res = Profile.deleteProfile(storage, delBtn.dataset.deleteProfile);
+      if (!res.ok) {
+        setStatus(profileStatusEl, res.error, true);
+        return;
+      }
+      renderProfileButton();
+      renderProfileDialog();
+      renderGradeBar();
+      refreshHallStrip();
+      setStatus(profileStatusEl, '已删除该小玩家档案。', false);
+    }
+  });
+
+  document.getElementById('add-profile-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const res = Profile.createProfile(storage, {
+      name: document.getElementById('new-profile-name').value,
+      avatar: document.getElementById('new-profile-avatar').value,
+      gradePackId: document.getElementById('new-profile-grade').value
+    });
+    if (!res.ok) {
+      setStatus(profileStatusEl, res.error, true);
+      return;
+    }
+    e.target.reset();
+    if (window.PlayLearnAudio) window.PlayLearnAudio.play('victory');
+    renderProfileButton();
+    renderProfileDialog();
+    renderGradeBar();
+    refreshHallStrip();
+    setStatus(profileStatusEl, `已创建并切换到「${res.profile.avatar} ${res.profile.name}」！`, false);
+  });
+
+  document.getElementById('parent-lock-toggle').addEventListener('change', e => {
+    const enabled = Profile.setParentLockEnabled(storage, e.target.checked);
+    setStatus(parentStatusEl, enabled ? '已开启家长锁：下次进入家长中心需验证算术题。' : '已关闭家长锁。', false);
+  });
+
+  document.getElementById('lock-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const val = document.getElementById('lock-answer-input').value.trim();
+    if (!currentLockChallenge || val !== currentLockChallenge.answer) {
+      setStatus(lockStatusEl, '答案不对，请再算一遍哦。', true);
+      return;
+    }
+    lockDialog.close();
+    openParentCenterDirect(pendingParentTab);
+  });
+
   document.getElementById('open-parent-btn').addEventListener('click', () => openParentCenter('overview'));
   document.getElementById('study-strip').addEventListener('click', () => openParentCenter('overview'));
   document.getElementById('close-parent-btn').addEventListener('click', () => parentDialog.close());
@@ -629,7 +753,8 @@
     if (installBtn) installBtn.hidden = true;
   });
 
-  // 初始化大厅年级条与状态条
+  // 初始化大厅玩家按钮、年级条与状态条
+  renderProfileButton();
   renderGradeBar();
   refreshHallStrip();
 })();
