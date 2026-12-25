@@ -99,15 +99,16 @@
     $('q-prompt').textContent = q.prompt;
 
     const speakBtn = $('q-speak');
-    const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.includes(q.speakText));
+    const isAudioTask = q.inputMode === 'audio-choice' || q.inputMode === 'spell';
+    const canSpeak = q.speakText && (isAudioTask || q.prompt.includes(q.speakText));
     if (canSpeak && QuizUI) {
       speakBtn.hidden = false;
       let slowNext = false;
       speakBtn.onclick = () => {
         QuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
-        if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+        if (isAudioTask) slowNext = !slowNext;
       };
-      if (q.inputMode === 'audio-choice') QuizUI.speak(q.speakText, 0.92);
+      if (isAudioTask) QuizUI.speak(q.speakText, 0.92);
     } else {
       speakBtn.hidden = true;
     }
@@ -139,9 +140,7 @@
       });
     };
 
-    if (q.inputMode === 'numeric' && QuizUI) {
-      QuizUI.renderNumericPad(optsEl, q, handleAnswer, renderChoices);
-    } else {
+    if (!(QuizUI && QuizUI.renderInteractiveInput(optsEl, q, handleAnswer, renderChoices))) {
       renderChoices();
     }
   }
@@ -286,6 +285,33 @@
         if (backBtn) { e.preventDefault(); backBtn.click(); }
       } else if (e.key === 'Enter') {
         const subBtn = numpad.querySelector('.pl-numpad-key.is-submit');
+        if (subBtn && !subBtn.disabled) { e.preventDefault(); subBtn.click(); }
+      }
+      return;
+    }
+
+    const spellpad = document.querySelector('#q-options .pl-spellpad');
+    if (spellpad) {
+      if (/^[a-z]$/i.test(e.key)) {
+        const letterBtn = spellpad.querySelector(`.pl-tile-btn[data-letter="${e.key.toLowerCase()}"]:not(:disabled)`);
+        if (letterBtn) { e.preventDefault(); letterBtn.click(); }
+      } else if (e.key === 'Backspace') {
+        const backBtn = spellpad.querySelector('[data-back]');
+        if (backBtn) { e.preventDefault(); backBtn.click(); }
+      } else if (e.key === 'Enter') {
+        const subBtn = spellpad.querySelector('[data-submit]');
+        if (subBtn && !subBtn.disabled) { e.preventDefault(); subBtn.click(); }
+      }
+      return;
+    }
+
+    const tilepad = document.querySelector('#q-options .pl-tilepad');
+    if (tilepad) {
+      if (e.key === 'Backspace') {
+        const backBtn = tilepad.querySelector('[data-back]');
+        if (backBtn) { e.preventDefault(); backBtn.click(); }
+      } else if (e.key === 'Enter') {
+        const subBtn = tilepad.querySelector('[data-submit]');
         if (subBtn && !subBtn.disabled) { e.preventDefault(); subBtn.click(); }
       }
       return;

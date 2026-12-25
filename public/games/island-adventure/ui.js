@@ -206,7 +206,8 @@
       const canHint = q.options.length > 2 && !enc.misses && enc.eliminatedOptions.length === 0 && (hasFreeRareHint || p.hints > 0);
       const canSuper = enc.kind === 'wild' && p.superBalls > 0 && !enc.usedSuperBall && enc.hp > 1;
 
-      const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.toLowerCase().includes(q.speakText.toLowerCase()));
+      const isAudioTask = q.inputMode === 'audio-choice' || q.inputMode === 'spell';
+      const canSpeak = q.speakText && (isAudioTask || q.prompt.toLowerCase().includes(q.speakText.toLowerCase()));
       const assistHtml = (st.mode === 'coop' && p.role === 'parent')
         ? `
           <div class="assist-bar">
@@ -274,7 +275,7 @@
         $('btn-speak').addEventListener('click', () => {
           if (window.PlayLearnQuizUI) window.PlayLearnQuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
           else speakEnglish(q.speakText);
-          if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+          if (isAudioTask) slowNext = !slowNext;
         });
       }
 
@@ -297,11 +298,12 @@
       };
 
       const optionsGrid = body.querySelector('.options-grid');
-      if (q.inputMode === 'numeric' && !enc.misses && enc.eliminatedOptions.length === 0 && window.PlayLearnQuizUI && optionsGrid) {
-        window.PlayLearnQuizUI.renderNumericPad(optionsGrid, q, handleIslandAnswer, () => {
+      if (!enc.misses && enc.eliminatedOptions.length === 0 && window.PlayLearnQuizUI && optionsGrid &&
+        window.PlayLearnQuizUI.renderInteractiveInput(optionsGrid, q, handleIslandAnswer, () => {
           optionsGrid.innerHTML = optionsHtml;
           bindChoiceButtons();
-        });
+        })) {
+        // 已渲染互动题型（数字键盘 / 古诗拼图 / 英文拼词）
       } else {
         bindChoiceButtons();
       }

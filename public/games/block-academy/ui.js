@@ -693,17 +693,18 @@
     $('quiz-prompt').textContent = q.prompt;
 
     const speakBtn = $('quiz-speak');
-    const canSpeak = q.speakText && (q.inputMode === 'audio-choice' || q.prompt.includes(q.speakText));
+    const isAudioTask = q.inputMode === 'audio-choice' || q.inputMode === 'spell';
+    const canSpeak = q.speakText && (isAudioTask || q.prompt.includes(q.speakText));
     if (canSpeak) {
       speakBtn.hidden = false;
-      speakBtn.textContent = q.inputMode === 'audio-choice' ? '🔊 再听发音（慢速再点一次）' : '🔊 听英语发音';
+      speakBtn.textContent = isAudioTask ? '🔊 再听发音（慢速再点一次）' : '🔊 听英语发音';
       let slowNext = false;
       speakBtn.onclick = () => {
         if (window.PlayLearnQuizUI) window.PlayLearnQuizUI.speak(q.speakText, slowNext ? 0.7 : 0.95);
         else speakEnglish(q.speakText);
-        if (q.inputMode === 'audio-choice') slowNext = !slowNext;
+        if (isAudioTask) slowNext = !slowNext;
       };
-      if (q.inputMode === 'audio-choice' && !dlg.open && window.PlayLearnQuizUI) {
+      if (isAudioTask && !dlg.open && window.PlayLearnQuizUI) {
         window.PlayLearnQuizUI.speak(q.speakText, 0.92);
       }
     } else {
@@ -739,9 +740,7 @@
         });
     };
 
-    if (q.inputMode === 'numeric' && window.PlayLearnQuizUI) {
-      window.PlayLearnQuizUI.renderNumericPad($('quiz-options'), q, handleAnswer, renderChoices);
-    } else {
+    if (!(window.PlayLearnQuizUI && window.PlayLearnQuizUI.renderInteractiveInput($('quiz-options'), q, handleAnswer, renderChoices))) {
       renderChoices();
     }
 

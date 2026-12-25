@@ -850,11 +850,11 @@
     const [word, meaning] = LISTENING_WORDS[idx];
     const distractors = [];
     const used = new Set([idx]);
-    while (distractors.length < 3) {
-      const other = randInt(0, LISTENING_WORDS.length - 1, rng);
-      if (!used.has(other)) {
-        used.add(other);
-        distractors.push(LISTENING_WORDS[other][1]);
+    for (let step = 0; step < LISTENING_WORDS.length && distractors.length < 3; step++) {
+      const cand = (randInt(0, LISTENING_WORDS.length - 1, rng) + step) % LISTENING_WORDS.length;
+      if (!used.has(cand)) {
+        used.add(cand);
+        distractors.push(LISTENING_WORDS[cand][1]);
       }
     }
     return {
@@ -868,6 +868,105 @@
       answer: 0,
       explain: `刚才朗读的单词是 “${word}”，意思是「${meaning}」。`,
       hints: ['点击「慢速朗读」仔细听清开头的音节。', `这个词的中文意思和「${meaning.slice(0, 1)}」有关。`]
+    };
+  }
+
+  // 语文古诗/名句字块拼图题库（经典公版古诗，1-6 年级通用）
+  const POETRY_TILE_BANK = [
+    { id: 'po-1', poem: '《咏鹅》', lead: '鹅，鹅，鹅，曲项向天歌。', line: '白毛浮绿水', extra: ['清', '红'] },
+    { id: 'po-2', poem: '《静夜思》', lead: '举头望明月，', line: '低头思故乡', extra: ['明', '家'] },
+    { id: 'po-3', poem: '《春晓》', lead: '春眠不觉晓，', line: '处处闻啼鸟', extra: ['花', '声'] },
+    { id: 'po-4', poem: '《悯农》', lead: '谁知盘中餐，', line: '粒粒皆辛苦', extra: ['米', '农'] },
+    { id: 'po-5', poem: '《登鹳雀楼》', lead: '欲穷千里目，', line: '更上一层楼', extra: ['高', '山'] },
+    { id: 'po-6', poem: '《山行》', lead: '停车坐爱枫林晚，', line: '霜叶红于二月花', extra: ['秋', '风'] },
+    { id: 'po-7', poem: '《望天门山》', lead: '两岸青山相对出，', line: '孤帆一片日边来', extra: ['江', '云'] },
+    { id: 'po-8', poem: '《绝句》', lead: '迟日江山丽，', line: '春风花草香', extra: ['绿', '燕'] },
+    { id: 'po-9', poem: '《望庐山瀑布》', lead: '飞流直下三千尺，', line: '疑是银河落九天', extra: ['水', '云'] },
+    { id: 'po-10', poem: '《小池》', lead: '小荷才露尖尖角，', line: '早有蜻蜓立上头', extra: ['池', '夏'] },
+    { id: 'po-11', poem: '《泊船瓜洲》', lead: '春风又绿江南岸，', line: '明月何时照我还', extra: ['家', '风'] },
+    { id: 'po-12', poem: '《竹石》', lead: '咬定青山不放松，', line: '立根原在破岩中', extra: ['竹', '风'] }
+  ];
+
+  function shuffleArray(arr, rng) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const r = typeof rng === 'function' ? rng() : Math.random();
+      const j = Math.floor(r * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function generateDynamicPoetryTile(rng) {
+    const idx = randInt(0, POETRY_TILE_BANK.length - 1, rng);
+    const entry = POETRY_TILE_BANK[idx];
+    const chars = Array.from(entry.line);
+    const tiles = shuffleArray(chars.concat(entry.extra.slice(0, 2)), rng);
+
+    // 生成 3 个其他诗句作为选择题保底选项（有界步进，兼容固定常量 rng）
+    const distractors = [];
+    const used = new Set([idx]);
+    for (let step = 0; step < POETRY_TILE_BANK.length && distractors.length < 3; step++) {
+      const cand = (randInt(0, POETRY_TILE_BANK.length - 1, rng) + step) % POETRY_TILE_BANK.length;
+      if (!used.has(cand)) {
+        used.add(cand);
+        distractors.push(POETRY_TILE_BANK[cand].line);
+      }
+    }
+
+    return {
+      id: `ch-dyn-tile-${entry.id}`,
+      subject: 'chinese',
+      tag: '古诗拼图',
+      inputMode: 'tile-order',
+      tileAnswer: entry.line,
+      tiles,
+      prompt: `🧩 请按顺序点选字块，拼出${entry.poem}中「${entry.lead}」的下一句：`,
+      options: [entry.line, distractors[0], distractors[1], distractors[2]],
+      answer: 0,
+      explain: `${entry.poem}：${entry.lead}${entry.line}。`,
+      hints: [`这句诗一共有 ${chars.length} 个字，开头是「${chars[0]}」。`, `结尾两个字是「${chars.slice(-2).join('')}」。`]
+    };
+  }
+
+  // 英语听音拼词题库（4~7 字母高频核心词）
+  const SPELLING_WORDS = [
+    ['apple', '苹果'], ['panda', '熊猫'], ['tiger', '老虎'], ['water', '水'],
+    ['green', '绿色'], ['ruler', '尺子'], ['book', '书'], ['sunny', '晴朗的'],
+    ['happy', '开心的'], ['music', '音乐'], ['bread', '面包'], ['river', '河流']
+  ];
+
+  function generateDynamicSpelling(rng) {
+    const idx = randInt(0, SPELLING_WORDS.length - 1, rng);
+    const [word, meaning] = SPELLING_WORDS[idx];
+    const letters = Array.from(word);
+    const alphabet = 'aeiorstnldcmupbg';
+    const extras = [];
+    for (let step = 0; step < alphabet.length && extras.length < 2; step++) {
+      const ch = alphabet[(randInt(0, alphabet.length - 1, rng) + step) % alphabet.length];
+      if (!letters.includes(ch) && !extras.includes(ch)) extras.push(ch);
+    }
+    const letterBank = shuffleArray(letters.concat(extras), rng);
+
+    // 构造 3 个拼写近似干扰项（保底选择题）
+    const d1 = word.slice(0, -1) + (word.endsWith('e') ? 'a' : 'e');
+    const d2 = word.length >= 3 ? word[0] + word[2] + word[1] + word.slice(3) : word + 's';
+    const d3 = word + 's';
+    const uniqueOpts = Array.from(new Set([word, d1, d2, d3, word + 'e', word + 'y'])).slice(0, 4);
+
+    return {
+      id: `en-dyn-spell-${word}`,
+      subject: 'english',
+      tag: '听音拼词',
+      inputMode: 'spell',
+      speakText: word,
+      spellAnswer: word,
+      letterBank,
+      prompt: `✍️ 听发音，拼出「${meaning}」的英文单词（共 ${word.length} 个字母）：`,
+      options: uniqueOpts,
+      answer: 0,
+      explain: `「${meaning}」的英文拼写是 ${word}。`,
+      hints: [`首字母是 ${word[0].toUpperCase()}，共 ${word.length} 个字母。`, `前两个字母是 ${word.slice(0, 2)}。`]
     };
   }
 
@@ -1050,7 +1149,7 @@
       return shuffleOptions(picked, rng);
     }
 
-    // 2. 数学 40% 概率按当前年级动态出题；英语 25% 概率动态听音选词
+    // 2. 动态互动题：数学 40% 按年级动态出题；语文 28% 古诗字块拼图；英语 20% 听音选词 + 20% 听音拼词
     const targetGrade = inferGradeFromPacks(options.enabledPacks);
     if (subject === 'math' && rng() < 0.4) {
       const dynamic = generateDynamicMath(rng, options.level, targetGrade);
@@ -1059,11 +1158,27 @@
         return shuffleOptions(dynamic, rng);
       }
     }
-    if (subject === 'english' && rng() < 0.25) {
-      const listening = generateDynamicListening(rng);
-      listening.level = options.level ?? 1;
-      if (!options.blocked?.has(listening.id) && !recentIds.has(listening.id)) {
-        return shuffleOptions(listening, rng);
+    if (subject === 'chinese' && rng() < 0.28) {
+      const poetryTile = generateDynamicPoetryTile(rng);
+      poetryTile.level = options.level ?? 1;
+      if (!options.blocked?.has(poetryTile.id) && !recentIds.has(poetryTile.id)) {
+        return shuffleOptions(poetryTile, rng);
+      }
+    }
+    if (subject === 'english') {
+      const roll = rng();
+      if (roll < 0.2) {
+        const listening = generateDynamicListening(rng);
+        listening.level = options.level ?? 1;
+        if (!options.blocked?.has(listening.id) && !recentIds.has(listening.id)) {
+          return shuffleOptions(listening, rng);
+        }
+      } else if (roll < 0.4) {
+        const spelling = generateDynamicSpelling(rng);
+        spelling.level = options.level ?? 1;
+        if (!options.blocked?.has(spelling.id) && !recentIds.has(spelling.id)) {
+          return shuffleOptions(spelling, rng);
+        }
       }
     }
 
@@ -1089,6 +1204,8 @@
     inferGradeFromPacks,
     generateDynamicMath,
     generateDynamicListening,
+    generateDynamicPoetryTile,
+    generateDynamicSpelling,
     pickQuestion,
     shuffleOptions
   };
