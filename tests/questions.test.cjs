@@ -14,7 +14,7 @@ test('shared question IDs are unique and each answer identifies one option', () 
       assert.equal(new Set(q.options).size, q.options.length, q.id);
     }
   }
-  assert.equal(ids.size, 54);
+  assert.equal(ids.size, 80);
 });
 
 const Questions = require('../public/shared/questions');
@@ -46,11 +46,12 @@ test('generateDynamicMath covers all 8 kinds with distinct options and valid num
 });
 
 test('generateDynamicListening produces audio-choice English questions without leaking word in prompt', () => {
-  for (let i = 0; i < 16; i++) {
+  const seen = new Set();
+  for (let i = 0; i < 36; i++) {
     let calls = 0;
     const rng = () => {
       const idx = calls++;
-      if (idx === 0) return (i + 0.01) / 16;
+      if (idx === 0) return (i + 0.01) / 36;
       return ((idx * 29 + i * 7) % 100) / 100;
     };
     const q = Questions.generateDynamicListening(rng);
@@ -60,7 +61,9 @@ test('generateDynamicListening produces audio-choice English questions without l
     assert.equal(q.options.length, 4);
     assert.equal(new Set(q.options).size, 4, q.id);
     assert.ok(q.options[q.answer]);
+    seen.add(q.speakText);
   }
+  assert.equal(seen.size, 36);
 });
 
 test('generateDynamicMath adapts difficulty across grades 1, 2, 5, and 6', () => {
@@ -90,9 +93,10 @@ test('generateDynamicMath adapts difficulty across grades 1, 2, 5, and 6', () =>
 });
 
 test('generateDynamicPoetryTile and generateDynamicSpelling produce valid interactive questions', () => {
-  for (let i = 0; i < 12; i++) {
+  const seenPoetry = new Set();
+  for (let i = 0; i < 24; i++) {
     let c1 = 0;
-    const rng1 = () => (c1++ === 0 ? (i + 0.01) / 12 : ((c1 * 23 + i * 11) % 97) / 100);
+    const rng1 = () => (c1++ === 0 ? (i + 0.01) / 24 : ((c1 * 23 + i * 11) % 97) / 100);
     const pq = Questions.generateDynamicPoetryTile(rng1);
     assert.equal(pq.subject, 'chinese');
     assert.equal(pq.inputMode, 'tile-order');
@@ -100,9 +104,14 @@ test('generateDynamicPoetryTile and generateDynamicSpelling produce valid intera
     assert.equal(new Set(pq.options).size, 4, pq.id);
     assert.equal(QuizUI.resolveTileOptionIndex(pq, pq.tileAnswer), pq.answer);
     assert.notEqual(QuizUI.resolveTileOptionIndex(pq, '错误诗句'), pq.answer);
+    seenPoetry.add(pq.id);
+  }
+  assert.equal(seenPoetry.size, 24);
 
+  const seenSpell = new Set();
+  for (let i = 0; i < 28; i++) {
     let c2 = 0;
-    const rng2 = () => (c2++ === 0 ? (i + 0.01) / 12 : ((c2 * 19 + i * 13) % 97) / 100);
+    const rng2 = () => (c2++ === 0 ? (i + 0.01) / 28 : ((c2 * 19 + i * 13) % 97) / 100);
     const sq = Questions.generateDynamicSpelling(rng2);
     assert.equal(sq.subject, 'english');
     assert.equal(sq.inputMode, 'spell');
@@ -111,5 +120,7 @@ test('generateDynamicPoetryTile and generateDynamicSpelling produce valid intera
     assert.equal(new Set(sq.options).size, 4, sq.id);
     assert.equal(QuizUI.resolveSpellOptionIndex(sq, sq.spellAnswer.toUpperCase()), sq.answer);
     assert.notEqual(QuizUI.resolveSpellOptionIndex(sq, 'zzzzz'), sq.answer);
+    seenSpell.add(sq.spellAnswer);
   }
+  assert.equal(seenSpell.size, 28);
 });

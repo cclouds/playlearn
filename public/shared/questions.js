@@ -124,6 +124,38 @@
         options: ['重阳节', '元宵节', '端午节', '中秋节'],
         answer: 0,
         explain: '王维《九月九日忆山东兄弟》中农历九月初九是重阳节。'
+      },
+      {
+        id: 'ch-q17', subject: 'chinese', tag: '古诗', level: 1,
+        prompt: '“朝辞白帝彩云间，千里江陵一日还”出自李白的哪首诗？',
+        options: ['《早发白帝城》', '《望天门山》', '《望庐山瀑布》', '《静夜思》'],
+        answer: 0,
+        explain: '出自李白《早发白帝城》，表现船行长江三峡的轻快与诗人喜悦的心情。',
+        hints: ['诗句开头提到了“白帝”和早晨出发（朝辞）。', '诗名里有“白帝城”。']
+      },
+      {
+        id: 'ch-q18', subject: 'chinese', tag: '修辞', level: 1,
+        prompt: '“风儿轻轻地抚摸着小草的脸庞。”这句话运用了什么修辞手法？',
+        options: ['拟人', '比喻', '反问', '夸张'],
+        answer: 0,
+        explain: '把风和小草当成人来写，“抚摸”“脸庞”赋予了它们人的动作和特征，属于拟人。',
+        hints: ['风会“抚摸”，小草有“脸庞”，像谁一样？', '把事物当成人来写。']
+      },
+      {
+        id: 'ch-q19', subject: 'chinese', tag: '传统文化', level: 1,
+        prompt: '我国古代的“文房四宝”指的是笔、墨、纸和什么？',
+        options: ['砚', '书', '画', '印'],
+        answer: 0,
+        explain: '文房四宝指毛笔、墨、宣纸、砚台，是中国传统书画书写工具。',
+        hints: ['用来研墨的石头器皿。', '读音是 yàn。']
+      },
+      {
+        id: 'ch-q20', subject: 'chinese', tag: '寓言成语', level: 2,
+        prompt: '《陶罐和铁罐》的故事告诉我们一个什么道理？',
+        options: ['每个人都有长处和短处，要善于看到别人的长处', '铁罐比陶罐更坚硬所以最厉害', '东西越贵越好', '陶罐永远不会碎'],
+        answer: 0,
+        explain: '骄傲的铁罐最终氧化消失，谦虚的陶罐却保存下来，说明要正视自己的短处、尊重他人长处。',
+        hints: ['铁罐总是嘲笑陶罐易碎，最后结果怎样？', '尺有所短，寸有所长。']
       }
     ],
 
@@ -211,6 +243,70 @@
         options: ['9 厘米', '6 厘米', '12 厘米', '18 厘米'],
         answer: 0,
         explain: '正方形四条边相等，边长 = 36 ÷ 4 = 9 厘米。'
+      },
+      {
+        id: 'ma-q13', subject: 'math', tag: '质量单位', level: 0,
+        prompt: '一头大象约重 4 吨，4 吨等于多少千克？',
+        options: ['4000 千克', '400 千克', '40 千克', '40000 千克'],
+        answer: 0,
+        explain: '1 吨 = 1000 千克，所以 4 吨 = 4000 千克。',
+        hints: ['1 吨是多少千克？', '在 4 后面添三个 0。']
+      },
+      {
+        id: 'ma-q14', subject: 'math', tag: '两位数乘法', level: 1,
+        prompt: '学校报告厅每排有 25 个座位，一共有 12 排，报告厅能坐多少人？',
+        options: ['300 人', '250 人', '325 人', '275 人'],
+        answer: 0,
+        explain: '25 × 12 = 25 × 4 × 3 = 100 × 3 = 300（人）。',
+        hints: ['把 12 拆成 4 × 3，先算 25 × 4 = 100。', '100 再乘 3。']
+      },
+      {
+        id: 'ma-q15', subject: 'math', tag: '平年闰年', level: 1,
+        prompt: '下面哪一年是闰年（2 月有 29 天）？',
+        options: ['2024 年', '2023 年', '2025 年', '2026 年'],
+        answer: 0,
+        explain: '公历年份是 4 的倍数（非整百年）就是闰年，2024 ÷ 4 = 506 没有余数。',
+        hints: ['四年一闰，看看哪一年能被 4 整除。', '24 除以 4 正好除尽。']
+      },
+      {
+        id: 'ma-q16', subject: 'math', tag: '24 时计时法', level: 1,
+        prompt: '下午 3 时 45 分用 24 时计时法表示是？',
+        options: ['15:45', '13:45', '3:45', '16:45'],
+        answer: 0,
+        explain: '下午时间换算成 24 时计时法要加 12 小时：3 + 12 = 15，即 15:45。',
+        hints: ['下午时间在小时上加 12。', '3 加 12 等于 15。']
+      },
+      {
+        id: 'ma-q17', subject: 'math', tag: '面积单位换算', level: 2,
+        prompt: '3 平方米等于多少平方分米？',
+        options: ['300 平方分米', '30 平方分米', '3000 平方分米', '30000 平方分米'],
+        answer: 0,
+        explain: '相邻两个常用面积单位之间的进率是 100，1 平方米 = 100 平方分米，3 平方米 = 300 平方分米。',
+        hints: ['1 米 = 10 分米，10 × 10 = 100。', '面积单位进率是 100 哦。']
+      },
+      {
+        id: 'ma-q18', subject: 'math', tag: '三位数除以一位数', level: 1,
+        prompt: '把 248 本图书平均分给 4 个班，每个班分到多少本？',
+        options: ['62 本', '64 本', '52 本', '61 本'],
+        answer: 0,
+        explain: '240 ÷ 4 = 60，8 ÷ 4 = 2，合起来 60 + 2 = 62（本）。',
+        hints: ['把 248 拆成 240 和 8 分别除以 4。', '60 加 2 等于多少？']
+      },
+      {
+        id: 'ma-q19', subject: 'math', tag: '分数加减', level: 1,
+        prompt: '计算 3/7 + 2/7 = ？',
+        options: ['5/7', '5/14', '1/7', '6/7'],
+        answer: 0,
+        explain: '同分母分数相加，分母不变，分子相加：(3 + 2)/7 = 5/7。',
+        hints: ['分母 7 保持不变。', '只把分子 3 和 2 加起来。']
+      },
+      {
+        id: 'ma-q20', subject: 'math', tag: '集合重叠', level: 2,
+        prompt: '三（1）班参加绘画组的有 12 人，参加书法组的有 10 人，两项都参加的有 4 人，参加这两项的一共有多少人？',
+        options: ['18 人', '22 人', '14 人', '26 人'],
+        answer: 0,
+        explain: '12 + 10 - 4 = 18（人），两项都参加的 4 人被算了两次，要减去 4。',
+        hints: ['把 12 和 10 加起来后，有 4 个人被重复数了。', '22 减去重复的 4 人。']
       }
     ],
 
@@ -312,6 +408,54 @@
         options: ['长颈鹿', '斑马', '猴子', '熊'],
         answer: 0,
         explain: 'giraffe 是长颈鹿，It is so tall!'
+      },
+      {
+        id: 'en-q15', subject: 'english', tag: '单词 · 数字', level: 0, speakText: 'twenty',
+        prompt: '英文数字 "twenty" 表示多少？',
+        options: ['20', '12', '2', '30'],
+        answer: 0,
+        explain: 'twelve 是 12，twenty 是 20，thirty 是 30。',
+        hints: ['以 -ty 结尾表示整十数。', '比 nineteen 多 1。']
+      },
+      {
+        id: 'en-q16', subject: 'english', tag: '单词 · 食物', level: 0, speakText: 'watermelon',
+        prompt: '夏天冰冰凉凉的水果 "watermelon" 是什么？',
+        options: ['西瓜', '菠萝', '芒果', '樱桃'],
+        answer: 0,
+        explain: 'water（水）+ melon（瓜）= watermelon（西瓜）。',
+        hints: ['前面是 water（水），后面是 melon（瓜）。', '水分很足的绿色大圆瓜。']
+      },
+      {
+        id: 'en-q17', subject: 'english', tag: '日常对话', level: 1, speakText: 'Happy birthday!',
+        prompt: '好朋友过生日，你对他说 "Happy birthday!"，他通常会回答？',
+        options: ['Thank you!', 'You are welcome.', 'See you!', 'Good morning!'],
+        answer: 0,
+        explain: '收到别人的生日祝福时，礼貌的回应是 Thank you!（谢谢你！）。',
+        hints: ['别人祝你生日快乐，你要表示感谢。', '谢谢的英文怎么说？']
+      },
+      {
+        id: 'en-q18', subject: 'english', tag: '动词短语', level: 1, speakText: 'Open your book',
+        prompt: '上课时老师说 "Open your book!"，意思是？',
+        options: ['打开你的书', '合上你的书', '背上书包', '站起来'],
+        answer: 0,
+        explain: 'open 打开，book 书；合上书是 Close your book。',
+        hints: ['open 和 close 是一对反义词。', '准备看书时要先做什么动作？']
+      },
+      {
+        id: 'en-q19', subject: 'english', tag: '形容词', level: 1, speakText: 'fat and thin',
+        prompt: '形容小猪胖乎乎的用 "fat"，它的反义词（瘦的）是？',
+        options: ['thin', 'tall', 'long', 'small'],
+        answer: 0,
+        explain: 'fat（胖的）的反义词是 thin（瘦的）。',
+        hints: ['以 th- 开头。', '和 fat 是一对反义词。']
+      },
+      {
+        id: 'en-q20', subject: 'english', tag: '句型', level: 2, speakText: 'Do you like pears?',
+        prompt: '别人问 "Do you like pears?"，如果你喜欢，应该怎么回答？',
+        options: ['Yes, I do.', 'Yes, I am.', 'No, I am not.', 'Yes, it is.'],
+        answer: 0,
+        explain: 'Do you ...? 开头的一般疑问句，肯定回答用 Yes, I do.，否定回答用 No, I don\'t.。',
+        hints: ['问句是用 Do 开头的。', '用什么助动词问，就用什么助动词答。']
       }
     ],
 
@@ -399,6 +543,70 @@
         options: ['变快', '变慢', '不变', '向上滑'],
         answer: 0,
         explain: '斜面坡度越大，物体在斜面上向下滑动或滚动的速度越快。'
+      },
+      {
+        id: 'sc-q13', subject: 'science', tag: '蒸发', level: 0,
+        prompt: '把湿衣服晾在有风、有太阳的地方干得更快，这是因为水分发生了什么现象？',
+        options: ['蒸发', '结冰', '融化', '凝结'],
+        answer: 0,
+        explain: '液态水变成气态水蒸气散发到空气中的过程叫蒸发，温度高、通风好会加快蒸发。',
+        hints: ['水变成了看不见的水蒸气跑到空气里去了。', '雨后地面变干也是同一个现象。']
+      },
+      {
+        id: 'sc-q14', subject: 'science', tag: '动物分类', level: 1,
+        prompt: '下面哪种动物属于哺乳动物（胎生、用乳汁哺育幼崽）？',
+        options: ['海豚', '金鱼', '企鹅', '青蛙'],
+        answer: 0,
+        explain: '海豚虽然生活在海里，但用肺呼吸、胎生哺乳，属于哺乳动物；金鱼是鱼类，企鹅是鸟类，青蛙是两栖动物。',
+        hints: ['它生活在海里，却要浮出水面用肺呼吸。', '不是鱼类哦。']
+      },
+      {
+        id: 'sc-q15', subject: 'science', tag: '昆虫特征', level: 1,
+        prompt: '蚂蚁、蝴蝶、蜜蜂等昆虫的身体通常分成头、胸、腹三部分，它们一共有几条腿？',
+        options: ['6 条', '4 条', '8 条', '2 条'],
+        answer: 0,
+        explain: '昆虫的共同特征是身体分头、胸、腹三部分，胸部有三对（6 条）足。蜘蛛有 8 条腿，不属于昆虫。',
+        hints: ['胸部有 3 对足。', '3 乘以 2 等于几？']
+      },
+      {
+        id: 'sc-q16', subject: 'science', tag: '月相变化', level: 1,
+        prompt: '农历每个月十五、十六的夜晚，我们通常能看到的月相是？',
+        options: ['满月（圆月）', '新月（看不见）', '上弦月（半圆）', '蛾眉月（弯弯的）'],
+        answer: 0,
+        explain: '农历十五、十六地球位于太阳和月球之间，月球亮面正对地球，看到的是满月。',
+        hints: ['中秋节就是农历八月十五。', '月亮又大又圆。']
+      },
+      {
+        id: 'sc-q17', subject: 'science', tag: '水资源', level: 1,
+        prompt: '地球表面大部分被海洋覆盖，海洋面积大约占地球表面积的百分之多少？',
+        options: ['约 70%（七分海洋三分陆地）', '约 30%', '约 10%', '约 50%'],
+        answer: 0,
+        explain: '地球表面约 71% 是海洋、29% 是陆地，所以从太空看地球是一颗美丽的蓝色星球。',
+        hints: ['常说“七分海洋，三分陆地”。', '海洋面积远远大于陆地。']
+      },
+      {
+        id: 'sc-q18', subject: 'science', tag: '空气质量', level: 2,
+        prompt: '把一个瘪篮球充满气后放到天平上称，它的重量会比没充气时？',
+        options: ['更重一些', '更轻一些', '完全一样', '飞起来称不到'],
+        answer: 0,
+        explain: '空气虽然看不见摸不着，但它也是有质量的，充进大量压缩空气后篮球会变重。',
+        hints: ['空气有质量吗？', '充进去的空气也算在总重量里。']
+      },
+      {
+        id: 'sc-q19', subject: 'science', tag: '测量工具', level: 0,
+        prompt: '气象站用来测量一天下了多少毫米雨的工具叫做？',
+        options: ['雨量器', '温度计', '风向标', '指南针'],
+        answer: 0,
+        explain: '雨量器用直筒收集雨水并读取刻度，以毫米为单位衡量降雨量。',
+        hints: ['名字里直接带有“雨量”两个字。', '温度计测温度，风向标测风向。']
+      },
+      {
+        id: 'sc-q20', subject: 'science', tag: '加快溶解', level: 2,
+        prompt: '想让一杯水里的冰糖最快溶解，下面哪种方法效果最好？',
+        options: ['把冰糖碾碎放进热水里不停搅拌', '整块放进冷水里不动', '整块放进温水里不动', '碾碎后放进冷水里不动'],
+        answer: 0,
+        explain: '碾碎（增大接触面积）、用热水（升高温度）和搅拌三种方法同时使用，溶解速度最快。',
+        hints: ['加快溶解有三大法宝：切碎、加热、搅拌。', '三个法宝同时用最快。']
       }
     ]
   };
@@ -837,12 +1045,17 @@
     };
   }
 
-  // 英语听音选词动态题库（配合 speechSynthesis 练听力）
+  // 英语听音选词动态题库（配合 speechSynthesis 练听力，36 个高频词）
   const LISTENING_WORDS = [
     ['elephant', '大象'], ['giraffe', '长颈鹿'], ['rabbit', '兔子'], ['panda', '熊猫'],
+    ['tiger', '老虎'], ['monkey', '猴子'], ['dolphin', '海豚'], ['penguin', '企鹅'],
     ['apple', '苹果'], ['banana', '香蕉'], ['strawberry', '草莓'], ['watermelon', '西瓜'],
+    ['orange', '橙子'], ['grape', '葡萄'], ['peach', '桃子'], ['tomato', '西红柿'],
     ['eraser', '橡皮'], ['pencil', '铅笔'], ['ruler', '尺子'], ['schoolbag', '书包'],
-    ['library', '图书馆'], ['playground', '操场'], ['sunny', '晴朗的'], ['rainy', '下雨的']
+    ['notebook', '笔记本'], ['crayon', '蜡笔'], ['library', '图书馆'], ['playground', '操场'],
+    ['classroom', '教室'], ['hospital', '医院'], ['museum', '博物馆'], ['bookstore', '书店'],
+    ['sunny', '晴朗的'], ['rainy', '下雨的'], ['windy', '有风的'], ['snowy', '下雪的'],
+    ['spring', '春天'], ['summer', '夏天'], ['autumn', '秋天'], ['winter', '冬天']
   ];
 
   function generateDynamicListening(rng) {
@@ -871,7 +1084,7 @@
     };
   }
 
-  // 语文古诗/名句字块拼图题库（经典公版古诗，1-6 年级通用）
+  // 语文古诗/名句字块拼图题库（24 首经典公版古诗，1-6 年级通用）
   const POETRY_TILE_BANK = [
     { id: 'po-1', poem: '《咏鹅》', lead: '鹅，鹅，鹅，曲项向天歌。', line: '白毛浮绿水', extra: ['清', '红'] },
     { id: 'po-2', poem: '《静夜思》', lead: '举头望明月，', line: '低头思故乡', extra: ['明', '家'] },
@@ -884,7 +1097,19 @@
     { id: 'po-9', poem: '《望庐山瀑布》', lead: '飞流直下三千尺，', line: '疑是银河落九天', extra: ['水', '云'] },
     { id: 'po-10', poem: '《小池》', lead: '小荷才露尖尖角，', line: '早有蜻蜓立上头', extra: ['池', '夏'] },
     { id: 'po-11', poem: '《泊船瓜洲》', lead: '春风又绿江南岸，', line: '明月何时照我还', extra: ['家', '风'] },
-    { id: 'po-12', poem: '《竹石》', lead: '咬定青山不放松，', line: '立根原在破岩中', extra: ['竹', '风'] }
+    { id: 'po-12', poem: '《竹石》', lead: '咬定青山不放松，', line: '立根原在破岩中', extra: ['竹', '风'] },
+    { id: 'po-13', poem: '《梅花》', lead: '墙角数枝梅，', line: '凌寒独自开', extra: ['雪', '香'] },
+    { id: 'po-14', poem: '《回乡偶书》', lead: '少小离家老大回，', line: '乡音无改鬓毛衰', extra: ['童', '老'] },
+    { id: 'po-15', poem: '《赠汪伦》', lead: '桃花潭水深千尺，', line: '不及汪伦送我情', extra: ['友', '舟'] },
+    { id: 'po-16', poem: '《游子吟》', lead: '谁言寸草心，', line: '报得三春晖', extra: ['母', '暖'] },
+    { id: 'po-17', poem: '《草》', lead: '野火烧不尽，', line: '春风吹又生', extra: ['绿', '芽'] },
+    { id: 'po-18', poem: '《咏柳》', lead: '不知细叶谁裁出，', line: '二月春风似剪刀', extra: ['绿', '丝'] },
+    { id: 'po-19', poem: '《晓出净慈寺送林子方》', lead: '接天莲叶无穷碧，', line: '映日荷花别样红', extra: ['湖', '夏'] },
+    { id: 'po-20', poem: '《元日》', lead: '爆竹声中一岁除，', line: '春风送暖入屠苏', extra: ['年', '桃'] },
+    { id: 'po-21', poem: '《惠崇春江晚景》', lead: '竹外桃花三两枝，', line: '春江水暖鸭先知', extra: ['河', '风'] },
+    { id: 'po-22', poem: '《题西林壁》', lead: '不识庐山真面目，', line: '只缘身在此山中', extra: ['云', '峰'] },
+    { id: 'po-23', poem: '《枫桥夜泊》', lead: '姑苏城外寒山寺，', line: '夜半钟声到客船', extra: ['月', '江'] },
+    { id: 'po-24', poem: '《春夜喜雨》', lead: '随风潜入夜，', line: '润物细无声', extra: ['春', '雨'] }
   ];
 
   function shuffleArray(arr, rng) {
@@ -929,11 +1154,15 @@
     };
   }
 
-  // 英语听音拼词题库（4~7 字母高频核心词）
+  // 英语听音拼词题库（28 个 4~7 字母高频核心词）
   const SPELLING_WORDS = [
     ['apple', '苹果'], ['panda', '熊猫'], ['tiger', '老虎'], ['water', '水'],
     ['green', '绿色'], ['ruler', '尺子'], ['book', '书'], ['sunny', '晴朗的'],
-    ['happy', '开心的'], ['music', '音乐'], ['bread', '面包'], ['river', '河流']
+    ['happy', '开心的'], ['music', '音乐'], ['bread', '面包'], ['river', '河流'],
+    ['rabbit', '兔子'], ['monkey', '猴子'], ['flower', '花朵'], ['school', '学校'],
+    ['friend', '朋友'], ['family', '家庭'], ['winter', '冬天'], ['summer', '夏天'],
+    ['spring', '春天'], ['autumn', '秋天'], ['planet', '行星'], ['forest', '森林'],
+    ['bridge', '桥梁'], ['window', '窗户'], ['pencil', '铅笔'], ['eraser', '橡皮']
   ];
 
   function generateDynamicSpelling(rng) {
@@ -1042,8 +1271,12 @@
   };
   for (const [subject, bank] of Object.entries(BUILTIN_QUESTIONS)) {
     bank.forEach((q, i) => {
-      q.level = levels[subject][i];
-      q.hints = clues[subject][i].split('|');
+      if (q.level === undefined && levels[subject][i] !== undefined) {
+        q.level = levels[subject][i];
+      }
+      if (!q.hints && clues[subject][i]) {
+        q.hints = clues[subject][i].split('|');
+      }
     });
   }
 
@@ -1073,7 +1306,7 @@
     category: 'grade',
     grade: '三年级',
     gradeNum: 3,
-    desc: '内置语数英科 54 道经典题 + 动态数学题，覆盖三年级核心知识点。',
+    desc: '内置语数英科 80 道经典题 + 动态数学题，覆盖三年级核心知识点。',
     defaultEnabled: true,
     questions: Object.values(BUILTIN_QUESTIONS).flat()
   });

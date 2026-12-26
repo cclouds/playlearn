@@ -34,7 +34,13 @@ test('all registered question packs have unique IDs and valid options', () => {
       assert.equal(new Set(q.options).size, q.options.length, q.id);
     }
   }
-  assert.equal(ids.size, 158);
+  assert.equal(ids.size, 444);
+  for (const id of ['grade1-starter', 'grade2-bridge', 'grade4-preview', 'grade5-advance', 'grade6-sprint']) {
+    assert.equal(Questions.QUESTION_PACKS.get(id).questions.length, 60, id);
+  }
+  assert.equal(Questions.QUESTION_PACKS.get('grade3-core').questions.length, 80);
+  assert.equal(Questions.QUESTION_PACKS.get('poetry-idiom').questions.length, 32);
+  assert.equal(Questions.QUESTION_PACKS.get('math-thinking').questions.length, 32);
 });
 
 test('switching enabled packs changes questions drawn in both games and falls back safely', () => {

@@ -142,7 +142,7 @@
       }
 
       this.state.recentQuestionIds.push(q.id);
-      if (this.state.recentQuestionIds.length > 16) this.state.recentQuestionIds.shift();
+      if (this.state.recentQuestionIds.length > 40) this.state.recentQuestionIds.shift();
 
       // 随着击碎数增多，流星下落速度略微加快（下限 11 秒）
       const fallTime = Math.max(11, METEOR_FALL_SECONDS - Math.floor(this.state.cleared / 6));

@@ -578,7 +578,7 @@
         recentIds: this.state.recentQuestionIds
       });
       this.state.recentQuestionIds.push(q.id);
-      if (this.state.recentQuestionIds.length > 16) this.state.recentQuestionIds.shift();
+      if (this.state.recentQuestionIds.length > 40) this.state.recentQuestionIds.shift();
       return q;
     }
 

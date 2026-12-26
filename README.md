@@ -64,7 +64,7 @@ Node.js 22+ 下运行单元测试：
 npm test
 ```
 
-四款游戏共享 `public/shared/questions.js` 及 `public/shared/packs/*.js` 内置题库包（共 8 个包：小学 1–6 年级全科包 + 2 个专题强化包，总计 158 道固定题 + 8 类动态数学考点 + 英语听音选词，纯数字口算题支持大按钮数字键盘填空），学习档案与备份逻辑分别位于 `public/shared/profile.js`、`public/shared/backup.js`。
+四款游戏共享 `public/shared/questions.js` 及 `public/shared/packs/*.js` 内置题库包（共 8 个包：小学 1–6 年级全科包 + 2 个专题强化包，总计 444 道固定题 + 24 首古诗字块拼图 + 36 组英语听音选词 + 28 组英语听音拼词 + 全年级自适应动态数学题），学习档案与备份逻辑分别位于 `public/shared/profile.js`、`public/shared/backup.js`。
 
 手动验收建议在独立浏览器配置下进行，避免覆盖日常存档：
 

@@ -1,6 +1,6 @@
 {
   "name": "playlearn",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "面向小学 1-6 年级家庭的开源亲子学习网页游戏大厅（零第三方运行依赖），包含方块学园、精灵岛冒险、精灵自走棋与知识流星雨。",
   "license": "MIT",
   "repository": {
