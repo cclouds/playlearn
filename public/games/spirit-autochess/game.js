@@ -498,6 +498,7 @@
 
       const q = Questions.pickQuestion(chosenSubject, {
         rng: this.rng,
+        storage: this.storage,
         enabledPacks,
         customQuestions,
         wrongQueue,

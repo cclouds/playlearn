@@ -134,6 +134,7 @@
 
         q = Questions.pickQuestion(subject, {
           rng: this.rng,
+          storage: this.storage,
           enabledPacks,
           customQuestions,
           wrongQueue,

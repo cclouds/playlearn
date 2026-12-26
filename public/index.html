@@ -66,7 +66,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 2.5 · 444 道全年级题库 + 动态互动出题</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 2.6 · 444 道全年级题库 + AI 自动出题引擎</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -203,8 +203,42 @@
     </form>
 
     <div class="ai-box">
-      <h3 class="panel-title" style="margin-top:0">✨ AI 辅助出题（零费用无限扩题）</h3>
-      <p class="sub-note" style="margin-bottom:8px">选好年级与知识点，一键复制指令发给豆包 / DeepSeek / ChatGPT / Gemini，把 AI 回复直接粘贴到下方导入框即可生成题库包。</p>
+      <div class="ai-head">
+        <h3 class="panel-title" style="margin:0">🤖 AI 自动出题引擎（大模型无限新题）</h3>
+        <span class="ai-cache-pill" id="ai-cache-badge">实时缓存 0 题</span>
+      </div>
+      <p class="sub-note" style="margin:0">填好大模型接口即可在游戏内<b>自动静默补题</b>或<b>一键生成题库包</b>；不想配 Key 也可点「复制指令」手动粘贴导入。API Key 仅保存在本机浏览器，备份时绝不导出。</p>
+
+      <details class="ai-config-details" id="ai-config-details">
+        <summary>⚙️ 配置大模型接口（DeepSeek / 通义千问 / 智谱 / Kimi / OpenAI / 本地 Ollama）</summary>
+        <div class="ai-config-body">
+          <div class="ai-config-grid">
+            <select id="ai-provider" aria-label="大模型预设">
+              <option value="deepseek">DeepSeek（深度求索）</option>
+              <option value="qwen">通义千问（阿里云百炼）</option>
+              <option value="zhipu">智谱 GLM</option>
+              <option value="kimi">Kimi（月之暗面）</option>
+              <option value="openai">OpenAI</option>
+              <option value="ollama">本地 Ollama（免费离线）</option>
+              <option value="custom">自定义 OpenAI 兼容接口</option>
+            </select>
+            <input id="ai-model" type="text" placeholder="模型名（如 deepseek-chat）" autocomplete="off">
+          </div>
+          <input id="ai-base-url" type="url" placeholder="接口 Base URL（如 https://api.deepseek.com/v1）" autocomplete="off">
+          <input id="ai-api-key" type="password" placeholder="API Key（仅存本机浏览器，Ollama 可留空）" autocomplete="off">
+          <label class="ai-toggle-row">
+            <input type="checkbox" id="ai-auto-refill" checked>
+            <span>🎮 开启游戏内自动后台补题（玩游戏时新题快用完自动静默生成，零卡顿）</span>
+          </label>
+          <div class="ai-config-actions">
+            <button type="button" class="mini-btn ai-save-btn" id="ai-save-cfg-btn">💾 保存配置</button>
+            <button type="button" class="mini-btn" id="ai-test-btn">🔌 测试连接</button>
+            <button type="button" class="mini-btn" id="ai-clear-cache-btn">🧹 清空 AI 缓存</button>
+          </div>
+          <p class="backup-status" id="ai-config-status" role="status" aria-live="polite"></p>
+        </div>
+      </details>
+
       <div class="ai-grid">
         <select id="ai-grade" aria-label="年级">
           <option value="一年级">一年级</option>
@@ -230,7 +264,11 @@
       </div>
       <div class="ai-topic-row">
         <input id="ai-topic" type="text" placeholder="知识点或单元主题（如：期中综合复习 / 乘法分配律 / Unit 3）" maxlength="30">
-        <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">📋 生成并复制指令</button>
+      </div>
+      <div class="ai-action-row">
+        <button type="button" class="mini-btn ai-gen-btn" id="ai-generate-btn">⚡ 立即 AI 生成题库包</button>
+        <button type="button" class="mini-btn ai-variant-btn" id="ai-wrong-variant-btn">🎯 错题举一反三</button>
+        <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">📋 免 Key 复制指令</button>
       </div>
       <textarea id="ai-prompt-preview" class="ai-preview" rows="4" readonly hidden></textarea>
     </div>
@@ -304,6 +342,7 @@
 <script src="shared/packs/poetry-idiom.js"></script>
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
+<script src="shared/ai-engine.js"></script>
 <script src="shared/backup.js"></script>
 <script src="shared/audio.js"></script>
 <script src="hall.js"></script>

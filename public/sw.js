@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v2.5';
+const CACHE_NAME = 'playlearn-cache-v2.6';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const PRECACHE_ASSETS = [
   './manifest.webmanifest',
   './shared/questions.js',
   './shared/profile.js',
+  './shared/ai-engine.js',
   './shared/backup.js',
   './shared/audio.js',
   './shared/quiz-ui.js',

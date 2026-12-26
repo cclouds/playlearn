@@ -1,0 +1,446 @@
+/* PlayLearn · AI 自动出题引擎（纯前端零后端，直连 OpenAI 兼容接口 + 后台静默补题） */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('./profile.js'));
+  } else {
+    root.PlayLearnAI = factory(root.PlayLearnProfile);
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Profile) {
+  const AI_CONFIG_KEY = 'playlearn-ai-config-v1';
+  const AI_CACHE_KEY = 'playlearn-ai-cache-v1';
+  const MAX_CACHED_QUESTIONS = 120;
+  const REFILL_THRESHOLD = 4;
+  const REFILL_COOLDOWN_MS = 45000;
+
+  const PROVIDERS = [
+    {
+      id: 'deepseek',
+      name: 'DeepSeek（深度求索）',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-chat',
+      requiresKey: true,
+      note: '性价比极高，支持浏览器直连'
+    },
+    {
+      id: 'qwen',
+      name: '通义千问（阿里云百炼）',
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      model: 'qwen-plus',
+      requiresKey: true,
+      note: '中文语文古诗与小学数学表现优秀'
+    },
+    {
+      id: 'zhipu',
+      name: '智谱 GLM',
+      baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+      model: 'glm-4-flash',
+      requiresKey: true,
+      note: 'glm-4-flash 速度快、成本极低'
+    },
+    {
+      id: 'kimi',
+      name: 'Kimi（月之暗面）',
+      baseUrl: 'https://api.moonshot.cn/v1',
+      model: 'moonshot-v1-8k',
+      requiresKey: true,
+      note: '中文理解与解析详尽'
+    },
+    {
+      id: 'openai',
+      name: 'OpenAI',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-4o-mini',
+      requiresKey: true,
+      note: '英语出题表现优异'
+    },
+    {
+      id: 'ollama',
+      name: '本地 Ollama（免费离线）',
+      baseUrl: 'http://localhost:11434/v1',
+      model: 'qwen2.5:7b',
+      requiresKey: false,
+      note: '零 API 费用，需本机启动 Ollama 并允许跨域'
+    },
+    {
+      id: 'custom',
+      name: '自定义 OpenAI 兼容接口',
+      baseUrl: '',
+      model: '',
+      requiresKey: false,
+      note: '支持任意代理/中转/自建兼容接口'
+    }
+  ];
+
+  const SUBJECT_NAMES = {
+    chinese: '语文',
+    math: '数学',
+    english: '英语',
+    science: '科学'
+  };
+
+  const inFlightSubjects = new Set();
+  const lastRefillTime = new Map();
+
+  function safeParse(raw) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function getProviderPreset(id) {
+    return PROVIDERS.find(p => p.id === id) || PROVIDERS[0];
+  }
+
+  function isLocalUrl(url) {
+    return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(String(url || '').trim());
+  }
+
+  function loadConfig(storage) {
+    const fallback = {
+      provider: 'deepseek',
+      baseUrl: 'https://api.deepseek.com/v1',
+      model: 'deepseek-chat',
+      apiKey: '',
+      autoRefill: true
+    };
+    if (!storage || typeof storage.getItem !== 'function') return fallback;
+    const saved = safeParse(storage.getItem(AI_CONFIG_KEY));
+    if (!saved || typeof saved !== 'object') return fallback;
+    return {
+      provider: String(saved.provider || 'deepseek'),
+      baseUrl: String(saved.baseUrl || '').trim(),
+      model: String(saved.model || '').trim(),
+      apiKey: String(saved.apiKey || '').trim(),
+      autoRefill: saved.autoRefill !== false
+    };
+  }
+
+  function saveConfig(storage, partial) {
+    const current = loadConfig(storage);
+    const next = {
+      provider: String(partial.provider ?? current.provider).trim() || 'custom',
+      baseUrl: String(partial.baseUrl ?? current.baseUrl).trim().replace(/\/+$/, ''),
+      model: String(partial.model ?? current.model).trim(),
+      apiKey: String(partial.apiKey ?? current.apiKey).trim(),
+      autoRefill: partial.autoRefill !== undefined ? Boolean(partial.autoRefill) : current.autoRefill
+    };
+    if (storage && typeof storage.setItem === 'function') {
+      try {
+        storage.setItem(AI_CONFIG_KEY, JSON.stringify(next));
+      } catch (_) {}
+    }
+    return next;
+  }
+
+  function clearConfig(storage) {
+    if (storage && typeof storage.removeItem === 'function') {
+      try {
+        storage.removeItem(AI_CONFIG_KEY);
+      } catch (_) {}
+    }
+  }
+
+  function isConfigured(storage, overrideCfg) {
+    const cfg = overrideCfg || loadConfig(storage);
+    if (!cfg.baseUrl || !cfg.model) return false;
+    if (!/^https?:\/\//i.test(cfg.baseUrl)) return false;
+    const preset = PROVIDERS.find(p => p.id === cfg.provider);
+    const needKey = preset ? preset.requiresKey : !isLocalUrl(cfg.baseUrl);
+    if (needKey && !cfg.apiKey) return false;
+    return true;
+  }
+
+  function buildGenerationMessages(opts) {
+    const o = opts || {};
+    const grade = String(o.grade || '三年级').trim();
+    const subject = o.subject || 'all';
+    const subjectDesc = subject === 'all'
+      ? '语文、数学、英语、科学四个学科均衡分布'
+      : `仅「${SUBJECT_NAMES[subject] || subject}」学科`;
+    const count = Math.min(25, Math.max(1, Number(o.count) || 10));
+    const topic = String(o.topic || '').trim();
+    const weakTags = Array.isArray(o.weakTags) ? o.weakTags.filter(Boolean).slice(0, 6) : [];
+    const wrongSamples = Array.isArray(o.wrongSamples) ? o.wrongSamples.filter(Boolean).slice(0, 5) : [];
+    const existingPrompts = Array.isArray(o.existingPrompts) ? o.existingPrompts.filter(Boolean).slice(-12) : [];
+
+    const system = [
+      '你是中国小学 1-6 年级全科教研出题专家，擅长编写有趣、严谨、准确、无错别字的原创单选题。',
+      '请严格只输出一个 JSON 数组，不要输出任何开场白、Markdown 标题或额外解释。',
+      '每个对象必须包含字段：subject("chinese"|"math"|"english"|"science"), tag(2-6字知识点标签), prompt(清晰题干), options(长度严格为4的字符串数组，且4个选项互不相同，第1项 options[0] 必须是唯一正确答案), answer(固定填0), explain(简明易懂的解题解析), hints(长度为2的字符串数组，由浅入深给孩子提示)。',
+      '请确保数学计算结果 100% 准确、英语拼写与语法地道、古诗与科学常识严谨无误。'
+    ].join('\n');
+
+    const userLines = [
+      `请为小学【${grade}】学生原创生成 ${count} 道单选题。`,
+      `学科要求：${subjectDesc}。`
+    ];
+    if (topic) userLines.push(`考察主题/知识点：${topic}。`);
+    if (weakTags.length > 0) {
+      userLines.push(`请优先针对以下薄弱知识点加强出题：${weakTags.join('、')}。`);
+    }
+    if (wrongSamples.length > 0) {
+      userLines.push('请参考以下错题，编写「举一反三」的同知识点新变式题（更换数字、语境或例句，不要照抄原题）：');
+      wrongSamples.forEach((p, idx) => userLines.push(`${idx + 1}. ${p}`));
+    }
+    if (existingPrompts.length > 0) {
+      userLines.push('避免与以下近期已出题目重复：');
+      existingPrompts.forEach(p => userLines.push(`- ${String(p).slice(0, 48)}`));
+    }
+    userLines.push('再次强调：只输出纯 JSON 数组，确保 options[0] 是正确答案且 4 个选项互不重复。');
+
+    return [
+      { role: 'system', content: system },
+      { role: 'user', content: userLines.join('\n') }
+    ];
+  }
+
+  function extractContentFromResponse(data) {
+    if (!data || typeof data !== 'object') return '';
+    if (Array.isArray(data.choices) && data.choices[0]) {
+      const msg = data.choices[0].message || data.choices[0].delta || {};
+      if (typeof msg.content === 'string') return msg.content;
+      if (typeof data.choices[0].text === 'string') return data.choices[0].text;
+    }
+    if (typeof data.output_text === 'string') return data.output_text;
+    return '';
+  }
+
+  async function callChatCompletion({ config, messages, maxTokens = 2400, temperature = 0.85, timeoutMs = 40000, fetchImpl }) {
+    const fetcher = fetchImpl || (typeof fetch === 'function' ? fetch : null);
+    if (!fetcher) {
+      return { ok: false, error: '当前运行环境不支持 fetch 网络请求' };
+    }
+    if (!isConfigured(null, config)) {
+      return { ok: false, error: '请先填写完整的接口地址、模型名称与 API Key' };
+    }
+
+    const endpoint = `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+    const headers = { 'Content-Type': 'application/json' };
+    if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+
+    const body = JSON.stringify({
+      model: config.model,
+      messages,
+      temperature,
+      max_tokens: maxTokens
+    });
+
+    let controller = null;
+    let timer = null;
+    if (typeof AbortController === 'function' && timeoutMs > 0) {
+      controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), timeoutMs);
+    }
+
+    const start = Date.now();
+    try {
+      const resp = await fetcher(endpoint, {
+        method: 'POST',
+        headers,
+        body,
+        signal: controller ? controller.signal : undefined
+      });
+      if (!resp.ok) {
+        let detail = '';
+        try {
+          const errText = await resp.text();
+          detail = errText.slice(0, 160);
+        } catch (_) {}
+        return {
+          ok: false,
+          status: resp.status,
+          error: `接口返回 HTTP ${resp.status}${detail ? `：${detail}` : ''}`
+        };
+      }
+      const data = await resp.json();
+      const content = extractContentFromResponse(data);
+      if (!content.trim()) {
+        return { ok: false, error: '大模型返回内容为空，请检查模型名称或配额' };
+      }
+      return { ok: true, content, latencyMs: Date.now() - start, model: data.model || config.model };
+    } catch (err) {
+      const msg = err && err.name === 'AbortError'
+        ? '请求超时，请检查网络或适当减少单次出题数量'
+        : `网络请求失败（可能是跨域 CORS 限制、地址有误或未联网）：${err && err.message ? err.message : String(err)}`;
+      return { ok: false, error: msg };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function testConnection(opts) {
+    const o = opts || {};
+    const config = o.config || loadConfig(o.storage);
+    const res = await callChatCompletion({
+      config,
+      messages: [
+        { role: 'system', content: '你是一个连接测试助手。' },
+        { role: 'user', content: '请只回复 OK' }
+      ],
+      maxTokens: 16,
+      temperature: 0,
+      timeoutMs: o.timeoutMs || 15000,
+      fetchImpl: o.fetchImpl
+    });
+    if (!res.ok) return res;
+    return { ok: true, latencyMs: res.latencyMs, model: res.model, reply: res.content.trim().slice(0, 40) };
+  }
+
+  async function generateQuestions(opts) {
+    const o = opts || {};
+    const config = o.config || loadConfig(o.storage);
+    const messages = buildGenerationMessages(o);
+    const res = await callChatCompletion({
+      config,
+      messages,
+      maxTokens: o.maxTokens || 2600,
+      temperature: o.temperature ?? 0.85,
+      timeoutMs: o.timeoutMs || 45000,
+      fetchImpl: o.fetchImpl
+    });
+    if (!res.ok) return res;
+
+    const parser = Profile && typeof Profile.parseBatchQuestions === 'function'
+      ? Profile.parseBatchQuestions
+      : null;
+    if (!parser) {
+      return { ok: false, error: '缺少题库解析模块 PlayLearnProfile' };
+    }
+
+    const parsed = parser(res.content, o.rng);
+    const filtered = parsed.items
+      .filter(q => !o.subject || o.subject === 'all' || q.subject === o.subject)
+      .map((q, idx) => Object.assign({}, q, {
+        id: `ai-${Date.now().toString(36)}-${idx}-${Math.floor((o.rng ? o.rng() : Math.random()) * 1e5)}`,
+        tag: q.tag && q.tag !== '家长出题' ? q.tag : (o.topic ? String(o.topic).slice(0, 12) : 'AI出题'),
+        source: 'ai'
+      }));
+
+    if (filtered.length === 0) {
+      return {
+        ok: false,
+        error: '大模型已响应，但未解析出有效题目，请重试或换一个模型。',
+        rawPreview: res.content.slice(0, 200),
+        errors: parsed.errors
+      };
+    }
+
+    return {
+      ok: true,
+      questions: filtered,
+      latencyMs: res.latencyMs,
+      model: res.model,
+      errors: parsed.errors
+    };
+  }
+
+  function getCachedQuestions(storage, subject) {
+    if (!storage || typeof storage.getItem !== 'function') return [];
+    const list = safeParse(storage.getItem(AI_CACHE_KEY));
+    if (!Array.isArray(list)) return [];
+    const valid = list.filter(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 2);
+    if (!subject || subject === 'all') return valid;
+    return valid.filter(q => q.subject === subject);
+  }
+
+  function appendCachedQuestions(storage, incoming) {
+    if (!storage || typeof storage.setItem !== 'function' || !Array.isArray(incoming)) {
+      return { total: 0, added: 0 };
+    }
+    const existing = getCachedQuestions(storage);
+    const seen = new Set(existing.map(q => `${q.subject}::${String(q.prompt).trim()}`));
+    let added = 0;
+    const merged = existing.slice();
+    for (const q of incoming) {
+      if (!q || !q.subject || !q.prompt || !Array.isArray(q.options) || q.options.length < 2) continue;
+      const key = `${q.subject}::${String(q.prompt).trim()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(q);
+      added += 1;
+    }
+    const trimmed = merged.length > MAX_CACHED_QUESTIONS
+      ? merged.slice(merged.length - MAX_CACHED_QUESTIONS)
+      : merged;
+    try {
+      storage.setItem(AI_CACHE_KEY, JSON.stringify(trimmed));
+    } catch (_) {}
+    return { total: trimmed.length, added };
+  }
+
+  function clearCachedQuestions(storage) {
+    if (storage && typeof storage.removeItem === 'function') {
+      try {
+        storage.removeItem(AI_CACHE_KEY);
+      } catch (_) {}
+    }
+  }
+
+  async function maybeAutoRefill(opts) {
+    const o = opts || {};
+    const storage = o.storage;
+    const subject = o.subject;
+    if (!storage || !SUBJECT_NAMES[subject]) return { triggered: false, reason: 'invalid-args' };
+
+    const cfg = loadConfig(storage);
+    if (!cfg.autoRefill || !isConfigured(storage, cfg)) {
+      return { triggered: false, reason: 'disabled-or-unconfigured' };
+    }
+
+    const recentSet = new Set(o.recentIds || []);
+    const cached = getCachedQuestions(storage, subject);
+    const freshCount = cached.filter(q => !recentSet.has(q.id)).length;
+    if (freshCount >= (o.threshold ?? REFILL_THRESHOLD)) {
+      return { triggered: false, reason: 'sufficient-cache', freshCount };
+    }
+
+    const now = typeof o.now === 'number' ? o.now : Date.now();
+    const lastTs = lastRefillTime.get(subject) || 0;
+    if (inFlightSubjects.has(subject) || (!o.ignoreCooldown && now - lastTs < REFILL_COOLDOWN_MS)) {
+      return { triggered: false, reason: 'cooldown-or-inflight' };
+    }
+
+    inFlightSubjects.add(subject);
+    lastRefillTime.set(subject, now);
+    try {
+      const gradeNames = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
+      const gradeLabel = typeof o.grade === 'number' ? (gradeNames[o.grade] || '三年级') : (o.grade || '三年级');
+      const res = await generateQuestions({
+        config: cfg,
+        grade: gradeLabel,
+        subject,
+        count: o.count || 8,
+        weakTags: o.weakTags || [],
+        existingPrompts: cached.slice(-10).map(q => q.prompt),
+        fetchImpl: o.fetchImpl,
+        rng: o.rng
+      });
+      if (!res.ok) return { triggered: true, ok: false, error: res.error };
+      const saved = appendCachedQuestions(storage, res.questions);
+      return { triggered: true, ok: true, added: saved.added, total: saved.total };
+    } finally {
+      inFlightSubjects.delete(subject);
+    }
+  }
+
+  return {
+    AI_CONFIG_KEY,
+    AI_CACHE_KEY,
+    PROVIDERS,
+    getProviderPreset,
+    loadConfig,
+    saveConfig,
+    clearConfig,
+    isConfigured,
+    buildGenerationMessages,
+    testConnection,
+    generateQuestions,
+    getCachedQuestions,
+    appendCachedQuestions,
+    clearCachedQuestions,
+    maybeAutoRefill
+  };
+});

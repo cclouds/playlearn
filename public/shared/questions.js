@@ -1363,7 +1363,7 @@
     return (BUILTIN_QUESTIONS[subject] || BUILTIN_QUESTIONS.chinese).slice();
   }
 
-  // 根据学科、启用题库包、错题池、自定义题库抽取 1 道题
+  // 根据学科、启用题库包、错题池、自定义题库与 AI 实时缓存抽取 1 道题
   function pickQuestion(subject, opts) {
     const options = opts || {};
     const rng = options.rng || Math.random;
@@ -1374,6 +1374,22 @@
       ? options.wrongQueue.filter(q => q.subject === subject)
       : [];
     const recentIds = new Set(options.recentIds || []);
+    const targetGrade = inferGradeFromPacks(options.enabledPacks);
+
+    // 0. 读取 AI 实时缓存题池，并在配置了大模型且开启自动补题时静默后台预取新题
+    const aiApi = (typeof globalThis !== 'undefined' && globalThis.PlayLearnAI) || null;
+    const aiQuestions = Array.isArray(options.aiQuestions)
+      ? options.aiQuestions.filter(q => q && q.subject === subject)
+      : (aiApi && options.storage ? aiApi.getCachedQuestions(options.storage, subject) : []);
+    if (aiApi && options.storage && options.autoRefill !== false && typeof aiApi.maybeAutoRefill === 'function') {
+      aiApi.maybeAutoRefill({
+        storage: options.storage,
+        subject,
+        grade: targetGrade,
+        recentIds: options.recentIds,
+        weakTags: options.weakTags
+      }).catch(() => {});
+    }
 
     // 1. 优先 45% 概率复现“错题通缉”题目（强化记忆）
     if (wrongQueue.length > 0 && rng() < 0.45) {
@@ -1382,8 +1398,14 @@
       return shuffleOptions(picked, rng);
     }
 
+    // 1.5 若有未做过的 AI 新题缓存，优先以 55% 概率抽取，显著降低重复感
+    const aiFresh = aiQuestions.filter(q => !options.blocked?.has(q.id) && !recentIds.has(q.id));
+    if (aiFresh.length > 0 && rng() < 0.55) {
+      const pickedAi = aiFresh[Math.floor(rng() * aiFresh.length)];
+      return shuffleOptions(pickedAi, rng);
+    }
+
     // 2. 动态互动题：数学 40% 按年级动态出题；语文 28% 古诗字块拼图；英语 20% 听音选词 + 20% 听音拼词
-    const targetGrade = inferGradeFromPacks(options.enabledPacks);
     if (subject === 'math' && rng() < 0.4) {
       const dynamic = generateDynamicMath(rng, options.level, targetGrade);
       dynamic.level = options.level ?? 1;
@@ -1415,8 +1437,8 @@
       }
     }
 
-    // 3. 合并已启用题库包 + 家长自定义题库，优先避开最近刚做过的题
-    const pool = getActivePool(subject, options.enabledPacks).concat(customQuestions);
+    // 3. 合并已启用题库包 + 家长自定义题库 + AI 缓存，优先避开最近刚做过的题
+    const pool = getActivePool(subject, options.enabledPacks).concat(customQuestions, aiQuestions);
     const available = pool.filter(q => !options.blocked?.has(q.id));
     const fresh = available.filter(q => !recentIds.has(q.id));
     const choices = fresh.length ? fresh : available;

@@ -485,7 +485,7 @@
           ? Profile.getWrongPool(this.storage, subject).filter(w => !localWrongIds.has(w.id) && !blocked.has(w.id))
           : [];
         q = Questions.pickQuestion(subject, {
-          rng: this.rng, enabledPacks, customQuestions: this.customQuestions,
+          rng: this.rng, storage: this.storage, enabledPacks, customQuestions: this.customQuestions,
           wrongQueue: crossGameWrong,
           recentIds: this.state.recentQuestionIds, blocked,
           level: this.progress(subject, role).level

@@ -3,6 +3,7 @@
   const Questions = window.PlayLearnQuestions;
   const Profile = window.PlayLearnProfile;
   const Backup = window.PlayLearnBackup;
+  const AIEngine = window.PlayLearnAI;
   const storage = window.localStorage;
 
   const helpDialog = document.getElementById('help-dialog');
@@ -272,13 +273,14 @@
       }).join('');
     }
 
-    // 同步 AI 出题助手的默认年级为当前启用的年级
+    // 同步 AI 出题助手的默认年级与配置面板状态
     if (Questions && typeof Questions.inferGradeFromPacks === 'function') {
       const gNum = Questions.inferGradeFromPacks(summary.enabledPacks);
       const gradeNames = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
       const aiGradeEl = document.getElementById('ai-grade');
       if (aiGradeEl && gradeNames[gNum]) aiGradeEl.value = gradeNames[gNum];
     }
+    renderAiConfigPanel();
 
     // 3. 共享题库列表
     const customEl = document.getElementById('custom-q-list');
@@ -597,6 +599,157 @@
     refreshHallStrip();
     setStatus(parentStatusEl, '已添加到共享题库，两款游戏均可直接抽到！', false);
   });
+
+  // AI 自动出题引擎：配置面板渲染与事件
+  const aiConfigStatusEl = document.getElementById('ai-config-status');
+  function renderAiConfigPanel() {
+    if (!AIEngine) return;
+    const cfg = AIEngine.loadConfig(storage);
+    const providerEl = document.getElementById('ai-provider');
+    const urlEl = document.getElementById('ai-base-url');
+    const modelEl = document.getElementById('ai-model');
+    const keyEl = document.getElementById('ai-api-key');
+    const autoEl = document.getElementById('ai-auto-refill');
+    const badgeEl = document.getElementById('ai-cache-badge');
+    if (providerEl) providerEl.value = cfg.provider;
+    if (urlEl) urlEl.value = cfg.baseUrl;
+    if (modelEl) modelEl.value = cfg.model;
+    if (keyEl) keyEl.value = cfg.apiKey;
+    if (autoEl) autoEl.checked = cfg.autoRefill;
+    if (badgeEl) {
+      const cached = AIEngine.getCachedQuestions(storage).length;
+      const ready = AIEngine.isConfigured(storage, cfg);
+      badgeEl.textContent = ready
+        ? `已连接 ${cfg.model} · 缓存 ${cached} 题`
+        : `未配置 API · 缓存 ${cached} 题`;
+    }
+  }
+
+  function readAiFormConfig() {
+    return {
+      provider: document.getElementById('ai-provider').value,
+      baseUrl: document.getElementById('ai-base-url').value.trim(),
+      model: document.getElementById('ai-model').value.trim(),
+      apiKey: document.getElementById('ai-api-key').value.trim(),
+      autoRefill: document.getElementById('ai-auto-refill').checked
+    };
+  }
+
+  document.getElementById('ai-provider').addEventListener('change', e => {
+    if (!AIEngine) return;
+    const preset = AIEngine.getProviderPreset(e.target.value);
+    if (preset && preset.id !== 'custom') {
+      document.getElementById('ai-base-url').value = preset.baseUrl;
+      document.getElementById('ai-model').value = preset.model;
+      setStatus(aiConfigStatusEl, `已切换预设：${preset.name}（${preset.note}）`, false);
+    }
+  });
+
+  document.getElementById('ai-save-cfg-btn').addEventListener('click', () => {
+    if (!AIEngine) return;
+    const saved = AIEngine.saveConfig(storage, readAiFormConfig());
+    renderAiConfigPanel();
+    const ready = AIEngine.isConfigured(storage, saved);
+    setStatus(
+      aiConfigStatusEl,
+      ready ? '✅ AI 出题配置已保存到本机浏览器！现在可一键生成或在游戏内自动补题。' : '已保存，但请补全接口地址、模型名或 API Key。',
+      !ready
+    );
+  });
+
+  document.getElementById('ai-test-btn').addEventListener('click', async e => {
+    if (!AIEngine) return;
+    const btn = e.currentTarget;
+    const cfg = AIEngine.saveConfig(storage, readAiFormConfig());
+    btn.disabled = true;
+    btn.textContent = '🔌 测试中…';
+    setStatus(aiConfigStatusEl, '正在连接大模型接口…', false);
+    const res = await AIEngine.testConnection({ config: cfg });
+    btn.disabled = false;
+    btn.textContent = '🔌 测试连接';
+    renderAiConfigPanel();
+    if (res.ok) {
+      setStatus(aiConfigStatusEl, `✅ 连接成功！（${res.model}，耗时 ${res.latencyMs}ms）`, false);
+    } else {
+      setStatus(aiConfigStatusEl, `❌ 连接失败：${res.error}`, true);
+    }
+  });
+
+  document.getElementById('ai-clear-cache-btn').addEventListener('click', () => {
+    if (!AIEngine) return;
+    AIEngine.clearCachedQuestions(storage);
+    renderAiConfigPanel();
+    setStatus(aiConfigStatusEl, '已清空本地 AI 实时缓存题目。', false);
+  });
+
+  async function runDirectAiGeneration({ variantMode }) {
+    if (!AIEngine) return;
+    const cfg = AIEngine.saveConfig(storage, readAiFormConfig());
+    if (!AIEngine.isConfigured(storage, cfg)) {
+      const details = document.getElementById('ai-config-details');
+      if (details) details.open = true;
+      setStatus(parentStatusEl, '请先在上方「⚙️ 配置大模型接口」填入 API Key（或选择本地 Ollama）后再一键生成。', true);
+      return;
+    }
+
+    const grade = document.getElementById('ai-grade').value;
+    const subject = document.getElementById('ai-subject').value;
+    const count = Number(document.getElementById('ai-count').value) || 10;
+    const topicInput = document.getElementById('ai-topic').value.trim();
+    const wrongPool = Profile.getWrongPool(storage);
+    const summary = Profile.getSummary(storage);
+
+    if (variantMode && wrongPool.length === 0 && summary.weakTags.length === 0) {
+      setStatus(parentStatusEl, '当前还没有错题记录，先玩一局游戏积累错题，或直接点击「⚡ 立即 AI 生成题库包」吧！', true);
+      return;
+    }
+
+    const genBtn = document.getElementById('ai-generate-btn');
+    const varBtn = document.getElementById('ai-wrong-variant-btn');
+    genBtn.disabled = true;
+    varBtn.disabled = true;
+    setStatus(parentStatusEl, `🤖 正在调用 ${cfg.model} 生成 ${count} 道新题，请稍候（约 5–15 秒）…`, false);
+
+    const res = await AIEngine.generateQuestions({
+      config: cfg,
+      grade,
+      subject: variantMode ? 'all' : subject,
+      count,
+      topic: variantMode ? '错题举一反三专项巩固' : (topicInput || '单元综合复习'),
+      weakTags: summary.weakTags.map(t => `${t.subjectLabel}-${t.tag}`),
+      wrongSamples: variantMode ? wrongPool.slice(0, 5).map(w => w.prompt) : [],
+      existingPrompts: AIEngine.getCachedQuestions(storage).slice(-12).map(q => q.prompt)
+    });
+
+    genBtn.disabled = false;
+    varBtn.disabled = false;
+
+    if (!res.ok) {
+      setStatus(parentStatusEl, `AI 生成失败：${res.error}`, true);
+      return;
+    }
+
+    // 同步存入 AI 实时缓存 + 命名自定义题库包（立即启用）
+    AIEngine.appendCachedQuestions(storage, res.questions);
+    const packTitle = (variantMode ? `AI错题变式·${grade}` : `AI·${grade}·${topicInput || '综合'}`).slice(0, 24);
+    const created = Profile.createCustomPack(storage, {
+      name: packTitle,
+      text: JSON.stringify(res.questions)
+    });
+    if (window.PlayLearnAudio) window.PlayLearnAudio.play('win');
+    renderParentCenter();
+    refreshHallStrip();
+    setStatus(
+      parentStatusEl,
+      created.ok
+        ? `🎉 AI 成功生成 ${res.questions.length} 道新题！已保存为题库包「${created.pack.name}」并立即启用，四款游戏马上可抽到。`
+        : `🎉 AI 成功生成 ${res.questions.length} 道新题并加入实时缓存！`,
+      false
+    );
+  }
+
+  document.getElementById('ai-generate-btn').addEventListener('click', () => runDirectAiGeneration({ variantMode: false }));
+  document.getElementById('ai-wrong-variant-btn').addEventListener('click', () => runDirectAiGeneration({ variantMode: true }));
 
   // AI 出题助手：一键生成并复制标准化出题指令，同时预填推荐题库包名
   document.getElementById('ai-copy-btn').addEventListener('click', async () => {
