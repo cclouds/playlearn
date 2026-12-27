@@ -1,0 +1,197 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--pl-ink);
+  background: radial-gradient(var(--pl-bg-dot) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--pl-bg);
+  font-family: var(--pl-font);
+}
+
+.music-shell {
+  width: min(96%, 1120px);
+  margin: 14px auto 28px;
+  display: grid;
+  gap: 14px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.section-head h2 { margin: 0 0 4px; font-size: 20px; }
+.sub-txt { margin: 0; font-size: 13px; color: var(--pl-muted); }
+.controls-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+select, input[type="text"] {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--pl-border);
+  background: #fff;
+}
+
+.pl-btn.is-selected { background: var(--pl-primary); color: #fff; }
+
+/* 虚拟钢琴 */
+.piano-stage {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 12px 10px 14px;
+  border-radius: 18px;
+  border: 3px solid var(--pl-border);
+  background: #f0ecff;
+}
+
+.piano-key {
+  flex: 1 0 54px;
+  height: 170px;
+  border-radius: 0 0 12px 12px;
+  border: 2.5px solid var(--pl-border);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 10px;
+  gap: 2px;
+  font: inherit;
+  font-weight: 900;
+  color: var(--pl-ink);
+  cursor: pointer;
+  box-shadow: 0 4px var(--pl-border);
+}
+
+.piano-key.is-black {
+  flex: 0 0 42px;
+  height: 112px;
+  background: #2b3556;
+  color: #fff;
+  margin: 0 -16px;
+  z-index: 2;
+}
+
+.piano-key.is-pressed {
+  background: var(--pl-gold) !important;
+  color: var(--pl-ink) !important;
+  transform: translateY(2px);
+}
+
+.piano-key small { font-size: 10px; opacity: 0.78; }
+
+.record-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
+
+/* 节奏训练 */
+.beat-lane {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.beat-dot {
+  padding: 16px 8px;
+  border-radius: 16px;
+  border: 2.5px solid var(--pl-border);
+  background: var(--pl-surface-soft);
+  text-align: center;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+.beat-dot.is-target { background: #fff4cc; }
+.beat-dot.is-current { outline: 4px solid #6651ce; transform: scale(1.04); }
+.beat-dot.is-hit { background: #7fe4cd; }
+.beat-dot.is-miss { background: #ffd8d1; }
+
+.rhythm-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.drum-pad { font-size: 17px; padding: 14px 28px; }
+
+/* 听音辨音 */
+.ear-box {
+  padding: 16px;
+  border-radius: 16px;
+  border: 2px solid var(--pl-border-soft);
+  background: var(--pl-surface-soft);
+  text-align: center;
+}
+
+.ear-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.fb-msg {
+  min-height: 22px;
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* 步进创作网格 */
+.seq-grid {
+  display: grid;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 16px;
+  border: 2.5px solid var(--pl-border);
+  background: var(--pl-surface-soft);
+}
+
+.seq-row {
+  display: grid;
+  grid-template-columns: 74px repeat(8, 1fr);
+  gap: 5px;
+  align-items: center;
+}
+
+.seq-label { font-size: 12px; font-weight: 900; }
+
+.seq-cell {
+  height: 36px;
+  min-height: 36px !important;
+  border-radius: 10px;
+  border: 2px solid var(--pl-border-soft);
+  background: #fff;
+  cursor: pointer;
+}
+
+.seq-cell.is-on {
+  border-color: var(--pl-border);
+  background: var(--pl-primary);
+}
+
+.seq-cell.is-playing {
+  outline: 3px solid var(--pl-gold);
+}
+
+.song-list {
+  display: grid;
+  gap: 8px;
+}
+
+.song-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--pl-border-soft);
+  background: var(--pl-surface-soft);
+}

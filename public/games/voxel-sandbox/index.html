@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>立体方块沙盒 · PlayLearn V5.1</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回桌面</a>
+    <span class="pl-brand-title">🧱 立体方块沙盒 <small class="pl-pill pl-pill-purple">V5.1</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-mint" id="hud-metrics">方块 0 · 面积 0 · 体积 0</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="voxel-layout">
+  <section class="viewport-panel pl-card">
+    <div class="toolbar-row">
+      <div class="tool-group" role="group" aria-label="编辑模式">
+        <button type="button" class="pl-btn pl-btn-sm is-selected" data-tool="place">➕ 放置</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-tool="remove">⛏️ 拆除</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-tool="rotate">🔄 旋转方块</button>
+      </div>
+      <div class="tool-group" role="group" aria-label="视角控制">
+        <button type="button" class="pl-btn pl-btn-sm" id="cam-left">⟲ 左转</button>
+        <button type="button" class="pl-btn pl-btn-sm" id="cam-right">⟳ 右转</button>
+        <button type="button" class="pl-btn pl-btn-sm" id="cam-pitch">📐 俯仰</button>
+        <button type="button" class="pl-btn pl-btn-sm" id="cam-roam">🚶 自由漫游</button>
+        <button type="button" class="pl-btn pl-btn-sm" id="cam-reset">🎯 复位</button>
+      </div>
+      <div class="tool-group">
+        <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="open-quiz-btn">🧮 数学答题领材料</button>
+        <button type="button" class="pl-btn pl-btn-sm pl-btn-mint" id="screenshot-btn">📷 作品截图</button>
+      </div>
+    </div>
+
+    <div class="canvas-stage">
+      <canvas id="voxel-canvas" width="840" height="540" aria-label="立体方块沙盒 3D 建造画布"></canvas>
+      <div class="roam-pad" id="roam-pad" aria-label="自由漫游方向控制">
+        <button type="button" class="roam-btn" data-roam="up" aria-label="向前漫游">▲</button>
+        <div class="roam-mid">
+          <button type="button" class="roam-btn" data-roam="left" aria-label="向左漫游">◀</button>
+          <button type="button" class="roam-btn" data-roam="down" aria-label="向后漫游">▼</button>
+          <button type="button" class="roam-btn" data-roam="right" aria-label="向右漫游">▶</button>
+        </div>
+      </div>
+      <div class="layer-control">
+        <label>建造层高 Y: <strong id="layer-val">0</strong></label>
+        <div class="layer-btns">
+          <button type="button" class="pl-btn pl-btn-sm" id="layer-down">－</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="layer-up">＋</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="material-bar" id="material-bar" role="group" aria-label="选择建筑材料"></div>
+    <p class="stage-hint" id="stage-hint">💡 提示：点击地面或方块表面即可在立体空间中放置/拆除/旋转；拖动空白处可 360° 旋转视角，WASD/方向键可自由漫游。</p>
+  </section>
+
+  <aside class="side-panel">
+    <div class="pl-card works-card">
+      <div class="panel-head">
+        <h2>💾 多作品管理</h2>
+        <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="new-work-btn">＋ 新建作品</button>
+      </div>
+      <div class="work-rename-row">
+        <input id="work-name-input" type="text" maxlength="20" placeholder="给作品起个名字">
+        <button type="button" class="pl-btn pl-btn-sm" id="rename-work-btn">保存名称</button>
+      </div>
+      <div class="works-list" id="works-list"></div>
+    </div>
+
+    <div class="pl-card tasks-card">
+      <div class="panel-head">
+        <h2>📐 面积 / 体积 / 空间任务</h2>
+        <span class="pl-pill pl-pill-purple" id="task-count-pill">0/6</span>
+      </div>
+      <div class="tasks-list" id="tasks-list"></div>
+    </div>
+  </aside>
+</main>
+
+<!-- 数学答题领材料弹窗 -->
+<dialog id="quiz-dialog" aria-labelledby="quiz-dialog-title">
+  <div class="dlg-head">
+    <h3 id="quiz-dialog-title">🧮 数学答题换建筑材料</h3>
+    <button type="button" class="pl-btn pl-btn-sm" id="close-quiz-btn">✕</button>
+  </div>
+  <p class="dlg-sub">每答对 1 道数学题，即可领取 <b>+6 当前材料 +4 惊喜材料 +5 金币</b>！</p>
+  <div class="quiz-prompt" id="quiz-prompt">题目加载中…</div>
+  <div class="quiz-options" id="quiz-options"></div>
+  <p class="quiz-feedback" id="quiz-feedback" role="status" aria-live="polite"></p>
+  <button type="button" class="pl-btn pl-btn-primary" id="next-quiz-btn" hidden>再来一题 →</button>
+</dialog>
+
+<!-- 作品截图预览弹窗 -->
+<dialog id="shot-dialog" aria-labelledby="shot-dialog-title">
+  <div class="dlg-head">
+    <h3 id="shot-dialog-title">📷 立体作品高清截图</h3>
+    <button type="button" class="pl-btn pl-btn-sm" id="close-shot-btn">✕</button>
+  </div>
+  <img id="shot-preview-img" alt="立体方块作品截图">
+  <div class="shot-actions">
+    <a id="shot-download-link" class="pl-btn pl-btn-primary" download="playlearn-voxel-work.png">⬇️ 下载 PNG 作品照</a>
+    <button type="button" class="pl-btn" id="shot-ok-btn">返回建造</button>
+  </div>
+</dialog>
+
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade1-starter.js"></script>
+<script src="../../shared/packs/grade2-bridge.js"></script>
+<script src="../../shared/packs/grade4-preview.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/packs/math-thinking.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

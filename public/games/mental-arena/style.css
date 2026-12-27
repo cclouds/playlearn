@@ -1,0 +1,212 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: var(--pl-ink);
+  background: radial-gradient(var(--pl-bg-dot) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--pl-bg);
+  font-family: var(--pl-font);
+}
+
+.arena-shell {
+  width: min(96%, 1080px);
+  margin: 14px auto 28px;
+  display: grid;
+  gap: 14px;
+}
+
+.mode-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.mode-top h2 { margin: 0 0 4px; font-size: 20px; }
+.sub-txt { margin: 0; font-size: 13px; color: var(--pl-muted); }
+.grade-sel-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid var(--pl-border);
+  background: #fff;
+}
+
+.pl-btn.is-selected { background: var(--pl-primary); color: #fff; }
+
+.speed-hud { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+
+.big-expr {
+  padding: 20px;
+  border-radius: 18px;
+  border: 3px solid var(--pl-border);
+  background: linear-gradient(135deg, #fffdf4, #f2edff);
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.answer-input-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.answer-input-row input {
+  width: 180px;
+  padding: 10px 14px;
+  font-size: 22px;
+  font-weight: 900;
+  text-align: center;
+  border-radius: 14px;
+  border: 2.5px solid var(--pl-border);
+}
+
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(56px, 84px));
+  justify-content: center;
+  gap: 8px;
+}
+
+.num-key {
+  padding: 12px;
+  font-size: 18px;
+  font-weight: 900;
+  border-radius: 14px;
+  border: 2px solid var(--pl-border);
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 3px var(--pl-border);
+}
+
+.num-key:active { transform: translateY(1px); background: #fff4d2; }
+
+.fb-line {
+  min-height: 24px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  margin: 12px 0 0;
+}
+
+/* 竖式计算板 */
+.vertical-board {
+  margin: 14px auto;
+  width: fit-content;
+  min-width: 260px;
+  padding: 18px 26px;
+  border-radius: 18px;
+  border: 3px solid var(--pl-border);
+  background: #fffdf7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.v-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.v-cell {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.v-carry {
+  width: 48px;
+  height: 30px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: 8px;
+  border: 1.5px dashed #b9b19a;
+  background: #fff8dc;
+  color: #b43419;
+}
+
+.v-divider {
+  border-top: 3px solid var(--pl-border);
+  margin: 8px 0 10px;
+}
+
+.v-ans-input {
+  width: 48px;
+  height: 52px;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 900;
+  border-radius: 12px;
+  border: 2.5px solid var(--pl-border);
+  background: #fff;
+}
+
+.v-ans-input.is-ok { background: #e6faf3; border-color: #16766b; }
+.v-ans-input.is-err { background: #ffeae5; border-color: #c0392b; }
+
+/* 亲子 PK */
+.pk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.pk-side {
+  padding: 14px;
+  border-radius: 18px;
+  border: 3px solid var(--pl-border);
+  display: grid;
+  gap: 10px;
+}
+
+.pk-child { background: #eef6ff; }
+.pk-parent { background: #fff3eb; }
+
+.pk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pk-expr {
+  padding: 14px;
+  border-radius: 14px;
+  border: 2px solid var(--pl-border);
+  background: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.pk-opts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pk-opt-btn {
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid var(--pl-border);
+  background: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .pk-grid { grid-template-columns: 1fr; }
+}

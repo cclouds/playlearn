@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16766b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>中国地理探险 · PlayLearn V5.4</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回桌面</a>
+    <span class="pl-brand-title">🧭 中国地理探险 <small class="pl-pill pl-pill-mint">V5.4</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-purple" id="hud-progress">省区 0/34 · 城市 0/10</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="geo-shell">
+  <div class="schematic-banner" role="note" id="schematic-notice"></div>
+
+  <div class="pl-tabs geo-tabs" role="tablist" aria-label="地理探险模式">
+    <button type="button" class="pl-tab is-active" data-geo-tab="puzzle">🧩 省份拼图 (34 省级行政区)</button>
+    <button type="button" class="pl-tab" data-geo-tab="city">📍 城市定位</button>
+    <button type="button" class="pl-tab" data-geo-tab="nature">🏔️ 山川河流</button>
+    <button type="button" class="pl-tab" data-geo-tab="landmark">🏛️ 历史名胜</button>
+  </div>
+
+  <section class="geo-grid">
+    <!-- 左侧：教学示意图互动棋盘 -->
+    <div class="pl-card map-card">
+      <div class="map-head">
+        <strong id="map-caption">🗺️ 中国 34 省级行政区方位教学示意图（非标准测绘地图）</strong>
+        <div class="region-filter" id="region-filter"></div>
+      </div>
+      <div class="schematic-map" id="schematic-map" aria-label="中国省级行政区方位教学示意图"></div>
+      <p class="geo-feedback" id="geo-feedback" role="status" aria-live="polite">先点选右侧省份拼块，再点击左侧示意图中对应的方位格完成拼装！</p>
+    </div>
+
+    <!-- 右侧：当前模式任务与知识卡片 -->
+    <aside class="pl-card side-card">
+      <div id="mode-panel"></div>
+    </aside>
+  </section>
+
+  <footer class="source-card pl-card-soft">
+    <strong>📚 地理内容资料来源与准确性说明</strong>
+    <ul id="source-list"></ul>
+  </footer>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

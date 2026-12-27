@@ -22,6 +22,15 @@
     speakingAdventure: 'playlearn-speaking-save-v1',
     scienceLab: 'playlearn-science-lab-v1',
     familyOnline: 'playlearn-family-online-v1',
+    voxelSandbox: 'playlearn-voxel-sandbox-v1',
+    knowledgeRacing: 'playlearn-knowledge-racing-v1',
+    codingPark: 'playlearn-coding-park-v1',
+    chinaGeo: 'playlearn-china-geo-v1',
+    mentalArena: 'playlearn-mental-arena-v1',
+    aiStorybook: 'playlearn-ai-storybook-v1',
+    musicAcademy: 'playlearn-music-academy-v1',
+    littleShop: 'playlearn-little-shop-v1',
+    dreamCity: 'playlearn-dream-city-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1',
     profilesMeta: 'playlearn-profiles-meta-v1'
@@ -38,7 +47,16 @@
     ['poetryJianghu', STORAGE_KEYS.poetryJianghu, '语文诗词江湖'],
     ['speakingAdventure', STORAGE_KEYS.speakingAdventure, '英语口语冒险'],
     ['scienceLab', STORAGE_KEYS.scienceLab, '科学实验室'],
-    ['familyOnline', STORAGE_KEYS.familyOnline, '家庭联机对战']
+    ['familyOnline', STORAGE_KEYS.familyOnline, '家庭联机对战'],
+    ['voxelSandbox', STORAGE_KEYS.voxelSandbox, '立体方块沙盒'],
+    ['knowledgeRacing', STORAGE_KEYS.knowledgeRacing, '知识赛车'],
+    ['codingPark', STORAGE_KEYS.codingPark, '少儿编程乐园'],
+    ['chinaGeo', STORAGE_KEYS.chinaGeo, '中国地理探险'],
+    ['mentalArena', STORAGE_KEYS.mentalArena, '口算竞技场'],
+    ['aiStorybook', STORAGE_KEYS.aiStorybook, 'AI 绘本工坊'],
+    ['musicAcademy', STORAGE_KEYS.musicAcademy, '音乐启蒙学院'],
+    ['littleShop', STORAGE_KEYS.littleShop, '小小经营家'],
+    ['dreamCity', STORAGE_KEYS.dreamCity, '我的梦想城市']
   ];
 
   function isPlainObject(value) {
@@ -119,6 +137,15 @@
         speakingAdventure: null,
         scienceLab: null,
         familyOnline: null,
+        voxelSandbox: null,
+        knowledgeRacing: null,
+        codingPark: null,
+        chinaGeo: null,
+        mentalArena: null,
+        aiStorybook: null,
+        musicAcademy: null,
+        littleShop: null,
+        dreamCity: null,
         customQuestions: [],
         profile: null,
         profilesMeta: null,
@@ -169,6 +196,15 @@
       speakingAdventure: defaultSaves.speakingAdventure,
       scienceLab: defaultSaves.scienceLab,
       familyOnline: defaultSaves.familyOnline,
+      voxelSandbox: defaultSaves.voxelSandbox,
+      knowledgeRacing: defaultSaves.knowledgeRacing,
+      codingPark: defaultSaves.codingPark,
+      chinaGeo: defaultSaves.chinaGeo,
+      mentalArena: defaultSaves.mentalArena,
+      aiStorybook: defaultSaves.aiStorybook,
+      musicAcademy: defaultSaves.musicAcademy,
+      littleShop: defaultSaves.littleShop,
+      dreamCity: defaultSaves.dreamCity,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null,
       profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -258,6 +294,65 @@
       familySummary = `参与 ${m} 场家庭联机`;
     }
 
+    let voxelSummary = '暂无作品';
+    if (saves.voxelSandbox) {
+      const works = Array.isArray(saves.voxelSandbox.works) ? saves.voxelSandbox.works.length : 0;
+      const tasks = saves.voxelSandbox.completedTasks ? Object.keys(saves.voxelSandbox.completedTasks).length : 0;
+      voxelSummary = `${works} 个作品 · ${tasks} 项空间任务`;
+    }
+
+    let racingSummary = '暂无记录';
+    if (saves.knowledgeRacing) {
+      const races = Number(saves.knowledgeRacing.racesFinished) || 0;
+      const wins = Number(saves.knowledgeRacing.wins) || 0;
+      racingSummary = `完赛 ${races} 场 · 冠军 ${wins} 次`;
+    }
+
+    let codingSummary = '暂无记录';
+    if (saves.codingPark) {
+      const cleared = saves.codingPark.clearedStages ? Object.keys(saves.codingPark.clearedStages).length : 0;
+      codingSummary = `通关 ${cleared}/6 阶段`;
+    }
+
+    let geoSummary = '暂无记录';
+    if (saves.chinaGeo) {
+      const placed = Array.isArray(saves.chinaGeo.masteredProvinces) ? saves.chinaGeo.masteredProvinces.length : 0;
+      geoSummary = `掌握 ${placed} 个省级行政区`;
+    }
+
+    let mentalSummary = '暂无记录';
+    if (saves.mentalArena) {
+      const best = Number(saves.mentalArena.bestSpeedScore) || 0;
+      const daily = saves.mentalArena.dailyCompleted ? Object.keys(saves.mentalArena.dailyCompleted).length : 0;
+      mentalSummary = `极速最高 ${best} 分 · 每日 ${daily} 次`;
+    }
+
+    let storybookSummary = '暂无绘本';
+    if (saves.aiStorybook) {
+      const books = Array.isArray(saves.aiStorybook.books) ? saves.aiStorybook.books.length : 0;
+      storybookSummary = `已创作 ${books} 本绘本`;
+    }
+
+    let musicSummary = '暂无作品';
+    if (saves.musicAcademy) {
+      const songs = Array.isArray(saves.musicAcademy.compositions) ? saves.musicAcademy.compositions.length : 0;
+      const ear = Number(saves.musicAcademy.earCorrect) || 0;
+      musicSummary = `${songs} 首作品 · 辨音 ${ear} 次`;
+    }
+
+    let shopSummary = '暂无记录';
+    if (saves.littleShop) {
+      const day = Number(saves.littleShop.day) || 1;
+      const profit = Number(saves.littleShop.totalProfit) || 0;
+      shopSummary = `第 ${day} 天 · 累计利润 ¥${profit.toFixed(1)}`;
+    }
+
+    let citySummary = '暂无记录';
+    if (saves.dreamCity) {
+      const decs = Array.isArray(saves.dreamCity.decorations) ? saves.dreamCity.decorations.length : 0;
+      citySummary = `${saves.dreamCity.cityName || '梦想城'} · ${decs} 处装扮`;
+    }
+
     return {
       hasBlockAcademy: Boolean(saves.blockAcademy),
       hasIslandAdventure: Boolean(saves.islandAdventure),
@@ -271,6 +366,15 @@
       hasSpeakingAdventure: Boolean(saves.speakingAdventure),
       hasScienceLab: Boolean(saves.scienceLab),
       hasFamilyOnline: Boolean(saves.familyOnline),
+      hasVoxelSandbox: Boolean(saves.voxelSandbox),
+      hasKnowledgeRacing: Boolean(saves.knowledgeRacing),
+      hasCodingPark: Boolean(saves.codingPark),
+      hasChinaGeo: Boolean(saves.chinaGeo),
+      hasMentalArena: Boolean(saves.mentalArena),
+      hasAiStorybook: Boolean(saves.aiStorybook),
+      hasMusicAcademy: Boolean(saves.musicAcademy),
+      hasLittleShop: Boolean(saves.littleShop),
+      hasDreamCity: Boolean(saves.dreamCity),
       blockSummary,
       islandSummary,
       autochessSummary,
@@ -282,7 +386,16 @@
       poetrySummary,
       speakingSummary,
       scienceSummary,
-      familySummary
+      familySummary,
+      voxelSummary,
+      racingSummary,
+      codingSummary,
+      geoSummary,
+      mentalSummary,
+      storybookSummary,
+      musicSummary,
+      shopSummary,
+      citySummary
     };
   }
 
@@ -309,7 +422,16 @@
           poetryJianghu: data.poetryJianghu,
           speakingAdventure: data.speakingAdventure,
           scienceLab: data.scienceLab,
-          familyOnline: data.familyOnline
+          familyOnline: data.familyOnline,
+          voxelSandbox: data.voxelSandbox,
+          knowledgeRacing: data.knowledgeRacing,
+          codingPark: data.codingPark,
+          chinaGeo: data.chinaGeo,
+          mentalArena: data.mentalArena,
+          aiStorybook: data.aiStorybook,
+          musicAcademy: data.musicAcademy,
+          littleShop: data.littleShop,
+          dreamCity: data.dreamCity
         }
       : (data.profileSaves[activeId] || {
           blockAcademy: null,
@@ -323,7 +445,16 @@
           poetryJianghu: null,
           speakingAdventure: null,
           scienceLab: null,
-          familyOnline: null
+          familyOnline: null,
+          voxelSandbox: null,
+          knowledgeRacing: null,
+          codingPark: null,
+          chinaGeo: null,
+          mentalArena: null,
+          aiStorybook: null,
+          musicAcademy: null,
+          littleShop: null,
+          dreamCity: null
         });
 
     let customQuestionCount = 0;
@@ -456,6 +587,15 @@
         speakingAdventure: defaultSaves.speakingAdventure,
         scienceLab: defaultSaves.scienceLab,
         familyOnline: defaultSaves.familyOnline,
+        voxelSandbox: defaultSaves.voxelSandbox,
+        knowledgeRacing: defaultSaves.knowledgeRacing,
+        codingPark: defaultSaves.codingPark,
+        chinaGeo: defaultSaves.chinaGeo,
+        mentalArena: defaultSaves.mentalArena,
+        aiStorybook: defaultSaves.aiStorybook,
+        musicAcademy: defaultSaves.musicAcademy,
+        littleShop: defaultSaves.littleShop,
+        dreamCity: defaultSaves.dreamCity,
         customQuestions: mergedCustom,
         profile,
         profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -607,7 +747,16 @@
         poetryJianghu: false,
         speakingAdventure: false,
         scienceLab: false,
-        familyOnline: false
+        familyOnline: false,
+        voxelSandbox: false,
+        knowledgeRacing: false,
+        codingPark: false,
+        chinaGeo: false,
+        mentalArena: false,
+        aiStorybook: false,
+        musicAcademy: false,
+        littleShop: false,
+        dreamCity: false
       };
 
       for (const [field, baseKey] of GAME_FIELDS) {
@@ -666,6 +815,15 @@
         restoredSpeakingAdventure: restoredFlags.speakingAdventure,
         restoredScienceLab: restoredFlags.scienceLab,
         restoredFamilyOnline: restoredFlags.familyOnline,
+        restoredVoxelSandbox: restoredFlags.voxelSandbox,
+        restoredKnowledgeRacing: restoredFlags.knowledgeRacing,
+        restoredCodingPark: restoredFlags.codingPark,
+        restoredChinaGeo: restoredFlags.chinaGeo,
+        restoredMentalArena: restoredFlags.mentalArena,
+        restoredAiStorybook: restoredFlags.aiStorybook,
+        restoredMusicAcademy: restoredFlags.musicAcademy,
+        restoredLittleShop: restoredFlags.littleShop,
+        restoredDreamCity: restoredFlags.dreamCity,
         restoredProfiles,
         addedQuestions: data.customQuestions.length,
         totalQuestions: data.customQuestions.length

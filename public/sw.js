@@ -1,5 +1,6 @@
-/* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v5.0';
+/* PlayLearn · 离线缓存 Service Worker（网络优先 + 作用域内预缓存导航离线回退） */
+const CACHE_PREFIX = 'playlearn-cache-';
+const CACHE_NAME = `${CACHE_PREFIX}v6.0`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -28,8 +29,19 @@ const PRECACHE_ASSETS = [
   './science-lab.svg',
   './family-online.svg',
   './family-sync.svg',
+  './voxel-sandbox.svg',
+  './knowledge-racing.svg',
+  './coding-park.svg',
+  './china-geo.svg',
+  './mental-arena.svg',
+  './ai-storybook.svg',
+  './music-academy.svg',
+  './little-shop.svg',
+  './dream-city.svg',
   './manifest.webmanifest',
   './shared/touch-pwa.css',
+  './shared/design-system.css',
+  './shared/ui-effects.js',
   './shared/questions.js',
   './shared/profile.js',
   './shared/ai-engine.js',
@@ -148,8 +160,84 @@ const PRECACHE_ASSETS = [
   './games/open-world/index.html',
   './games/open-world/style.css',
   './games/open-world/game.js',
-  './games/open-world/ui.js'
+  './games/open-world/ui.js',
+  './games/voxel-sandbox/',
+  './games/voxel-sandbox/index.html',
+  './games/voxel-sandbox/style.css',
+  './games/voxel-sandbox/game.js',
+  './games/voxel-sandbox/ui.js',
+  './games/knowledge-racing/',
+  './games/knowledge-racing/index.html',
+  './games/knowledge-racing/style.css',
+  './games/knowledge-racing/game.js',
+  './games/knowledge-racing/ui.js',
+  './games/coding-park/',
+  './games/coding-park/index.html',
+  './games/coding-park/style.css',
+  './games/coding-park/game.js',
+  './games/coding-park/ui.js',
+  './games/china-geo/',
+  './games/china-geo/index.html',
+  './games/china-geo/style.css',
+  './games/china-geo/game.js',
+  './games/china-geo/ui.js',
+  './games/mental-arena/',
+  './games/mental-arena/index.html',
+  './games/mental-arena/style.css',
+  './games/mental-arena/game.js',
+  './games/mental-arena/ui.js',
+  './games/ai-storybook/',
+  './games/ai-storybook/index.html',
+  './games/ai-storybook/style.css',
+  './games/ai-storybook/game.js',
+  './games/ai-storybook/ui.js',
+  './games/music-academy/',
+  './games/music-academy/index.html',
+  './games/music-academy/style.css',
+  './games/music-academy/game.js',
+  './games/music-academy/ui.js',
+  './games/little-shop/',
+  './games/little-shop/index.html',
+  './games/little-shop/style.css',
+  './games/little-shop/game.js',
+  './games/little-shop/ui.js',
+  './games/dream-city/',
+  './games/dream-city/index.html',
+  './games/dream-city/style.css',
+  './games/dream-city/game.js',
+  './games/dream-city/ui.js'
 ];
+
+function getScopeUrl() {
+  const base = (self.registration && self.registration.scope) || (self.location && self.location.href) || 'http://localhost/';
+  return new URL('./', base);
+}
+
+let cachedNavScopeHref = null;
+let cachedNavSet = null;
+
+function getPrecachedNavSet(scopeUrl) {
+  if (cachedNavSet && cachedNavScopeHref === scopeUrl.href) return cachedNavSet;
+  const set = new Set();
+  for (const asset of PRECACHE_ASSETS) {
+    if (asset === './' || asset.endsWith('/') || asset.endsWith('.html')) {
+      const resolved = new URL(asset, scopeUrl);
+      set.add(resolved.origin + resolved.pathname);
+    }
+  }
+  cachedNavScopeHref = scopeUrl.href;
+  cachedNavSet = set;
+  return set;
+}
+
+function resolvePrecachedNavUrl(url, scopeUrl) {
+  if (url.origin !== scopeUrl.origin) return null;
+  if (!url.pathname.startsWith(scopeUrl.pathname)) return null;
+  const relPath = url.pathname.slice(scopeUrl.pathname.length);
+  if (relPath.startsWith('api/')) return null;
+  const cleanUrl = url.origin + url.pathname;
+  return getPrecachedNavSet(scopeUrl).has(cleanUrl) ? cleanUrl : null;
+}
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -160,25 +248,53 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+      Promise.all(
+        keys
+          .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      )
     ).then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const scopeUrl = getScopeUrl();
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== scopeUrl.origin) return;
+  if (!url.pathname.startsWith(scopeUrl.pathname)) return;
+  const relPath = url.pathname.slice(scopeUrl.pathname.length);
+  if (relPath.startsWith('api/')) return;
+
+  const isNavigation = event.request.mode === 'navigate';
+  const precachedNavUrl = isNavigation ? resolvePrecachedNavUrl(url, scopeUrl) : null;
 
   event.respondWith(
     fetch(event.request)
       .then(response => {
         if (response && response.ok && response.type === 'basic') {
           const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+          const cacheKey = precachedNavUrl || (!url.search ? event.request : null);
+          if (cacheKey) {
+            caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, clone)).catch(() => {});
+          }
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() =>
+        caches.open(CACHE_NAME).then(cache =>
+          cache.match(event.request).then(exact => {
+            if (exact) return exact;
+            if (!precachedNavUrl) return undefined;
+            return cache.match(precachedNavUrl).then(navHit => {
+              if (navHit) return navHit;
+              if (precachedNavUrl.endsWith('/')) {
+                return cache.match(precachedNavUrl + 'index.html');
+              }
+              return undefined;
+            });
+          })
+        )
+      )
   );
 });

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>我的梦想城市 · PlayLearn V6.0</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">🏙️ <span id="city-title-top">星光梦想城</span> <small class="pl-pill pl-pill-purple">V6.0</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-mint" id="hud-prosper">Lv.1 · 繁荣度 0 · 居民 120</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="city-shell">
+  <div id="return-toast" class="return-banner" hidden></div>
+
+  <section class="city-grid">
+    <!-- 左侧：可交互 3D 等距立体梦想城市画布 -->
+    <div class="pl-card city-map-card">
+      <div class="city-head">
+        <div>
+          <h1 id="city-heading">🏙️ 星光梦想城</h1>
+          <p class="sub-txt">点击任意立体建筑查看真实学习成长与玩法入口，你的每次答题、建造、赛车、编程、创作都会让城市拔节升空！</p>
+        </div>
+        <div class="rename-row">
+          <input id="city-name-input" type="text" maxlength="16" value="星光梦想城" aria-label="梦想城市名称">
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-rename-city">改名</button>
+        </div>
+      </div>
+
+      <canvas id="city-canvas" width="840" height="520" aria-label="我的梦想城市立体等距交互画布"></canvas>
+
+      <div class="district-pills" id="district-pills" role="tablist" aria-label="选择梦想城市城区"></div>
+    </div>
+
+    <!-- 右侧：选中城区详情 + 跨游戏穿梭入口 + 城市景观建设 + 里程碑 -->
+    <aside class="city-side">
+      <div class="pl-card district-detail" id="district-detail"></div>
+
+      <div class="pl-card">
+        <h2 style="margin:0 0 8px;font-size:17px">🏗️ 城市景观建设（消耗共享金币）</h2>
+        <div class="deco-grid" id="deco-grid"></div>
+      </div>
+
+      <div class="pl-card">
+        <h2 style="margin:0 0 8px;font-size:17px">🏆 梦想城市成长里程碑</h2>
+        <div class="ms-list" id="milestone-list"></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/sprites-60.js"></script>
+<script src="../../shared/sprite-companion.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

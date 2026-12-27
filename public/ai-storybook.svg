@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" rx="18" fill="#fcecff"/>
+  <!-- Open Picture Book -->
+  <path d="M36 44 Q98 30 160 48 L160 150 Q98 134 36 148 Z" fill="#fffdf6" stroke="#202b4c" stroke-width="3"/>
+  <path d="M284 44 Q222 30 160 48 L160 150 Q222 134 284 148 Z" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+  <!-- Left Page Cute Fox Illustration -->
+  <circle cx="98" cy="92" r="24" fill="#ff9f43" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="78,76 86,58 96,72" fill="#ff9f43" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="118,76 110,58 100,72" fill="#ff9f43" stroke="#202b4c" stroke-width="2.5"/>
+  <circle cx="90" cy="92" r="3" fill="#202b4c"/><circle cx="106" cy="92" r="3" fill="#202b4c"/>
+  <polygon points="94,98 102,98 98,103" fill="#202b4c"/>
+  <!-- Right Page Bilingual Lines -->
+  <rect x="178" y="62" width="84" height="10" rx="5" fill="#6651ce"/>
+  <rect x="178" y="80" width="76" height="8" rx="4" fill="#cfc4f7"/>
+  <rect x="178" y="96" width="86" height="8" rx="4" fill="#7fe4cd"/>
+  <rect x="178" y="112" width="68" height="8" rx="4" fill="#d9f5ee"/>
+  <!-- Floating Sparkles -->
+  <polygon points="266,22 270,30 278,34 270,38 266,46 262,38 254,34 262,30" fill="#ffce53" stroke="#202b4c" stroke-width="2"/>
+  <text x="220" y="136" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="11" fill="#6651ce">中 / EN 双语</text>
+</svg>

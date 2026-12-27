@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" rx="18" fill="#e4f5ef"/>
+  <!-- Stylized Mountains & River Schematic -->
+  <polygon points="30,148 82,66 134,148" fill="#92d6a8" stroke="#202b4c" stroke-width="3"/>
+  <polygon points="64,94 82,66 100,94 88,88 82,95 74,88" fill="#fff" stroke="#202b4c" stroke-width="2"/>
+  <polygon points="108,148 168,54 228,148" fill="#70c497" stroke="#202b4c" stroke-width="3"/>
+  <polygon points="146,88 168,54 190,88 176,80 168,90 158,80" fill="#fff" stroke="#202b4c" stroke-width="2"/>
+  <!-- Great River Ribbon -->
+  <path d="M26 136 Q100 112 166 136 T300 124" fill="none" stroke="#4bb4f8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M26 136 Q100 112 166 136 T300 124" fill="none" stroke="#202b4c" stroke-width="2.5" stroke-dasharray="6 6"/>
+  <!-- Compass Rose -->
+  <circle cx="264" cy="52" r="24" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+  <polygon points="264,33 270,52 264,56 258,52" fill="#e85d3f" stroke="#202b4c" stroke-width="1.5"/>
+  <polygon points="264,71 270,52 264,48 258,52" fill="#6651ce" stroke="#202b4c" stroke-width="1.5"/>
+  <!-- Map Pin -->
+  <circle cx="168" cy="112" r="10" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
+  <rect x="24" y="22" width="110" height="28" rx="14" fill="#fff" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="79" y="40" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#16766b">九州山河示意图</text>
+</svg>

@@ -39,8 +39,18 @@
     'science-lab': '科学实验室',
     'family-online': '家庭联机对战',
     'open-world': '开放式学习世界',
+    'voxel-sandbox': '立体方块沙盒',
+    'knowledge-racing': '知识赛车',
+    'coding-park': '少儿编程乐园',
+    'china-geo': '中国地理探险',
+    'mental-arena': '口算竞技场',
+    'ai-storybook': 'AI 绘本工坊',
+    'music-academy': '音乐启蒙学院',
+    'little-shop': '小小经营家',
+    'dream-city': '我的梦想城市',
     shared: '跨游戏'
   };
+  let activeCategory = 'all';
 
   function escapeHtml(text) {
     return String(text || '')
@@ -60,6 +70,10 @@
     if (!btn || typeof Profile.listProfiles !== 'function') return;
     const { activeProfile } = Profile.listProfiles(storage);
     btn.textContent = `${activeProfile.avatar} ${activeProfile.name} ▾`;
+    const greetEl = document.getElementById('desktop-greeting');
+    if (greetEl) {
+      greetEl.innerHTML = `${escapeHtml(activeProfile.name)}的<span>学习桌面</span>`;
+    }
   }
 
   function renderProfileDialog() {
@@ -127,6 +141,141 @@
       badge.hidden = true;
     }
     renderGrowthAndMissions();
+    renderDesktopDashboard();
+  }
+
+  function renderDesktopDashboard() {
+    const profile = Profile.loadProfile(storage);
+    const coinsEl = document.getElementById('desktop-coins-val');
+    if (coinsEl) {
+      coinsEl.textContent = String((profile.islandHome && profile.islandHome.coins) || 0);
+    }
+
+    // 1. 今日推荐 3 项活动
+    const recEl = document.getElementById('today-recommendations');
+    if (recEl && typeof Profile.getRecommendedActivities === 'function') {
+      const recs = Profile.getRecommendedActivities(storage);
+      recEl.innerHTML = recs.map(r => `
+        <a class="rec-card" href="${escapeHtml(r.href)}" data-launch-game="${escapeHtml(r.gameId)}" data-launch-name="${escapeHtml(r.title)}">
+          <span class="rec-badge">${escapeHtml(r.badge)}</span>
+          <span class="rec-title">${r.icon} ${escapeHtml(r.title)}</span>
+          <p class="rec-reason">${escapeHtml(r.reason)}</p>
+          <span class="rec-go">立即出发 →</span>
+        </a>
+      `).join('');
+    }
+
+    // 2. 继续上次游戏
+    const last = typeof Profile.getLastPlayed === 'function' ? Profile.getLastPlayed(storage) : null;
+    const lastTitleEl = document.getElementById('continue-last-title');
+    const lastMetaEl = document.getElementById('continue-last-meta');
+    const lastLinkEl = document.getElementById('continue-last-link');
+    if (last && lastTitleEl && lastMetaEl && lastLinkEl) {
+      const meta = (Profile.CATALOG_GAMES || []).find(g => g.id === last.id);
+      const icon = meta ? meta.icon : '🎮';
+      lastTitleEl.textContent = `${icon} ${last.name}`;
+      const d = new Date(last.playedAt || Date.now());
+      lastMetaEl.textContent = `最近游玩：${d.getMonth() + 1}月${d.getDate()}日 · 一键回到上次进度`;
+      lastLinkEl.href = last.href;
+      lastLinkEl.dataset.launchGame = last.id;
+      lastLinkEl.dataset.launchName = last.name;
+    } else if (lastTitleEl && lastMetaEl && lastLinkEl) {
+      lastTitleEl.textContent = '🏙️ 我的梦想城市';
+      lastMetaEl.textContent = '首次探索推荐：用学习成果建设专属立体城市';
+      lastLinkEl.href = 'games/dream-city/';
+      lastLinkEl.dataset.launchGame = 'dream-city';
+      lastLinkEl.dataset.launchName = '我的梦想城市';
+    }
+
+    // 3. 当前精灵成长
+    const spriteBody = document.getElementById('desktop-sprite-body');
+    if (spriteBody) {
+      const codex = profile.spriteCodex || {};
+      const ownedMap = codex.owned || {};
+      const ownedCount = Object.keys(ownedMap).length;
+      const partnerId = codex.activePartnerId || Object.keys(ownedMap)[0] || null;
+      const Sprites = window.PlayLearnSprites60;
+      if (partnerId && ownedMap[partnerId] && Sprites && typeof Sprites.getSpriteById === 'function') {
+        const owned = ownedMap[partnerId];
+        const def = Sprites.getSpriteById(owned.id);
+        if (def) {
+          const st = Sprites.getStageDisplay(def, owned.stage);
+          spriteBody.innerHTML = `
+            <span class="sprite-widget-avatar">${st.emoji}</span>
+            <div>
+              <strong>${escapeHtml(st.name)} · Lv.${owned.level}</strong>
+              <small>${owned.stage}阶形态 · 亲密度 ${owned.bond} · 已收集 ${ownedCount}/60 只</small>
+            </div>
+          `;
+        }
+      } else {
+        spriteBody.innerHTML = `
+          <span class="sprite-widget-avatar">🥚</span>
+          <div>
+            <strong>尚未收服精灵伙伴</strong>
+            <small>已收集 ${ownedCount}/60 只 · 答题收服后陪伴成长！</small>
+          </div>
+        `;
+      }
+    }
+
+    renderCategoriesAndFavorites();
+  }
+
+  function renderCategoriesAndFavorites() {
+    const favorites = new Set(typeof Profile.getFavorites === 'function' ? Profile.getFavorites(storage) : []);
+    const cards = Array.from(document.querySelectorAll('#games-grid .game-card-wrap'));
+
+    // 同步每张卡片收藏按钮状态
+    cards.forEach(wrap => {
+      const gid = wrap.dataset.gameId;
+      const btn = wrap.querySelector('[data-fav-game]');
+      const isFav = favorites.has(gid);
+      if (btn) {
+        btn.textContent = isFav ? '★' : '☆';
+        btn.classList.toggle('is-fav', isFav);
+        btn.setAttribute('aria-pressed', String(isFav));
+      }
+    });
+
+    // 渲染分类栏及实时数量
+    const tabsEl = document.getElementById('category-tabs');
+    const cats = Profile.GAME_CATEGORIES || [
+      { id: 'all', label: '全部玩法', icon: '✨' },
+      { id: 'favorites', label: '我的收藏', icon: '⭐' },
+      { id: 'adventure', label: '冒险', icon: '🗺️' },
+      { id: 'arena', label: '竞技', icon: '🏁' },
+      { id: 'creative', label: '创造', icon: '🎨' },
+      { id: 'subject', label: '学科', icon: '📚' },
+      { id: 'lab', label: '实验', icon: '🔬' }
+    ];
+    if (tabsEl) {
+      tabsEl.innerHTML = cats.map(c => {
+        const count = c.id === 'all'
+          ? cards.length
+          : c.id === 'favorites'
+            ? cards.filter(w => favorites.has(w.dataset.gameId)).length
+            : cards.filter(w => w.dataset.category === c.id).length;
+        const active = activeCategory === c.id;
+        return `<button type="button" class="cat-tab${active ? ' is-active' : ''}" role="tab" aria-selected="${active}" data-cat-tab="${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.label)}<span class="cat-count">(${count})</span></button>`;
+      }).join('');
+    }
+
+    // 过滤展示卡片
+    let visibleCount = 0;
+    cards.forEach(wrap => {
+      const gid = wrap.dataset.gameId;
+      const cat = wrap.dataset.category;
+      const show = activeCategory === 'all'
+        ? true
+        : activeCategory === 'favorites'
+          ? favorites.has(gid)
+          : cat === activeCategory;
+      wrap.hidden = !show;
+      if (show) visibleCount += 1;
+    });
+    const emptyHint = document.getElementById('category-empty-hint');
+    if (emptyHint) emptyHint.hidden = visibleCount > 0;
   }
 
   function renderGrowthAndMissions() {
@@ -208,6 +357,16 @@
     if (sciEl) sciEl.textContent = summary.scienceSummary || '暂无记录';
     const fonEl = document.getElementById('sum-family-online');
     if (fonEl) fonEl.textContent = summary.familySummary || '暂无记录';
+    const setSum = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val || '暂无记录'; };
+    setSum('sum-voxel', summary.voxelSummary);
+    setSum('sum-racing', summary.racingSummary);
+    setSum('sum-coding', summary.codingSummary);
+    setSum('sum-geo', summary.geoSummary);
+    setSum('sum-mental', summary.mentalSummary);
+    setSum('sum-storybook', summary.storybookSummary);
+    setSum('sum-music', summary.musicSummary);
+    setSum('sum-shop', summary.shopSummary);
+    setSum('sum-city', summary.citySummary);
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 
@@ -508,6 +667,8 @@
     document.getElementById('panel-questions').hidden = tabName !== 'questions';
     const photoPanel = document.getElementById('panel-photo');
     if (photoPanel) photoPanel.hidden = tabName !== 'photo';
+    const devicesPanel = document.getElementById('panel-devices');
+    if (devicesPanel) devicesPanel.hidden = tabName !== 'devices';
   }
 
   function buildPrintSheet() {
@@ -1612,6 +1773,82 @@
   }
 
   // 初始化大厅玩家按钮、年级条与状态条
+  if (window.PlayLearnUI && typeof window.PlayLearnUI.bindMotionButton === 'function') {
+    window.PlayLearnUI.bindMotionButton(document.getElementById('btn-motion'));
+  }
+
+  // V5.9 分类筛选与玩家独立收藏交互
+  const catTabsEl = document.getElementById('category-tabs');
+  if (catTabsEl) {
+    catTabsEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-cat-tab]');
+      if (!btn) return;
+      activeCategory = btn.dataset.catTab || 'all';
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      renderCategoriesAndFavorites();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const favBtn = e.target.closest('[data-fav-game]');
+    if (favBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const gid = favBtn.dataset.favGame;
+      const res = Profile.toggleFavorite(storage, gid);
+      if (res.ok) {
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.favorited ? 'reward' : 'click');
+        if (window.PlayLearnUI) {
+          window.PlayLearnUI.showToast(res.favorited ? '⭐ 已加入当前小玩家收藏夹！' : '已移出当前小玩家收藏夹', { icon: res.favorited ? '⭐' : '📌' });
+        }
+        renderCategoriesAndFavorites();
+      }
+      return;
+    }
+    const launchLink = e.target.closest('[data-launch-game]');
+    if (launchLink && typeof Profile.recordLastPlayed === 'function') {
+      Profile.recordLastPlayed(storage, {
+        id: launchLink.dataset.launchGame,
+        name: launchLink.dataset.launchName || launchLink.dataset.launchGame,
+        href: launchLink.getAttribute('href')
+      });
+    }
+  });
+
+  // 家长空间「设备与同步」面板快捷操作
+  const parentOpenBackup = document.getElementById('parent-open-backup-btn');
+  if (parentOpenBackup) {
+    parentOpenBackup.addEventListener('click', () => {
+      parentDialog.close();
+      refreshBackupSummary();
+      setStatus(backupStatusEl, '', false);
+      fileInput.value = '';
+      backupDialog.showModal();
+    });
+  }
+  const parentOpenIos = document.getElementById('parent-open-ios-btn');
+  if (parentOpenIos) {
+    parentOpenIos.addEventListener('click', () => {
+      parentDialog.close();
+      const iosDlg = document.getElementById('ios-install-dialog');
+      if (iosDlg) iosDlg.showModal();
+    });
+  }
+  const parentToggleAudio = document.getElementById('parent-toggle-audio-btn');
+  if (parentToggleAudio) {
+    parentToggleAudio.addEventListener('click', () => {
+      const btn = document.getElementById('btn-audio');
+      if (btn) btn.click();
+    });
+  }
+  const parentToggleMotion = document.getElementById('parent-toggle-motion-btn');
+  if (parentToggleMotion) {
+    parentToggleMotion.addEventListener('click', () => {
+      const btn = document.getElementById('btn-motion');
+      if (btn) btn.click();
+    });
+  }
+
   renderProfileButton();
   renderGradeBar();
   refreshHallStrip();

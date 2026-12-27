@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>音乐启蒙学院 · PlayLearn V5.7</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回桌面</a>
+    <span class="pl-brand-title">🎹 音乐启蒙学院 <small class="pl-pill pl-pill-purple">V5.7</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-mint" id="hud-stats">辨音 0 · 创作 0 首</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="music-shell">
+  <div class="pl-tabs" role="tablist" aria-label="音乐启蒙模块">
+    <button type="button" class="pl-tab is-active" data-m-tab="piano">🎹 虚拟钢琴 &amp; 录制</button>
+    <button type="button" class="pl-tab" data-m-tab="rhythm">🥁 节奏训练</button>
+    <button type="button" class="pl-tab" data-m-tab="ear">👂 听音辨音</button>
+    <button type="button" class="pl-tab" data-m-tab="compose">🎼 自由创作与回放</button>
+  </div>
+
+  <!-- 1. 虚拟钢琴 -->
+  <section id="panel-piano" class="pl-card">
+    <div class="section-head">
+      <div>
+        <h2>🎹 纯 Web Audio 合成虚拟钢琴</h2>
+        <p class="sub-txt">点击琴键或使用键盘 A S D F G H J K L 弹奏单音，支持实时录制你的原创旋律！（零外部受保护音频）</p>
+      </div>
+      <div class="controls-inline">
+        <label>音色：
+          <select id="timbre-select">
+            <option value="triangle" selected>钢琴（柔和三角波）</option>
+            <option value="sine">八音盒（清亮正弦波）</option>
+            <option value="square">电子木琴（方波）</option>
+          </select>
+        </label>
+        <span class="pl-pill pl-pill-purple" id="now-note-pill">当前音符：—</span>
+      </div>
+    </div>
+
+    <div class="piano-stage" id="piano-stage" aria-label="可操作虚拟钢琴键盘"></div>
+
+    <div class="record-bar">
+      <button type="button" class="pl-btn pl-btn-coral" id="btn-rec-toggle">⏺️ 开始录制弹奏</button>
+      <button type="button" class="pl-btn pl-btn-mint" id="btn-rec-play">▶️ 回放已录旋律</button>
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-rec-save">💾 保存为原创作品</button>
+      <button type="button" class="pl-btn" id="btn-rec-clear">清空录制</button>
+      <span class="pl-pill" id="rec-count-pill">已录 0 音符</span>
+    </div>
+  </section>
+
+  <!-- 2. 节奏训练 -->
+  <section id="panel-rhythm" class="pl-card" hidden>
+    <div class="section-head">
+      <div>
+        <h2>🥁 节拍与节奏训练</h2>
+        <p class="sub-txt">选择基础节拍练习，跟着亮起的拍点敲击下方大鼓（或按空格键），休止符拍点保持安静！</p>
+      </div>
+      <div class="controls-inline" id="rhythm-picker"></div>
+    </div>
+    <p class="sub-txt" id="rhythm-desc" style="margin-bottom:10px"></p>
+    <div class="beat-lane" id="beat-lane"></div>
+    <div class="rhythm-actions">
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-rhythm-start">▶ 开始节拍示范与跟打</button>
+      <button type="button" class="pl-btn pl-btn-mint drum-pad" id="btn-rhythm-tap">🥁 敲击拍点 (空格)</button>
+    </div>
+    <p class="fb-msg" id="rhythm-fb" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 3. 听音辨音 -->
+  <section id="panel-ear" class="pl-card" hidden>
+    <div class="section-head">
+      <div>
+        <h2>👂 听音辨音挑战</h2>
+        <p class="sub-txt">聆听纯合成单音或音高变化，训练音乐耳朵！</p>
+      </div>
+      <div class="controls-inline">
+        <button type="button" class="pl-btn pl-btn-sm is-selected" data-ear-mode="note">单音识别 (Do–Do')</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-ear-mode="direction">音高上下行分辨</button>
+      </div>
+    </div>
+    <div class="ear-box">
+      <p id="ear-prompt" style="font-weight:900;font-size:17px;margin:0 0 10px">点击播放按钮聆听音符！</p>
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-ear-play">🔊 播放示例音</button>
+      <div class="ear-opts" id="ear-opts"></div>
+      <p class="fb-msg" id="ear-fb" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 4. 自由创作与回放保存 -->
+  <section id="panel-compose" class="pl-card" hidden>
+    <div class="section-head">
+      <div>
+        <h2>🎼 8 拍旋律步进创作器 &amp; 作品集</h2>
+        <p class="sub-txt">点击方格点亮每一拍的音符，点击播放即时试听，满意后命名保存到你的音乐作品集！</p>
+      </div>
+      <div class="controls-inline">
+        <input type="text" id="song-title-input" maxlength="20" placeholder="给乐曲起名（如：清晨小调）" value="星光小旋律">
+        <label>速度 <input type="range" id="song-bpm" min="70" max="150" value="105"> <strong id="song-bpm-val">105</strong></label>
+      </div>
+    </div>
+    <div class="seq-grid" id="seq-grid" aria-label="旋律创作网格"></div>
+    <div class="record-bar" style="margin-top:12px">
+      <button type="button" class="pl-btn pl-btn-mint" id="btn-seq-play">▶️ 播放创作</button>
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-seq-save">💾 保存作品</button>
+      <button type="button" class="pl-btn" id="btn-seq-clear">清空网格</button>
+    </div>
+    <h3 style="margin:14px 0 8px">🎵 已保存的原创作品</h3>
+    <div class="song-list" id="song-list"></div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

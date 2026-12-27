@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" rx="18" fill="#fff5e0"/>
+  <!-- Storefront -->
+  <rect x="52" y="64" width="216" height="92" rx="14" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+  <!-- Striped Awning -->
+  <path d="M42 64 L56 32 H264 L278 64 Z" fill="#e85d3f" stroke="#202b4c" stroke-width="3"/>
+  <path d="M84 32 L78 64 H114 L118 32 Z M152 32 L150 64 H186 L184 32 Z M218 32 L222 64 H256 L248 32 Z" fill="#fff" stroke="#202b4c" stroke-width="2"/>
+  <!-- Display Window & Counter -->
+  <rect x="70" y="80" width="96" height="58" rx="10" fill="#dff6ff" stroke="#202b4c" stroke-width="2.5"/>
+  <circle cx="96" cy="116" r="11" fill="#e85d3f" stroke="#202b4c" stroke-width="2"/>
+  <rect x="116" y="102" width="16" height="24" rx="4" fill="#ffce53" stroke="#202b4c" stroke-width="2"/>
+  <rect x="138" y="96" width="18" height="30" rx="4" fill="#7fe4cd" stroke="#202b4c" stroke-width="2"/>
+  <!-- Cash Register / Coin -->
+  <rect x="182" y="92" width="68" height="46" rx="10" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="216" y="121" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="18" fill="#202b4c">¥12.5</text>
+</svg>

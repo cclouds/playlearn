@@ -25,7 +25,16 @@
     'poetryJianghu',
     'speakingAdventure',
     'scienceLab',
-    'familyOnline'
+    'familyOnline',
+    'voxelSandbox',
+    'knowledgeRacing',
+    'codingPark',
+    'chinaGeo',
+    'mentalArena',
+    'aiStorybook',
+    'musicAcademy',
+    'littleShop',
+    'dreamCity'
   ];
 
   const FORBIDDEN_KEYS = new Set([
@@ -48,6 +57,15 @@
     'playlearn-speaking-save-v1',
     'playlearn-science-lab-v1',
     'playlearn-family-online-v1',
+    'playlearn-voxel-sandbox-v1',
+    'playlearn-knowledge-racing-v1',
+    'playlearn-coding-park-v1',
+    'playlearn-china-geo-v1',
+    'playlearn-mental-arena-v1',
+    'playlearn-ai-storybook-v1',
+    'playlearn-music-academy-v1',
+    'playlearn-little-shop-v1',
+    'playlearn-dream-city-v1',
     'island-adventure-custom-questions-v1'
   ];
 
@@ -594,6 +612,30 @@
       merged.openWorld.dungeonClears = merged.openWorld.dungeonClears || {};
       for (const [did, cnt] of Object.entries(remoteP.openWorld.dungeonClears || {})) {
         merged.openWorld.dungeonClears[did] = maxNum(merged.openWorld.dungeonClears[did], cnt);
+      }
+    }
+
+    if (remoteP.dreamCity) {
+      merged.dreamCity = merged.dreamCity || { cityName: '星光梦想城', districtUpgrades: {}, decorations: [], claimedMilestones: {}, lastVisitedAt: 0 };
+      merged.dreamCity.claimedMilestones = Object.assign({}, remoteP.dreamCity.claimedMilestones || {}, merged.dreamCity.claimedMilestones || {});
+      merged.dreamCity.districtUpgrades = merged.dreamCity.districtUpgrades || {};
+      for (const [did, lvl] of Object.entries(remoteP.dreamCity.districtUpgrades || {})) {
+        merged.dreamCity.districtUpgrades[did] = maxNum(merged.dreamCity.districtUpgrades[did], lvl);
+      }
+      if ((!merged.dreamCity.decorations || merged.dreamCity.decorations.length === 0) && Array.isArray(remoteP.dreamCity.decorations)) {
+        merged.dreamCity.decorations = cloneDeep(remoteP.dreamCity.decorations);
+      }
+    }
+
+    if (Array.isArray(remoteP.favorites)) {
+      merged.favorites = mergeArraysUnique(merged.favorites, remoteP.favorites);
+    }
+    if (isPlainObject(remoteP.claimedUniversalRewards)) {
+      merged.claimedUniversalRewards = Object.assign({}, remoteP.claimedUniversalRewards, merged.claimedUniversalRewards || {});
+    }
+    if (isPlainObject(remoteP.lastPlayedGame)) {
+      if (!merged.lastPlayedGame || (Number(remoteP.lastPlayedGame.playedAt) || 0) > (Number(merged.lastPlayedGame.playedAt) || 0)) {
+        merged.lastPlayedGame = cloneDeep(remoteP.lastPlayedGame);
       }
     }
 

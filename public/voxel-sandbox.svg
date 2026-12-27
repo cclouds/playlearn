@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c9eeff"/>
+      <stop offset="100%" stop-color="#fff4d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" rx="18" fill="url(#sky)"/>
+  <circle cx="272" cy="36" r="18" fill="#ffce53" stroke="#202b4c" stroke-width="3"/>
+  <ellipse cx="160" cy="146" rx="116" ry="22" fill="#8ee3b0" stroke="#202b4c" stroke-width="3"/>
+  <!-- 3D Grass & Wood & Stone Voxel House -->
+  <!-- Left Grass Cube -->
+  <polygon points="88,118 118,103 148,118 118,133" fill="#67d47f" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="88,118 118,133 118,155 88,140" fill="#a87449" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="118,133 148,118 148,140 118,155" fill="#845734" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Right Water Cube -->
+  <polygon points="172,118 202,103 232,118 202,133" fill="#66c7ff" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="172,118 202,133 202,155 172,140" fill="#3da4eb" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="202,133 232,118 232,140 202,155" fill="#2b84c8" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Center Wood Cube -->
+  <polygon points="130,96 160,81 190,96 160,111" fill="#f3be72" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="130,96 160,111 160,141 130,126" fill="#d99748" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="160,111 190,96 190,126 160,141" fill="#b77731" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Glass Window Cube on top -->
+  <polygon points="130,66 160,51 190,66 160,81" fill="#d7f6ff" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="130,66 160,81 160,104 130,89" fill="#9de5ff" fill-opacity="0.88" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="160,81 190,66 190,89 160,104" fill="#6dcdf5" fill-opacity="0.88" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Coral Roof Cube -->
+  <polygon points="136,42 160,30 184,42 160,54" fill="#ff7b5c" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="136,42 160,54 160,68 136,56" fill="#e85d3f" stroke="#202b4c" stroke-width="2.5"/>
+  <polygon points="160,54 184,42 184,56 160,68" fill="#c64328" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Floating Math Cube -->
+  <rect x="34" y="34" width="44" height="32" rx="10" fill="#fff" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="56" y="55" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="14" fill="#6651ce">V=a×b</text>
+</svg>

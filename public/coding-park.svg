@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <rect width="320" height="180" rx="18" fill="#ebe4ff"/>
+  <!-- Grid Board -->
+  <rect x="150" y="26" width="144" height="128" rx="16" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+  <path d="M186 26 V154 M222 26 V154 M258 26 V154 M150 58 H294 M150 90 H294 M150 122 H294" stroke="#e4dec9" stroke-width="2"/>
+  <!-- Path & Gem -->
+  <path d="M168 138 H240 V74 H276" fill="none" stroke="#7fe4cd" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="276,62 286,74 276,86 266,74" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
+  <!-- Cute Original Robot -->
+  <rect x="154" y="114" width="28" height="24" rx="7" fill="#6651ce" stroke="#202b4c" stroke-width="2.5"/>
+  <circle cx="163" cy="124" r="3" fill="#7fe4cd"/><circle cx="173" cy="124" r="3" fill="#7fe4cd"/>
+  <line x1="168" y1="114" x2="168" y2="106" stroke="#202b4c" stroke-width="2.5"/>
+  <circle cx="168" cy="104" r="3.5" fill="#ffce53" stroke="#202b4c" stroke-width="2"/>
+  <!-- Code Blocks on Left -->
+  <rect x="24" y="30" width="106" height="28" rx="10" fill="#6651ce" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="77" y="49" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#fff">重复 3 次</text>
+  <rect x="38" y="64" width="92" height="26" rx="10" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="84" y="81" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#202b4c">向前走 1 步</text>
+  <rect x="38" y="96" width="92" height="26" rx="10" fill="#7fe4cd" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="84" y="113" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#202b4c">如果 遇障碍</text>
+  <rect x="24" y="128" width="106" height="26" rx="10" fill="#e85d3f" stroke="#202b4c" stroke-width="2.5"/>
+  <text x="77" y="145" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#fff">▶ 运行程序</text>
+</svg>

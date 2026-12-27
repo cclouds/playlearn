@@ -26,7 +26,16 @@
     'playlearn-poetry-save-v1',
     'playlearn-speaking-save-v1',
     'playlearn-science-lab-v1',
-    'playlearn-family-online-v1'
+    'playlearn-family-online-v1',
+    'playlearn-voxel-sandbox-v1',
+    'playlearn-knowledge-racing-v1',
+    'playlearn-coding-park-v1',
+    'playlearn-china-geo-v1',
+    'playlearn-mental-arena-v1',
+    'playlearn-ai-storybook-v1',
+    'playlearn-music-academy-v1',
+    'playlearn-little-shop-v1',
+    'playlearn-dream-city-v1'
   ];
   const AI_CACHE_BASE_KEY = 'playlearn-ai-cache-v1';
   const STORAGE_WRITE_ERROR = '浏览器本地存储写入失败（空间不足或受限），请清理空间或导出备份后重试';
@@ -165,6 +174,57 @@
       claimedWorldRewards: {}
     };
   }
+
+  function createEmptyDreamCity() {
+    return {
+      cityName: '星光梦想城',
+      districtUpgrades: {},
+      decorations: [],
+      claimedMilestones: {},
+      lastVisitedAt: 0
+    };
+  }
+
+  const GAME_CATEGORIES = [
+    { id: 'all', label: '全部玩法', icon: '✨' },
+    { id: 'favorites', label: '我的收藏', icon: '⭐' },
+    { id: 'adventure', label: '冒险', icon: '🗺️' },
+    { id: 'arena', label: '竞技', icon: '🏁' },
+    { id: 'creative', label: '创造', icon: '🎨' },
+    { id: 'subject', label: '学科', icon: '📚' },
+    { id: 'lab', label: '实验', icon: '🔬' }
+  ];
+
+  const CATALOG_GAMES = [
+    { id: 'dream-city', name: '我的梦想城市', icon: '🏙️', category: 'adventure', href: 'games/dream-city/', version: 'V6.0' },
+    { id: 'voxel-sandbox', name: '立体方块沙盒', icon: '🧱', category: 'creative', href: 'games/voxel-sandbox/', version: 'V5.1' },
+    { id: 'knowledge-racing', name: '知识赛车', icon: '🏎️', category: 'arena', href: 'games/knowledge-racing/', version: 'V5.2' },
+    { id: 'coding-park', name: '少儿编程乐园', icon: '🤖', category: 'lab', href: 'games/coding-park/', version: 'V5.3' },
+    { id: 'china-geo', name: '中国地理探险', icon: '🧭', category: 'subject', href: 'games/china-geo/', version: 'V5.4' },
+    { id: 'mental-arena', name: '口算竞技场', icon: '⚡', category: 'arena', href: 'games/mental-arena/', version: 'V5.5' },
+    { id: 'ai-storybook', name: 'AI 绘本工坊', icon: '📖', category: 'creative', href: 'games/ai-storybook/', version: 'V5.6' },
+    { id: 'music-academy', name: '音乐启蒙学院', icon: '🎹', category: 'creative', href: 'games/music-academy/', version: 'V5.7' },
+    { id: 'little-shop', name: '小小经营家', icon: '🏪', category: 'lab', href: 'games/little-shop/', version: 'V5.8' },
+    { id: 'open-world', name: '开放式学习世界', icon: '🗺️', category: 'adventure', href: 'games/open-world/', version: 'V5.0' },
+    { id: 'adventure-world', name: '学习冒险大世界', icon: '🌍', category: 'adventure', href: 'games/adventure-world/', version: 'V4.0' },
+    { id: 'sprite-dex', name: '精灵捕捉与进化', icon: '🐾', category: 'adventure', href: 'games/sprite-dex/', version: 'V4.1' },
+    { id: 'math-td', name: '数学塔防', icon: '🏰', category: 'subject', href: 'games/math-td/', version: 'V4.3' },
+    { id: 'poetry-jianghu', name: '语文诗词江湖', icon: '📜', category: 'subject', href: 'games/poetry-jianghu/', version: 'V4.4' },
+    { id: 'weekly-challenge', name: '每周冒险挑战', icon: '🏆', category: 'adventure', href: 'games/weekly-challenge/', version: 'V4.8' },
+    { id: 'speaking-adventure', name: 'AI 英语口语冒险', icon: '🗣️', category: 'subject', href: 'games/speaking-adventure/', version: 'V4.2' },
+    { id: 'ai-coach', name: 'AI 私人学习教练', icon: '🎓', category: 'subject', href: 'games/ai-coach/', version: 'V4.5' },
+    { id: 'science-lab', name: '科学实验室', icon: '🔬', category: 'lab', href: 'games/science-lab/', version: 'V4.7' },
+    { id: 'family-online', name: '家庭联机对战', icon: '📡', category: 'arena', href: 'games/family-online/', version: 'V4.6' },
+    { id: 'family-sync', name: '多设备存档同步', icon: '☁️', category: 'lab', href: 'games/family-sync/', version: 'V4.9' },
+    { id: 'block-academy', name: '方块学园', icon: '🛡️', category: 'adventure', href: 'games/block-academy/', version: 'V1.0' },
+    { id: 'island-adventure', name: '精灵岛冒险', icon: '🏝️', category: 'adventure', href: 'games/island-adventure/', version: 'V1.0' },
+    { id: 'spirit-autochess', name: '精灵自走棋', icon: '♟️', category: 'arena', href: 'games/spirit-autochess/', version: 'V2.0' },
+    { id: 'meteor-quiz', name: '知识流星雨', icon: '☄️', category: 'arena', href: 'games/meteor-quiz/', version: 'V2.2' },
+    { id: 'word-duel', name: '单词大战', icon: '⚔️', category: 'arena', href: 'games/word-duel/', version: 'V2.8' },
+    { id: 'word-dictation', name: '单词听写训练', icon: '🎧', category: 'subject', href: 'games/word-dictation/', version: 'V3.1' },
+    { id: 'my-island', name: '我的学习小岛', icon: '🏡', category: 'creative', href: 'games/my-island/', version: 'V3.2' },
+    { id: 'tug-of-war', name: '亲子知识拔河', icon: '🪢', category: 'arena', href: 'games/tug-of-war/', version: 'V3.3' }
+  ];
 
   function formatSrsStatus(item, now) {
     const nowMs = now instanceof Date ? now.getTime() : (typeof now === 'number' ? now : Date.now());
@@ -411,6 +471,10 @@
       coachState: createEmptyCoachState(),
       scienceLab: createEmptyScienceLab(),
       openWorld: createEmptyOpenWorld(),
+      dreamCity: createEmptyDreamCity(),
+      favorites: [],
+      lastPlayedGame: null,
+      claimedUniversalRewards: {},
       dailyPlan: null,
       totalWrongCleared: 0,
       stats: createEmptyStats(),
@@ -954,6 +1018,38 @@
         activeQuestId: typeof ow.activeQuestId === 'string' ? ow.activeQuestId : 'quest-welcome',
         claimedWorldRewards: isPlainObject(ow.claimedWorldRewards) ? Object.assign({}, ow.claimedWorldRewards) : {}
       };
+    }
+
+    if (isPlainObject(raw.dreamCity)) {
+      const dc = raw.dreamCity;
+      profile.dreamCity = {
+        cityName: String(dc.cityName || '星光梦想城').trim().slice(0, 16) || '星光梦想城',
+        districtUpgrades: isPlainObject(dc.districtUpgrades) ? Object.assign({}, dc.districtUpgrades) : {},
+        decorations: Array.isArray(dc.decorations) ? dc.decorations.slice(-60) : [],
+        claimedMilestones: isPlainObject(dc.claimedMilestones) ? Object.assign({}, dc.claimedMilestones) : {},
+        lastVisitedAt: Number(dc.lastVisitedAt) || 0
+      };
+    }
+
+    if (Array.isArray(raw.favorites)) {
+      profile.favorites = Array.from(new Set(raw.favorites.map(String).filter(Boolean))).slice(0, 40);
+    }
+
+    if (isPlainObject(raw.lastPlayedGame) && raw.lastPlayedGame.id && raw.lastPlayedGame.href) {
+      profile.lastPlayedGame = {
+        id: String(raw.lastPlayedGame.id),
+        name: String(raw.lastPlayedGame.name || raw.lastPlayedGame.id).slice(0, 24),
+        href: String(raw.lastPlayedGame.href),
+        playedAt: Number(raw.lastPlayedGame.playedAt) || Date.now()
+      };
+    }
+
+    if (isPlainObject(raw.claimedUniversalRewards)) {
+      const map = {};
+      for (const [rk, rv] of Object.entries(raw.claimedUniversalRewards)) {
+        if (rk && rv) map[rk] = true;
+      }
+      profile.claimedUniversalRewards = map;
     }
 
     return profile;
@@ -1536,6 +1632,200 @@
     const saved = saveProfile(storage, profile);
     if (!saved.ok) return { ok: false, error: saved.error, added: 0 };
     return { ok: true, duplicate: false, added: coins, coins: profile.islandHome.coins };
+  }
+
+  function spendIslandCoins(storage, amount, now) {
+    const cost = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!storage || cost <= 0) return { ok: false, error: '无效金币数额' };
+    const profile = loadProfile(storage, now);
+    profile.islandHome = profile.islandHome || createEmptyIslandHome();
+    if (profile.islandHome.coins < cost) {
+      return { ok: false, error: '学习金币不足', coins: profile.islandHome.coins };
+    }
+    profile.islandHome.coins -= cost;
+    const saved = saveProfile(storage, profile);
+    if (!saved.ok) return { ok: false, error: saved.error, coins: profile.islandHome.coins };
+    return { ok: true, spent: cost, coins: profile.islandHome.coins };
+  }
+
+  function grantRewardOnce(storage, rewardKey, rewards, now) {
+    if (!storage || !rewardKey) return { ok: false, duplicate: false, addedCoins: 0, addedXp: 0, addedStars: 0 };
+    const key = String(rewardKey).trim();
+    const r = rewards || {};
+    const coins = Math.max(0, Math.floor(Number(r.coins) || 0));
+    const xp = Math.max(0, Math.floor(Number(r.xp) || 0));
+    const stars = Math.max(0, Math.floor(Number(r.stars) || 0));
+    const profile = loadProfile(storage, now);
+    profile.claimedUniversalRewards = profile.claimedUniversalRewards || {};
+    profile.islandHome = profile.islandHome || createEmptyIslandHome();
+    profile.growth = isPlainObject(profile.growth) ? profile.growth : bootstrapGrowthFromLegacy(profile);
+    if (profile.claimedUniversalRewards[key]) {
+      return {
+        ok: true,
+        duplicate: true,
+        addedCoins: 0,
+        addedXp: 0,
+        addedStars: 0,
+        coins: profile.islandHome.coins,
+        xp: profile.growth.xp
+      };
+    }
+    profile.claimedUniversalRewards[key] = true;
+    if (coins > 0) {
+      profile.islandHome.coins += coins;
+      profile.islandHome.totalCoinsEarned += coins;
+    }
+    if (xp > 0) profile.growth.xp += xp;
+    if (stars > 0) profile.growth.stars += stars;
+    const saved = saveProfile(storage, profile);
+    if (!saved.ok) return { ok: false, error: saved.error, duplicate: false, addedCoins: 0, addedXp: 0, addedStars: 0 };
+    return {
+      ok: true,
+      duplicate: false,
+      addedCoins: coins,
+      addedXp: xp,
+      addedStars: stars,
+      coins: profile.islandHome.coins,
+      xp: profile.growth.xp
+    };
+  }
+
+  function getFavorites(storage, now) {
+    const profile = loadProfile(storage, now);
+    return Array.isArray(profile.favorites) ? profile.favorites.slice() : [];
+  }
+
+  function toggleFavorite(storage, gameId, now) {
+    if (!storage || !gameId) return { ok: false, favorited: false, favorites: [] };
+    const id = String(gameId).trim();
+    const profile = loadProfile(storage, now);
+    const set = new Set(Array.isArray(profile.favorites) ? profile.favorites : []);
+    let favorited;
+    if (set.has(id)) {
+      set.delete(id);
+      favorited = false;
+    } else {
+      set.add(id);
+      favorited = true;
+    }
+    profile.favorites = Array.from(set);
+    const saved = saveProfile(storage, profile);
+    if (!saved.ok) return { ok: false, error: saved.error, favorited: !favorited, favorites: [] };
+    return { ok: true, favorited, favorites: profile.favorites.slice() };
+  }
+
+  function recordLastPlayed(storage, info, now) {
+    if (!storage || !info || !info.id) return { ok: false };
+    const profile = loadProfile(storage, now);
+    const meta = CATALOG_GAMES.find(g => g.id === info.id);
+    profile.lastPlayedGame = {
+      id: String(info.id),
+      name: String(info.name || (meta && meta.name) || info.id).slice(0, 24),
+      href: String(info.href || (meta && meta.href) || `games/${info.id}/`),
+      playedAt: now instanceof Date ? now.getTime() : Date.now()
+    };
+    const saved = saveProfile(storage, profile);
+    return { ok: saved.ok, lastPlayedGame: profile.lastPlayedGame };
+  }
+
+  function getLastPlayed(storage, now) {
+    const profile = loadProfile(storage, now);
+    return profile.lastPlayedGame || null;
+  }
+
+  function getRecommendedActivities(storage, now) {
+    const profile = loadProfile(storage, now);
+    const summary = getSummary(storage, now);
+    const dueWrong = getDueWrongPool(storage, null, now);
+    const weakPoints = getWeakKnowledgePoints(storage, now).filter(w => w.masteryLevel !== 'mastered');
+    const recs = [];
+    const usedIds = new Set();
+
+    function pushRec(item) {
+      if (!item || usedIds.has(item.gameId)) return;
+      usedIds.add(item.gameId);
+      recs.push(item);
+    }
+
+    // 推荐 1：基于错题本或薄弱学科
+    if (dueWrong.length > 0) {
+      pushRec({
+        gameId: 'knowledge-racing',
+        icon: '🏎️',
+        badge: '错题修车冲刺',
+        title: `知识赛车 · 清理 ${dueWrong.length} 道到期错题`,
+        reason: '边飙车边用错题本修车加速，轻松记住易错点！',
+        href: 'games/knowledge-racing/'
+      });
+    } else if (weakPoints.length > 0) {
+      const wp = weakPoints[0];
+      const subjectMap = {
+        math: { gameId: 'mental-arena', icon: '⚡', href: 'games/mental-arena/', label: '口算竞技场' },
+        chinese: { gameId: 'poetry-jianghu', icon: '📜', href: 'games/poetry-jianghu/', label: '语文诗词江湖' },
+        english: { gameId: 'word-dictation', icon: '🎧', href: 'games/word-dictation/', label: '单词听写训练' },
+        science: { gameId: 'china-geo', icon: '🧭', href: 'games/china-geo/', label: '中国地理探险' }
+      };
+      const target = subjectMap[wp.subject] || subjectMap.math;
+      pushRec({
+        gameId: target.gameId,
+        icon: target.icon,
+        badge: '薄弱突破',
+        title: `${target.label} · 巩固「${wp.tag}」`,
+        reason: `当前首次正确率 ${wp.firstTryRate}%，玩一局快速提分！`,
+        href: target.href
+      });
+    } else {
+      pushRec({
+        gameId: 'mental-arena',
+        icon: '⚡',
+        badge: '每日热身',
+        title: '口算竞技场 · 每日挑战',
+        reason: `今日已完成 ${summary.dailyTotal}/${summary.dailyGoal} 题，3 分钟极速热身！`,
+        href: 'games/mental-arena/'
+      });
+    }
+
+    // 推荐 2：创造 / 思维探索（依据精灵或沙盒/编程）
+    const spriteOwned = profile.spriteCodex && profile.spriteCodex.owned ? Object.keys(profile.spriteCodex.owned).length : 0;
+    if (spriteOwned === 0) {
+      pushRec({
+        gameId: 'sprite-dex',
+        icon: '🐾',
+        badge: '结伴成长',
+        title: '精灵捕捉与进化 · 收服首位伙伴',
+        reason: '答题收服你的专属学科精灵，陪你逛梦想城市！',
+        href: 'games/sprite-dex/'
+      });
+    } else {
+      const creativePool = [
+        { gameId: 'voxel-sandbox', icon: '🧱', badge: '空间创造', title: '立体方块沙盒 · 3D 建造挑战', reason: '数学答题换材料，亲手搭出立体建筑与花园！', href: 'games/voxel-sandbox/' },
+        { gameId: 'coding-park', icon: '🤖', badge: '逻辑编程', title: '少儿编程乐园 · 机器人闯关', reason: '用积木编出循环与函数，指挥小智走迷宫！', href: 'games/coding-park/' },
+        { gameId: 'ai-storybook', icon: '📖', badge: '双语创作', title: 'AI 绘本工坊 · 自创双语故事', reason: '设计专属主角，生成可翻页中英双语绘本！', href: 'games/ai-storybook/' }
+      ];
+      const dayIdx = (now instanceof Date ? now : new Date()).getDate() % creativePool.length;
+      pushRec(creativePool[dayIdx]);
+    }
+
+    // 推荐 3：梦想城市综合联动或特色体验
+    pushRec({
+      gameId: 'dream-city',
+      icon: '🏙️',
+      badge: 'V6.0 成长家园',
+      title: '我的梦想城市 · 查看城区升级',
+      reason: '你的每次学习与通关都会真实推动城市地标成长！',
+      href: 'games/dream-city/'
+    });
+
+    // 兜底补满 3 项
+    const fallbacks = [
+      { gameId: 'music-academy', icon: '🎹', badge: '艺术启蒙', title: '音乐启蒙学院 · 弹奏与创作', reason: '敲响虚拟钢琴，练节奏、听音辨音、保存旋律！', href: 'games/music-academy/' },
+      { gameId: 'little-shop', icon: '🏪', badge: '财商实战', title: '小小经营家 · 开店算账模拟', reason: '进货定价、收款找零、算净利润，体验小店长！', href: 'games/little-shop/' }
+    ];
+    for (const fb of fallbacks) {
+      if (recs.length >= 3) break;
+      pushRec(fb);
+    }
+    return recs.slice(0, 3);
   }
 
   function getWrongPool(storage, subject, now) {
@@ -2576,6 +2866,8 @@
     DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
     ALL_GAMES,
+    GAME_CATEGORIES,
+    CATALOG_GAMES,
     GROWTH_RANKS,
     ACHIEVEMENTS,
     SRS_INTERVAL_DAYS,
@@ -2590,6 +2882,7 @@
     createEmptyCoachState,
     createEmptyScienceLab,
     createEmptyOpenWorld,
+    createEmptyDreamCity,
     getActiveProfileId,
     getScopedStorageKey,
     getLastSaveError,
@@ -2606,6 +2899,13 @@
     recordAnswer,
     getAdaptiveDifficulty,
     grantIslandCoins,
+    spendIslandCoins,
+    grantRewardOnce,
+    getFavorites,
+    toggleFavorite,
+    recordLastPlayed,
+    getLastPlayed,
+    getRecommendedActivities,
     getWrongPool,
     getDueWrongPool,
     markWrongMastered,

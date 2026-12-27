@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>口算竞技场 · PlayLearn V5.5</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回桌面</a>
+    <span class="pl-brand-title">⚡ 口算竞技场 <small class="pl-pill pl-pill-purple">V5.5</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-mint" id="hud-best">极速最高 0 分 · 竖式 0 题</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="arena-shell">
+  <div class="pl-tabs" role="tablist" aria-label="口算竞技场模式">
+    <button type="button" class="pl-tab is-active" data-ma-tab="speed">⚡ 极速心算</button>
+    <button type="button" class="pl-tab" data-ma-tab="vertical">📐 竖式计算</button>
+    <button type="button" class="pl-tab" data-ma-tab="daily">📅 每日挑战</button>
+    <button type="button" class="pl-tab" data-ma-tab="pk">👨‍👩‍👧 亲子双年级 PK</button>
+  </div>
+
+  <!-- 1. 极速心算 -->
+  <section id="panel-speed" class="pl-card mode-panel">
+    <div class="mode-top">
+      <div>
+        <h2>⚡ 60 秒极速心算冲刺</h2>
+        <p class="sub-txt">选择年级难度，连对可触发双倍积分！支持键盘直接输入回车或下方触屏数字键。</p>
+      </div>
+      <div class="grade-sel-row">
+        <label>难度：
+          <select id="speed-grade">
+            <option value="1">一年级</option>
+            <option value="2">二年级</option>
+            <option value="3" selected>三年级</option>
+            <option value="4">四年级</option>
+            <option value="5">五年级</option>
+            <option value="6">六年级</option>
+          </select>
+        </label>
+        <button type="button" class="pl-btn pl-btn-primary" id="speed-start-btn">▶ 开始 60s 冲刺</button>
+      </div>
+    </div>
+    <div class="speed-hud">
+      <span class="pl-pill pl-pill-purple" id="speed-timer">⏱️ 60s</span>
+      <span class="pl-pill pl-pill-gold" id="speed-score">🏆 0 分</span>
+      <span class="pl-pill pl-pill-mint" id="speed-combo">🔥 0 连击</span>
+    </div>
+    <div class="big-expr" id="speed-expr">点击「开始 60s 冲刺」准备答题！</div>
+    <div class="answer-input-row">
+      <input type="text" id="speed-input" inputmode="numeric" placeholder="输入答案" autocomplete="off">
+      <button type="button" class="pl-btn pl-btn-primary" id="speed-submit-btn">提交 ✓</button>
+    </div>
+    <div class="numpad" id="speed-numpad"></div>
+    <p class="fb-line" id="speed-fb" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 2. 竖式计算 -->
+  <section id="panel-vertical" class="pl-card mode-panel" hidden>
+    <div class="mode-top">
+      <div>
+        <h2>📐 互动竖式计算板</h2>
+        <p class="sub-txt">按竖式从个位起逐位填入结果（进位/退位可在上方小格标记），系统逐位检查！</p>
+      </div>
+      <div class="grade-sel-row">
+        <button type="button" class="pl-btn pl-btn-sm is-selected" data-vop="add">＋ 加法竖式</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-vop="sub">－ 减法竖式</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-vop="mul">× 乘法竖式</button>
+        <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="vert-next-btn">换一题</button>
+      </div>
+    </div>
+    <div class="vertical-board" id="vertical-board"></div>
+    <p class="sub-txt" id="vert-hint" style="text-align:center"></p>
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:10px">
+      <button type="button" class="pl-btn pl-btn-primary" id="vert-check-btn">✅ 核对竖式结果</button>
+    </div>
+    <p class="fb-line" id="vert-fb" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 3. 每日挑战 -->
+  <section id="panel-daily" class="pl-card mode-panel" hidden>
+    <div class="mode-top">
+      <div>
+        <h2 id="daily-title">📅 今日口算挑战（10 题）</h2>
+        <p class="sub-txt" id="daily-sub">每日固定题目种子，完成全部 10 题即可领取每日 🪙+25 金币与 ⭐ 奖励（防重复领取）。</p>
+      </div>
+      <button type="button" class="pl-btn pl-btn-primary" id="daily-start-btn">▶ 开始今日 10 题</button>
+    </div>
+    <div class="speed-hud">
+      <span class="pl-pill pl-pill-purple" id="daily-prog">进度 0/10</span>
+      <span class="pl-pill pl-pill-mint" id="daily-correct">答对 0</span>
+    </div>
+    <div class="big-expr" id="daily-expr">点击「开始今日 10 题」开启每日挑战！</div>
+    <div class="answer-input-row">
+      <input type="text" id="daily-input" inputmode="numeric" placeholder="输入答案" autocomplete="off">
+      <button type="button" class="pl-btn pl-btn-primary" id="daily-submit-btn">下一题 →</button>
+    </div>
+    <p class="fb-line" id="daily-fb" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 4. 亲子 PK -->
+  <section id="panel-pk" class="pl-card mode-panel" hidden>
+    <div class="mode-top">
+      <div>
+        <h2>👨‍👩‍👧 亲子双年级同屏 PK（先得 6 分胜！）</h2>
+        <p class="sub-txt">孩子和家长各自挑选对应年级难度，同屏独立抢答，公平又好玩！</p>
+      </div>
+      <button type="button" class="pl-btn pl-btn-primary" id="pk-start-btn">🏁 开始新一局 PK</button>
+    </div>
+    <div class="pk-grid">
+      <div class="pk-side pk-child">
+        <div class="pk-head">
+          <strong>🧢 孩子蓝队 · <span id="pk-c-score">0</span>/6</strong>
+          <select id="pk-c-grade" aria-label="孩子年级">
+            <option value="1">一年级</option>
+            <option value="2">二年级</option>
+            <option value="3" selected>三年级</option>
+            <option value="4">四年级</option>
+            <option value="5">五年级</option>
+            <option value="6">六年级</option>
+          </select>
+        </div>
+        <div class="pk-expr" id="pk-c-expr">准备中…</div>
+        <div class="pk-opts" id="pk-c-opts"></div>
+      </div>
+
+      <div class="pk-side pk-parent">
+        <div class="pk-head">
+          <strong>👩 家长橙队 · <span id="pk-p-score">0</span>/6</strong>
+          <select id="pk-p-grade" aria-label="家长年级">
+            <option value="3">三年级</option>
+            <option value="4">四年级</option>
+            <option value="5">五年级</option>
+            <option value="6" selected>六年级</option>
+          </select>
+        </div>
+        <div class="pk-expr" id="pk-p-expr">准备中…</div>
+        <div class="pk-opts" id="pk-p-opts"></div>
+      </div>
+    </div>
+    <p class="fb-line" id="pk-fb" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

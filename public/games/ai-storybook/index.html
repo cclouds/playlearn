@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>AI 绘本工坊 · PlayLearn V5.6</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回桌面</a>
+    <span class="pl-brand-title">📖 AI 绘本工坊 <small class="pl-pill pl-pill-purple">V5.6</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-coins">🪙 30</span>
+    <span class="pl-pill pl-pill-mint" id="hud-books">书架 0 本</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="story-shell">
+  <!-- 左侧：角色设计与故事创作台 -->
+  <section class="pl-card studio-panel">
+    <h2>🎨 角色设计与双语绘本创作</h2>
+    <div class="char-preview-box" id="char-preview"></div>
+    <div class="form-grid">
+      <label>主角昵称（请勿填真实姓名）<input type="text" id="hero-name" value="小星" maxlength="12"></label>
+      <label>角色形象
+        <select id="hero-species"></select>
+      </label>
+      <label>专属配饰
+        <select id="hero-accessory"></select>
+      </label>
+      <label>主角颜色
+        <input type="color" id="hero-color" value="#ff9f43">
+      </label>
+    </div>
+    <label class="full-field">故事主题
+      <select id="story-theme"></select>
+    </label>
+    <label class="full-field">加入你的创意点子（选填）
+      <input type="text" id="story-idea" maxlength="40" placeholder="例如：发现会唱歌的彩虹桥">
+    </label>
+    <label class="consent-row">
+      <input type="checkbox" id="parent-ai-consent">
+      <span>👨‍👩‍👧 家长授权：允许复用家长空间已配置的 AI 模型创作绘本（不勾或未配模型时使用本地离线创作，绝不上传儿童隐私）。</span>
+    </label>
+    <div class="create-actions">
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-create-local">✨ 本地离线创作绘本</button>
+      <button type="button" class="pl-btn pl-btn-purple" id="btn-create-ai">🤖 用 AI 模型创作</button>
+    </div>
+    <p class="status-msg" id="studio-status" role="status" aria-live="polite"></p>
+
+    <div class="shelf-wrap">
+      <h3>📚 我的绘本书架</h3>
+      <div class="shelf-list" id="bookshelf-list"></div>
+    </div>
+  </section>
+
+  <!-- 右侧：可翻页双语插画阅读器 -->
+  <section class="pl-card reader-panel">
+    <div class="reader-head">
+      <div>
+        <h2 id="book-title">等待创作你的第一本绘本</h2>
+        <small id="book-meta" style="color:var(--pl-muted)">创作后即可翻页阅读、编辑故事、切换中英双语和语音朗读！</small>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="双语显示切换">
+        <button type="button" class="pl-btn pl-btn-sm is-selected" data-lang="both">中英双语</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-lang="zh">仅中文</button>
+        <button type="button" class="pl-btn pl-btn-sm" data-lang="en">仅英文</button>
+      </div>
+    </div>
+
+    <div class="book-spread" id="book-spread">
+      <div class="page-art" id="page-art"></div>
+      <div class="page-text-pane">
+        <span class="pl-pill pl-pill-purple" id="page-num-pill">第 1 / 4 页</span>
+        <p class="story-zh" id="page-zh"></p>
+        <p class="story-en" id="page-en"></p>
+        <div class="vocab-row" id="page-vocab"></div>
+        <div class="read-actions">
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-mint" id="btn-speak-zh">🔊 中文朗读</button>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-mint" id="btn-speak-en">🔊 English Read</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-edit-page">✏️ 改写本页</button>
+        </div>
+        <div id="edit-page-box" class="edit-box" hidden>
+          <textarea id="edit-zh" rows="2" placeholder="修改中文故事"></textarea>
+          <textarea id="edit-en" rows="2" placeholder="Edit English text"></textarea>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-save-edit">保存修改</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flip-bar">
+      <button type="button" class="pl-btn" id="btn-prev-page">◀ 上一页</button>
+      <div class="page-dots" id="page-dots"></div>
+      <button type="button" class="pl-btn pl-btn-primary" id="btn-next-page">下一页 ▶</button>
+      <button type="button" class="pl-btn pl-btn-mint" id="btn-save-book">💾 保存到书架</button>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/ai-engine.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

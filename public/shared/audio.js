@@ -107,8 +107,55 @@
     },
     win(ctx) {
       PRESETS.victory(ctx);
+    },
+    reward(ctx) {
+      playTone(ctx, 587.33, 0, 0.09, 'triangle', 0.14);
+      playTone(ctx, 739.99, 0.08, 0.09, 'triangle', 0.14);
+      playTone(ctx, 880.0, 0.16, 0.11, 'triangle', 0.15);
+      playTone(ctx, 1174.66, 0.25, 0.24, 'triangle', 0.16);
+    },
+    levelup(ctx) {
+      playTone(ctx, 523.25, 0, 0.08, 'triangle', 0.14);
+      playTone(ctx, 659.25, 0.07, 0.08, 'triangle', 0.14);
+      playTone(ctx, 783.99, 0.14, 0.08, 'triangle', 0.14);
+      playTone(ctx, 1046.5, 0.22, 0.12, 'triangle', 0.15);
+      playTone(ctx, 1318.51, 0.34, 0.26, 'sine', 0.14);
+    },
+    boost(ctx) {
+      playTone(ctx, 320, 0, 0.22, 'sawtooth', 0.07, 920);
+      playTone(ctx, 520, 0.04, 0.2, 'triangle', 0.1, 1180);
+    },
+    drift(ctx) {
+      playTone(ctx, 210, 0, 0.12, 'sawtooth', 0.05, 165);
+    },
+    place(ctx) {
+      playTone(ctx, 380, 0, 0.055, 'triangle', 0.12, 460);
+    },
+    break(ctx) {
+      playTone(ctx, 260, 0, 0.07, 'square', 0.07, 140);
+    },
+    step(ctx) {
+      playTone(ctx, 480, 0, 0.045, 'sine', 0.08, 520);
+    },
+    cash(ctx) {
+      playTone(ctx, 987.77, 0, 0.07, 'triangle', 0.13);
+      playTone(ctx, 1318.51, 0.07, 0.18, 'triangle', 0.15);
     }
   };
+
+  function playNote(freq, duration, waveType, volume, customStorage) {
+    if (isMuted(customStorage)) return false;
+    const f = Number(freq);
+    if (!Number.isFinite(f) || f <= 20 || f > 12000) return false;
+    const ctx = getAudioContext();
+    if (!ctx) return false;
+    try {
+      playTone(ctx, f, 0, Math.max(0.05, Math.min(2.5, Number(duration) || 0.35)), waveType || 'triangle', volume || 0.16);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   let unlocked = false;
   function unlock() {
@@ -187,6 +234,7 @@
     toggleMuted,
     unlock,
     play,
+    playNote,
     bindToggleButton
   };
 });
