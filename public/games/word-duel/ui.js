@@ -1,17 +1,24 @@
 /* PlayLearn · 《单词大战》独立双轨对射 UI 控制器 */
 (function () {
   const EngineCtor = window.WordDuelEngine;
+  const Words = window.WordDuelWords;
   const Questions = window.PlayLearnQuestions;
   const Profile = window.PlayLearnProfile;
   const Audio = window.PlayLearnAudio;
   const storage = window.localStorage;
 
-  const RANGE_LABELS = {
-    g12: '1–2 年级启蒙 · 60 词',
-    g34: '3–4 年级进阶 · 60 词',
-    g56: '5–6 年级冲刺 · 60 词',
-    all: '小学全词库 · 180 词'
+  const RANGE_NAMES = {
+    g12: '1–2 年级启蒙',
+    g34: '3–4 年级进阶',
+    g56: '5–6 年级冲刺',
+    junior: '中考核心词库',
+    all: '小学 + 中考全词库'
   };
+
+  function getRangeLabel(range) {
+    const count = Words ? Words.getWordsForRange(range).length : 0;
+    return `${RANGE_NAMES[range] || RANGE_NAMES.all} · ${count} 词`;
+  }
 
   const AI_LABELS = ['第1关·新兵', '第2关·突击', '第3关·狙击', '第4关·重装', '第5关·战神'];
 
@@ -73,7 +80,7 @@
     document.querySelectorAll('#home-range-grid [data-range]').forEach(btn => {
       btn.classList.toggle('is-selected', btn.dataset.range === selectedRange);
     });
-    document.getElementById('home-range-sub').textContent = RANGE_LABELS[selectedRange] || RANGE_LABELS.all;
+    document.getElementById('home-range-sub').textContent = getRangeLabel(selectedRange);
 
     document.querySelectorAll('#home-dir-grid [data-dir]').forEach(btn => {
       btn.classList.toggle('is-selected', btn.dataset.dir === selectedDir);

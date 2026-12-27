@@ -153,7 +153,7 @@
       const target = candidates[randInt(0, candidates.length - 1, this.rng)];
 
       fighter.recentWords.push(target.word);
-      if (fighter.recentWords.length > 28) fighter.recentWords.shift();
+      if (fighter.recentWords.length > 200) fighter.recentWords.shift();
 
       let qType = this.state.direction;
       if (qType === 'mix') qType = this.rng() < 0.65 ? 'en2zh' : 'zh2en';
@@ -188,7 +188,9 @@
         grade: target.grade,
         speakText: target.word,
         headline: qType === 'zh2en' ? target.zh : target.word,
-        subline: qType === 'zh2en' ? `选出对应的英文单词 · ${target.theme}` : `${target.grade}年级 · ${target.theme}`,
+        subline: qType === 'zh2en'
+          ? `选出对应的英文单词 · ${target.theme}`
+          : `${target.tier === 4 ? '中考核心' : `${target.grade}年级+`} · ${target.theme}`,
         options: shuffled.map(p => p.text),
         answer,
         explain: `${target.word} = ${target.zh}（${target.theme}）`

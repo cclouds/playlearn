@@ -13,17 +13,19 @@ function createMemoryStorage() {
   };
 }
 
-test('WordDuel word bank has 180 unique elementary English words across grades 1-6', () => {
-  assert.equal(Words.WORD_BANK.length, 180);
+test('WordDuel word bank has 1600+ unique graded English words across 4 tiers', () => {
+  assert.ok(Words.WORD_BANK.length >= 1600, `expected >= 1600 words, got ${Words.WORD_BANK.length}`);
   const seenWords = new Set();
-  for (let g = 1; g <= 6; g++) {
-    const list = Words.WORD_BANK.filter(w => w.grade === g);
-    assert.equal(list.length, 30, `grade ${g} should have 30 words`);
+  for (const range of ['g12', 'g34', 'g56']) {
+    const list = Words.getWordsForRange(range);
+    assert.ok(list.length >= 200, `tier ${range} should have >= 200 words, got ${list.length}`);
   }
+  assert.ok(Words.getWordsForRange('junior').length >= 1000, `junior should have >= 1000 words`);
   for (const w of Words.WORD_BANK) {
     assert.ok(w.word && w.zh && w.theme, w.word);
-    assert.ok(!seenWords.has(w.word), `duplicate word: ${w.word}`);
-    seenWords.add(w.word);
+    const key = w.word.toLowerCase();
+    assert.ok(!seenWords.has(key), `duplicate word: ${w.word}`);
+    seenWords.add(key);
   }
 });
 

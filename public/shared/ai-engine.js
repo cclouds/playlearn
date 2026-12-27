@@ -81,6 +81,20 @@
   const inFlightSubjects = new Set();
   const lastRefillTime = new Map();
 
+  function getCacheKey(storage) {
+    if (Profile && typeof Profile.getScopedStorageKey === 'function') {
+      return Profile.getScopedStorageKey(storage, AI_CACHE_KEY);
+    }
+    return AI_CACHE_KEY;
+  }
+
+  function getRefillScopeKey(storage, subject) {
+    const pid = Profile && typeof Profile.getActiveProfileId === 'function'
+      ? Profile.getActiveProfileId(storage)
+      : 'default';
+    return `${pid}::${subject}`;
+  }
+
   function safeParse(raw) {
     if (typeof raw !== 'string' || !raw.trim()) return null;
     try {
@@ -127,12 +141,20 @@
       apiKey: String(partial.apiKey ?? current.apiKey).trim(),
       autoRefill: partial.autoRefill !== undefined ? Boolean(partial.autoRefill) : current.autoRefill
     };
+    let saveOk = true;
+    let saveError = null;
     if (storage && typeof storage.setItem === 'function') {
       try {
         storage.setItem(AI_CONFIG_KEY, JSON.stringify(next));
-      } catch (_) {}
+      } catch (err) {
+        saveOk = false;
+        saveError = `保存 AI 配置失败：${err && err.message ? err.message : '浏览器存储写入受限'}`;
+      }
+    } else {
+      saveOk = false;
+      saveError = '当前环境不支持本地存储';
     }
-    return next;
+    return Object.assign({}, next, { saveOk, saveError });
   }
 
   function clearConfig(storage) {
@@ -339,7 +361,7 @@
 
   function getCachedQuestions(storage, subject) {
     if (!storage || typeof storage.getItem !== 'function') return [];
-    const list = safeParse(storage.getItem(AI_CACHE_KEY));
+    const list = safeParse(storage.getItem(getCacheKey(storage)));
     if (!Array.isArray(list)) return [];
     const valid = list.filter(q => q && q.prompt && Array.isArray(q.options) && q.options.length >= 2);
     if (!subject || subject === 'all') return valid;
@@ -348,7 +370,7 @@
 
   function appendCachedQuestions(storage, incoming) {
     if (!storage || typeof storage.setItem !== 'function' || !Array.isArray(incoming)) {
-      return { total: 0, added: 0 };
+      return { total: 0, added: 0, ok: false, error: '当前环境不支持本地存储' };
     }
     const existing = getCachedQuestions(storage);
     const seen = new Set(existing.map(q => `${q.subject}::${String(q.prompt).trim()}`));
@@ -366,17 +388,28 @@
       ? merged.slice(merged.length - MAX_CACHED_QUESTIONS)
       : merged;
     try {
-      storage.setItem(AI_CACHE_KEY, JSON.stringify(trimmed));
-    } catch (_) {}
-    return { total: trimmed.length, added };
+      storage.setItem(getCacheKey(storage), JSON.stringify(trimmed));
+      return { total: trimmed.length, added, ok: true, error: null };
+    } catch (err) {
+      return {
+        total: existing.length,
+        added: 0,
+        ok: false,
+        error: `AI 缓存写入失败：${err && err.message ? err.message : '存储空间不足'}`
+      };
+    }
   }
 
   function clearCachedQuestions(storage) {
     if (storage && typeof storage.removeItem === 'function') {
       try {
-        storage.removeItem(AI_CACHE_KEY);
-      } catch (_) {}
+        storage.removeItem(getCacheKey(storage));
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
+    return false;
   }
 
   async function maybeAutoRefill(opts) {
@@ -397,14 +430,15 @@
       return { triggered: false, reason: 'sufficient-cache', freshCount };
     }
 
+    const scopeKey = getRefillScopeKey(storage, subject);
     const now = typeof o.now === 'number' ? o.now : Date.now();
-    const lastTs = lastRefillTime.get(subject) || 0;
-    if (inFlightSubjects.has(subject) || (!o.ignoreCooldown && now - lastTs < REFILL_COOLDOWN_MS)) {
+    const lastTs = lastRefillTime.get(scopeKey) || 0;
+    if (inFlightSubjects.has(scopeKey) || (!o.ignoreCooldown && now - lastTs < REFILL_COOLDOWN_MS)) {
       return { triggered: false, reason: 'cooldown-or-inflight' };
     }
 
-    inFlightSubjects.add(subject);
-    lastRefillTime.set(subject, now);
+    inFlightSubjects.add(scopeKey);
+    lastRefillTime.set(scopeKey, now);
     try {
       const gradeNames = ['', '一年级', '二年级', '三年级', '四年级', '五年级', '六年级'];
       const gradeLabel = typeof o.grade === 'number' ? (gradeNames[o.grade] || '三年级') : (o.grade || '三年级');
@@ -420,9 +454,10 @@
       });
       if (!res.ok) return { triggered: true, ok: false, error: res.error };
       const saved = appendCachedQuestions(storage, res.questions);
+      if (!saved.ok) return { triggered: true, ok: false, error: saved.error };
       return { triggered: true, ok: true, added: saved.added, total: saved.total };
     } finally {
-      inFlightSubjects.delete(subject);
+      inFlightSubjects.delete(scopeKey);
     }
   }
 

@@ -14,6 +14,16 @@
   const LEGACY_CUSTOM_Q_KEY = 'island-adventure-custom-questions-v1';
   const LEGACY_BLOCK_SAVE_KEY = 'playlearn-block-save-v1';
   const LEGACY_ISLAND_SAVE_KEY = 'playlearn-island-save-v1';
+  const GAME_SAVE_KEYS = [
+    'playlearn-block-save-v1',
+    'playlearn-island-save-v1',
+    'playlearn-autochess-save-v1',
+    'playlearn-meteor-save-v1',
+    'playlearn-word-duel-v2-save'
+  ];
+  const AI_CACHE_BASE_KEY = 'playlearn-ai-cache-v1';
+  const STORAGE_WRITE_ERROR = '浏览器本地存储写入失败（空间不足或受限），请清理空间或导出备份后重试';
+  let lastSaveError = null;
 
   const SUBJECTS = ['chinese', 'math', 'english', 'science'];
   const SUBJECT_LABELS = {
@@ -405,6 +415,24 @@
       : `${PROFILE_KEY}::${profileId}`;
   }
 
+  function getActiveProfileId(storage) {
+    return loadProfilesMeta(storage).activeId || DEFAULT_PROFILE_ID;
+  }
+
+  function getScopedStorageKey(storage, baseKey, profileIdOverride) {
+    const pid = profileIdOverride || getActiveProfileId(storage);
+    return !pid || pid === DEFAULT_PROFILE_ID ? baseKey : `${baseKey}::${pid}`;
+  }
+
+  function getLastSaveError() {
+    return lastSaveError;
+  }
+
+  function formatStorageError(err) {
+    const detail = err && err.message ? `（${err.message}）` : '';
+    return `${STORAGE_WRITE_ERROR}${detail}`;
+  }
+
   function createDefaultMeta() {
     return {
       version: 1,
@@ -442,10 +470,18 @@
   }
 
   function saveProfilesMeta(storage, meta) {
-    if (!storage || typeof storage.setItem !== 'function') return;
+    if (!storage || typeof storage.setItem !== 'function') {
+      lastSaveError = STORAGE_WRITE_ERROR;
+      return { ok: false, error: lastSaveError };
+    }
     try {
       storage.setItem(PROFILES_META_KEY, JSON.stringify(meta));
-    } catch (_) {}
+      lastSaveError = null;
+      return { ok: true };
+    } catch (err) {
+      lastSaveError = formatStorageError(err);
+      return { ok: false, error: lastSaveError };
+    }
   }
 
   function listProfiles(storage) {
@@ -465,10 +501,10 @@
       return { ok: false, error: '未找到该小玩家档案' };
     }
     meta.activeId = profileId;
-    saveProfilesMeta(storage, meta);
-    // 将当前激活玩家的自定义题同步镜像至旧键
-    const activeProfileData = loadProfile(storage);
-    saveProfile(storage, activeProfileData);
+    const saved = saveProfilesMeta(storage, meta);
+    if (!saved.ok) {
+      return { ok: false, error: saved.error };
+    }
     return { ok: true, activeId: profileId };
   }
 
@@ -484,15 +520,25 @@
     const rand = typeof rng === 'function' ? rng : Math.random;
     const id = 'p-' + Date.now() + '-' + Math.floor(rand() * 1000);
     const entry = { id, name, avatar };
-    meta.profiles.push(entry);
-    meta.activeId = id;
-    saveProfilesMeta(storage, meta);
 
     const initial = createEmptyProfile();
     if (typeof options.gradePackId === 'string' && options.gradePackId.trim()) {
       initial.enabledPacks = [options.gradePackId.trim()];
     }
-    saveProfile(storage, initial);
+    const savedProfile = saveProfile(storage, initial, id);
+    if (!savedProfile.ok) {
+      return { ok: false, error: savedProfile.error };
+    }
+
+    meta.profiles.push(entry);
+    meta.activeId = id;
+    const savedMeta = saveProfilesMeta(storage, meta);
+    if (!savedMeta.ok) {
+      if (storage && typeof storage.removeItem === 'function') {
+        try { storage.removeItem(getProfileStorageKey(id)); } catch (_) {}
+      }
+      return { ok: false, error: savedMeta.error };
+    }
     return { ok: true, profile: entry };
   }
 
@@ -504,7 +550,8 @@
     if (!cleaned) return { ok: false, error: '昵称不能为空' };
     target.name = cleaned;
     if (avatar) target.avatar = String(avatar).trim();
-    saveProfilesMeta(storage, meta);
+    const saved = saveProfilesMeta(storage, meta);
+    if (!saved.ok) return { ok: false, error: saved.error };
     return { ok: true, profile: target };
   }
 
@@ -516,17 +563,25 @@
     const idx = meta.profiles.findIndex(p => p.id === profileId);
     if (idx < 0) return { ok: false, error: '未找到该小玩家档案' };
     meta.profiles.splice(idx, 1);
-    if (storage && typeof storage.removeItem === 'function') {
-      try {
-        storage.removeItem(getProfileStorageKey(profileId));
-      } catch (_) {}
-    }
     if (meta.activeId === profileId) {
       meta.activeId = meta.profiles[0].id;
     }
-    saveProfilesMeta(storage, meta);
-    const activeData = loadProfile(storage);
-    saveProfile(storage, activeData);
+    const saved = saveProfilesMeta(storage, meta);
+    if (!saved.ok) return { ok: false, error: saved.error };
+
+    if (storage && typeof storage.removeItem === 'function') {
+      const keysToClean = [
+        getProfileStorageKey(profileId),
+        getScopedStorageKey(storage, AI_CACHE_BASE_KEY, profileId),
+        ...GAME_SAVE_KEYS.map(baseKey => getScopedStorageKey(storage, baseKey, profileId))
+      ];
+      if (profileId === DEFAULT_PROFILE_ID) {
+        keysToClean.push(LEGACY_CUSTOM_Q_KEY);
+      }
+      for (const k of keysToClean) {
+        try { storage.removeItem(k); } catch (_) {}
+      }
+    }
     return { ok: true, activeId: meta.activeId };
   }
 
@@ -536,8 +591,10 @@
 
   function setParentLockEnabled(storage, enabled) {
     const meta = loadProfilesMeta(storage);
+    const prev = meta.parentLockEnabled;
     meta.parentLockEnabled = Boolean(enabled);
-    saveProfilesMeta(storage, meta);
+    const saved = saveProfilesMeta(storage, meta);
+    if (!saved.ok) return prev;
     return meta.parentLockEnabled;
   }
 
@@ -551,15 +608,29 @@
     };
   }
 
-  function saveProfile(storage, profile) {
-    if (!storage || typeof storage.setItem !== 'function') return;
-    const meta = loadProfilesMeta(storage);
-    const key = getProfileStorageKey(meta.activeId);
+  function saveProfile(storage, profile, profileIdOverride) {
+    if (!storage || typeof storage.setItem !== 'function') {
+      lastSaveError = STORAGE_WRITE_ERROR;
+      return { ok: false, error: lastSaveError };
+    }
+    const targetId = profileIdOverride || loadProfilesMeta(storage).activeId || DEFAULT_PROFILE_ID;
+    const key = getProfileStorageKey(targetId);
+    const toPersist = targetId === DEFAULT_PROFILE_ID
+      ? Object.assign({}, profile, { legacyMigrated: true })
+      : profile;
     try {
-      storage.setItem(key, JSON.stringify(profile));
-      storage.setItem(LEGACY_CUSTOM_Q_KEY, JSON.stringify(profile.customQuestions || []));
-    } catch (_) {
-      // 忽略隐私模式或配额异常
+      storage.setItem(key, JSON.stringify(toPersist));
+      // 仅默认档案单向镜像旧自定义题键，绝不跨小玩家写入旧键避免串档
+      if (targetId === DEFAULT_PROFILE_ID) {
+        try {
+          storage.setItem(LEGACY_CUSTOM_Q_KEY, JSON.stringify(toPersist.customQuestions || []));
+        } catch (_) {}
+      }
+      lastSaveError = null;
+      return { ok: true };
+    } catch (err) {
+      lastSaveError = formatStorageError(err);
+      return { ok: false, error: lastSaveError };
     }
   }
 
@@ -571,18 +642,25 @@
     const key = getProfileStorageKey(meta.activeId);
     const raw = safeParse(storage.getItem(key));
     const profile = normalizeProfile(raw, now);
+    if (raw && raw.legacyMigrated) {
+      profile.legacyMigrated = true;
+    }
 
-    // 仅默认档案首次升级时迁移 V1.0 旧键数据
+    // 仅默认档案首次升级时迁移 V1.0 旧键数据，已迁移过的档案不再回灌旧键
     if (!raw && meta.activeId === DEFAULT_PROFILE_ID) {
       const migrated = migrateLegacyData(storage, profile);
-      if (migrated) saveProfile(storage, profile);
-    } else if (raw && meta.activeId === DEFAULT_PROFILE_ID) {
+      if (migrated) {
+        profile.legacyMigrated = true;
+        saveProfile(storage, profile, DEFAULT_PROFILE_ID);
+      }
+    } else if (raw && !raw.legacyMigrated && meta.activeId === DEFAULT_PROFILE_ID) {
       const legacyCustom = safeParse(storage.getItem(LEGACY_CUSTOM_Q_KEY));
       if (Array.isArray(legacyCustom) && legacyCustom.length > 0 && profile.customQuestions.length === 0) {
         const { merged, added } = mergeQuestionLists(profile.customQuestions, legacyCustom);
         if (added > 0) {
           profile.customQuestions = merged;
-          saveProfile(storage, profile);
+          profile.legacyMigrated = true;
+          saveProfile(storage, profile, DEFAULT_PROFILE_ID);
         }
       }
     }
@@ -597,7 +675,9 @@
 
     const now = opts.now instanceof Date ? opts.now : new Date();
     const isCorrect = Boolean(opts.isCorrect);
-    const game = typeof opts.game === 'string' ? opts.game : 'shared';
+    const game = typeof opts.game === 'string' && opts.game.trim()
+      ? opts.game.trim()
+      : (typeof opts.gameId === 'string' && opts.gameId.trim() ? opts.gameId.trim() : 'shared');
     const profile = loadProfile(storage, now);
 
     // 1. 学科统计
@@ -653,7 +733,9 @@
       }
     }
 
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    profile._saveOk = saveRes.ok;
+    profile._saveError = saveRes.error || null;
     return profile;
   }
 
@@ -670,11 +752,16 @@
     profile.wrongPool = profile.wrongPool.filter(item => item.id !== id);
     if (profile.wrongPool.length !== before) {
       profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
-      saveProfile(storage, profile);
+      const saveRes = saveProfile(storage, profile);
+      if (!saveRes.ok) return false;
     }
 
-    // 同步从两款游戏各自存档的 wrongPool 中移除，避免重进游戏又冒出来
-    for (const key of [LEGACY_BLOCK_SAVE_KEY, LEGACY_ISLAND_SAVE_KEY]) {
+    // 同步从当前档案的两款游戏各自存档的 wrongPool 中移除，避免重进游戏又冒出来
+    const scopedKeys = [
+      getScopedStorageKey(storage, LEGACY_BLOCK_SAVE_KEY),
+      getScopedStorageKey(storage, LEGACY_ISLAND_SAVE_KEY)
+    ];
+    for (const key of scopedKeys) {
       const parsed = safeParse(storage.getItem(key));
       if (isPlainObject(parsed) && Array.isArray(parsed.wrongPool)) {
         const prevLen = parsed.wrongPool.length;
@@ -765,7 +852,8 @@
     if (!profile.enabledPacks.includes(pack.id)) {
       profile.enabledPacks.push(pack.id);
     }
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, pack, count: deduped.length, errors };
   }
 
@@ -779,8 +867,8 @@
     if (profile.enabledPacks.length === 0) {
       profile.enabledPacks = DEFAULT_ENABLED_PACKS.slice();
     }
-    saveProfile(storage, profile);
-    return true;
+    const saveRes = saveProfile(storage, profile);
+    return saveRes.ok;
   }
 
   function exportCustomPack(storage, packId) {
@@ -831,7 +919,8 @@
       return { ok: false, error: '题库中已经存在相同题干的题目' };
     }
     profile.customQuestions.push(item);
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, question: item };
   }
 
@@ -840,8 +929,8 @@
     const before = profile.customQuestions.length;
     profile.customQuestions = profile.customQuestions.filter(q => q.id !== id);
     if (profile.customQuestions.length !== before) {
-      saveProfile(storage, profile);
-      return true;
+      const saveRes = saveProfile(storage, profile);
+      return saveRes.ok;
     }
     return false;
   }
@@ -962,7 +1051,17 @@
     const profile = loadProfile(storage);
     const { merged, added } = mergeQuestionLists(profile.customQuestions, items);
     profile.customQuestions = merged;
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    if (!saveRes.ok) {
+      return {
+        ok: false,
+        added: 0,
+        skipped: 0,
+        total: getCustomQuestions(storage).length,
+        errors: [saveRes.error],
+        error: saveRes.error
+      };
+    }
     return {
       ok: true,
       added,
@@ -977,8 +1076,8 @@
     if (!Number.isInteger(num) || num < 5 || num > 200) return false;
     const profile = loadProfile(storage, now);
     profile.dailyGoal = num;
-    saveProfile(storage, profile);
-    return true;
+    const saveRes = saveProfile(storage, profile);
+    return saveRes.ok;
   }
 
   function getEnabledPacks(storage, now) {
@@ -993,7 +1092,8 @@
     }
     const profile = loadProfile(storage, now);
     profile.enabledPacks = cleaned;
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, enabledPacks: cleaned };
   }
 
@@ -1006,7 +1106,8 @@
     const preserved = (profile.enabledPacks || []).filter(pid => !gradeSet.has(pid));
     const next = Array.from(new Set([id, ...preserved]));
     profile.enabledPacks = next;
-    saveProfile(storage, profile);
+    const saveRes = saveProfile(storage, profile);
+    if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, enabledPacks: next };
   }
 
@@ -1105,10 +1206,15 @@
     MAX_PROFILES,
     PROFILE_AVATARS,
     LEGACY_CUSTOM_Q_KEY,
+    GAME_SAVE_KEYS,
+    AI_CACHE_BASE_KEY,
     DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
     ACHIEVEMENTS,
     createEmptyProfile,
+    getActiveProfileId,
+    getScopedStorageKey,
+    getLastSaveError,
     listProfiles,
     switchProfile,
     createProfile,

@@ -1,4 +1,4 @@
-/* PlayLearn · 存档与自定义题库备份/恢复（零外部依赖，兼容 V1.0 与 V1.1 统一档案） */
+/* PlayLearn · 存档与自定义题库备份/恢复（零外部依赖，完整覆盖 5 款游戏、多小玩家独立档案与原子回滚） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
@@ -7,15 +7,25 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const SCHEMA_VERSION = 1;
+  const DEFAULT_PROFILE_ID = 'default';
   const VALID_SUBJECTS = new Set(['chinese', 'math', 'english', 'science']);
   const STORAGE_KEYS = {
     blockAcademy: 'playlearn-block-save-v1',
     islandAdventure: 'playlearn-island-save-v1',
     spiritAutochess: 'playlearn-autochess-save-v1',
+    meteorQuiz: 'playlearn-meteor-save-v1',
+    wordDuel: 'playlearn-word-duel-v2-save',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1',
     profilesMeta: 'playlearn-profiles-meta-v1'
   };
+  const GAME_FIELDS = [
+    ['blockAcademy', STORAGE_KEYS.blockAcademy, '方块学园'],
+    ['islandAdventure', STORAGE_KEYS.islandAdventure, '精灵岛冒险'],
+    ['spiritAutochess', STORAGE_KEYS.spiritAutochess, '精灵自走棋'],
+    ['meteorQuiz', STORAGE_KEYS.meteorQuiz, '知识流星雨'],
+    ['wordDuel', STORAGE_KEYS.wordDuel, '单词大战']
+  ];
 
   function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -28,6 +38,10 @@
     } catch (_) {
       return null;
     }
+  }
+
+  function scopedKey(baseKey, profileId) {
+    return !profileId || profileId === DEFAULT_PROFILE_ID ? baseKey : `${baseKey}::${profileId}`;
   }
 
   function isValidQuestion(q) {
@@ -67,75 +81,165 @@
     return { merged: result, added };
   }
 
+  function readGameSavesForProfile(storage, profileId) {
+    const saves = {};
+    for (const [field, baseKey] of GAME_FIELDS) {
+      const parsed = safeParse(storage.getItem(scopedKey(baseKey, profileId)));
+      saves[field] = isPlainObject(parsed) ? parsed : null;
+    }
+    return saves;
+  }
+
   function readStorageData(storage) {
     if (!storage || typeof storage.getItem !== 'function') {
-      return { blockAcademy: null, islandAdventure: null, spiritAutochess: null, customQuestions: [], profile: null };
+      return {
+        blockAcademy: null,
+        islandAdventure: null,
+        spiritAutochess: null,
+        meteorQuiz: null,
+        wordDuel: null,
+        customQuestions: [],
+        profile: null,
+        profilesMeta: null,
+        extraProfiles: {},
+        profileSaves: {}
+      };
     }
-    const blockRaw = safeParse(storage.getItem(STORAGE_KEYS.blockAcademy));
-    const islandRaw = safeParse(storage.getItem(STORAGE_KEYS.islandAdventure));
-    const autochessRaw = safeParse(storage.getItem(STORAGE_KEYS.spiritAutochess));
+
+    const defaultSaves = readGameSavesForProfile(storage, DEFAULT_PROFILE_ID);
     const customRaw = safeParse(storage.getItem(STORAGE_KEYS.customQuestions));
     const profileRaw = safeParse(storage.getItem(STORAGE_KEYS.profile));
     const profilesMeta = safeParse(storage.getItem(STORAGE_KEYS.profilesMeta));
+
     const extraProfiles = {};
+    const profileSaves = {};
     if (isPlainObject(profilesMeta) && Array.isArray(profilesMeta.profiles)) {
       for (const p of profilesMeta.profiles) {
-        if (p && p.id && p.id !== 'default') {
-          const parsed = safeParse(storage.getItem(`${STORAGE_KEYS.profile}::${p.id}`));
-          if (isPlainObject(parsed)) extraProfiles[p.id] = parsed;
+        if (p && typeof p.id === 'string' && p.id.trim() && p.id !== DEFAULT_PROFILE_ID) {
+          const parsedProfile = safeParse(storage.getItem(scopedKey(STORAGE_KEYS.profile, p.id)));
+          if (isPlainObject(parsedProfile)) extraProfiles[p.id] = parsedProfile;
+          const pSaves = readGameSavesForProfile(storage, p.id);
+          if (Object.values(pSaves).some(Boolean)) {
+            profileSaves[p.id] = pSaves;
+          }
         }
       }
     }
 
+    // 仅在默认档案未标记迁移或尚未建立统一档案时，兼容读取旧版散装自定义题键
     const profileCustom = isPlainObject(profileRaw) && Array.isArray(profileRaw.customQuestions)
       ? profileRaw.customQuestions.filter(isValidQuestion)
       : [];
     const legacyCustom = Array.isArray(customRaw) ? customRaw.filter(isValidQuestion) : [];
-    const customQuestions = mergeQuestions(profileCustom, legacyCustom).merged;
+    const customQuestions = isPlainObject(profileRaw) && profileRaw.legacyMigrated
+      ? profileCustom
+      : mergeQuestions(profileCustom, legacyCustom).merged;
 
     return {
-      blockAcademy: isPlainObject(blockRaw) ? blockRaw : null,
-      islandAdventure: isPlainObject(islandRaw) ? islandRaw : null,
-      spiritAutochess: isPlainObject(autochessRaw) ? autochessRaw : null,
+      blockAcademy: defaultSaves.blockAcademy,
+      islandAdventure: defaultSaves.islandAdventure,
+      spiritAutochess: defaultSaves.spiritAutochess,
+      meteorQuiz: defaultSaves.meteorQuiz,
+      wordDuel: defaultSaves.wordDuel,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null,
       profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
-      extraProfiles
+      extraProfiles,
+      profileSaves
+    };
+  }
+
+  function formatGameSummaries(saves) {
+    let blockSummary = '暂无存档';
+    if (saves.blockAcademy) {
+      const chapter = Number(saves.blockAcademy.chapter) || 1;
+      const night = Number(saves.blockAcademy.night) || Number(saves.blockAcademy.day) || 1;
+      blockSummary = `第 ${chapter} 章 · 第 ${night} 夜`;
+    }
+
+    let islandSummary = '暂无存档';
+    if (saves.islandAdventure) {
+      const round = Number(saves.islandAdventure.round) || 1;
+      const badges = Array.isArray(saves.islandAdventure.badges) ? saves.islandAdventure.badges.length : 0;
+      islandSummary = `第 ${round} 回合 · ${badges} 枚徽章`;
+    }
+
+    let autochessSummary = '暂无存档';
+    if (saves.spiritAutochess) {
+      const round = Number(saves.spiritAutochess.round) || 1;
+      const lives = Number(saves.spiritAutochess.lives) || 0;
+      autochessSummary = `第 ${round} 关 · ❤️ ${lives}`;
+    }
+
+    let meteorSummary = '暂无记录';
+    if (saves.meteorQuiz) {
+      const high = Number(saves.meteorQuiz.highScore) || 0;
+      const total = Number(saves.meteorQuiz.totalCleared) || 0;
+      meteorSummary = `最高 ${high} 分 · 累计 ${total} 颗`;
+    }
+
+    let wordDuelSummary = '暂无记录';
+    if (saves.wordDuel) {
+      const best = Number(saves.wordDuel.bestStageCleared) || 0;
+      wordDuelSummary = best > 0 ? `已通关第 ${best}/5 关` : '已开启战绩';
+    }
+
+    return {
+      hasBlockAcademy: Boolean(saves.blockAcademy),
+      hasIslandAdventure: Boolean(saves.islandAdventure),
+      hasSpiritAutochess: Boolean(saves.spiritAutochess),
+      hasMeteorQuiz: Boolean(saves.meteorQuiz),
+      hasWordDuel: Boolean(saves.wordDuel),
+      blockSummary,
+      islandSummary,
+      autochessSummary,
+      meteorSummary,
+      wordDuelSummary
     };
   }
 
   function getBackupSummary(storage) {
     const data = readStorageData(storage);
-    let blockSummary = '暂无存档';
-    if (data.blockAcademy) {
-      const chapter = Number(data.blockAcademy.chapter) || 1;
-      const night = Number(data.blockAcademy.night) || 1;
-      blockSummary = `第 ${chapter} 章 · 第 ${night} 夜`;
+    const profiles = isPlainObject(data.profilesMeta) && Array.isArray(data.profilesMeta.profiles) && data.profilesMeta.profiles.length > 0
+      ? data.profilesMeta.profiles
+      : [{ id: DEFAULT_PROFILE_ID, name: '小队长', avatar: '🧢' }];
+    const activeId = isPlainObject(data.profilesMeta) && profiles.some(p => p.id === data.profilesMeta.activeId)
+      ? data.profilesMeta.activeId
+      : profiles[0].id;
+    const activeMeta = profiles.find(p => p.id === activeId) || profiles[0];
+
+    const activeSaves = activeId === DEFAULT_PROFILE_ID
+      ? {
+          blockAcademy: data.blockAcademy,
+          islandAdventure: data.islandAdventure,
+          spiritAutochess: data.spiritAutochess,
+          meteorQuiz: data.meteorQuiz,
+          wordDuel: data.wordDuel
+        }
+      : (data.profileSaves[activeId] || {
+          blockAcademy: null,
+          islandAdventure: null,
+          spiritAutochess: null,
+          meteorQuiz: null,
+          wordDuel: null
+        });
+
+    let customQuestionCount = 0;
+    if (activeId === DEFAULT_PROFILE_ID) {
+      customQuestionCount = data.customQuestions.length;
+    } else {
+      const p = data.extraProfiles[activeId];
+      customQuestionCount = isPlainObject(p) && Array.isArray(p.customQuestions)
+        ? p.customQuestions.filter(isValidQuestion).length
+        : 0;
     }
 
-    let islandSummary = '暂无存档';
-    if (data.islandAdventure) {
-      const round = Number(data.islandAdventure.round) || 1;
-      const badges = Array.isArray(data.islandAdventure.badges) ? data.islandAdventure.badges.length : 0;
-      islandSummary = `第 ${round} 回合 · ${badges} 枚徽章`;
-    }
-
-    let autochessSummary = '暂无存档';
-    if (data.spiritAutochess) {
-      const round = Number(data.spiritAutochess.round) || 1;
-      const lives = Number(data.spiritAutochess.lives) || 0;
-      autochessSummary = `第 ${round} 关 · ❤️ ${lives}`;
-    }
-
-    return {
-      hasBlockAcademy: Boolean(data.blockAcademy),
-      hasIslandAdventure: Boolean(data.islandAdventure),
-      hasSpiritAutochess: Boolean(data.spiritAutochess),
-      blockSummary,
-      islandSummary,
-      autochessSummary,
-      customQuestionCount: data.customQuestions.length
-    };
+    return Object.assign(formatGameSummaries(activeSaves), {
+      customQuestionCount,
+      profileCount: profiles.length,
+      activeProfileId: activeId,
+      activeProfileName: activeMeta.name || '小队长'
+    });
   }
 
   function exportBackup(storage, now) {
@@ -146,6 +250,18 @@
       exportedAt: date.toISOString(),
       data: readStorageData(storage)
     };
+  }
+
+  function validateGameSavesMap(saves, labelPrefix) {
+    const cleaned = {};
+    for (const [field, , label] of GAME_FIELDS) {
+      const val = saves[field] ?? null;
+      if (val !== null && !isPlainObject(val)) {
+        throw new Error(`${labelPrefix}${label}存档格式无效`);
+      }
+      cleaned[field] = val;
+    }
+    return cleaned;
   }
 
   function validateBackup(input) {
@@ -170,51 +286,112 @@
       throw new Error('备份文件缺少 data 字段');
     }
 
+    const defaultSaves = validateGameSavesMap(payload.data, '');
     const {
-      blockAcademy = null,
-      islandAdventure = null,
-      spiritAutochess = null,
       customQuestions = [],
       profile = null,
       profilesMeta = null,
-      extraProfiles = {}
+      extraProfiles = {},
+      profileSaves = {}
     } = payload.data;
 
-    if (blockAcademy !== null && !isPlainObject(blockAcademy)) {
-      throw new Error('方块学园存档格式无效');
-    }
-    if (islandAdventure !== null && !isPlainObject(islandAdventure)) {
-      throw new Error('精灵岛冒险存档格式无效');
-    }
-    if (spiritAutochess !== null && !isPlainObject(spiritAutochess)) {
-      throw new Error('精灵自走棋存档格式无效');
-    }
     if (profile !== null && !isPlainObject(profile)) {
       throw new Error('统一学习档案格式无效');
+    }
+    if (profilesMeta !== null && (!isPlainObject(profilesMeta) || !Array.isArray(profilesMeta.profiles))) {
+      throw new Error('多小玩家元数据格式无效');
+    }
+    if (!isPlainObject(extraProfiles)) {
+      throw new Error('扩展小玩家档案格式无效');
+    }
+    if (!isPlainObject(profileSaves)) {
+      throw new Error('多小玩家游戏存档格式无效');
     }
     if (!Array.isArray(customQuestions) || !customQuestions.every(isValidQuestion)) {
       throw new Error('自定义题库格式无效，请检查题干、选项和答案');
     }
 
+    const cleanedExtraProfiles = {};
+    for (const [pid, pdata] of Object.entries(extraProfiles)) {
+      if (!pid || pid === DEFAULT_PROFILE_ID) continue;
+      if (!isPlainObject(pdata)) {
+        throw new Error(`档案 ${pid} 数据格式无效`);
+      }
+      cleanedExtraProfiles[pid] = pdata;
+    }
+
+    const cleanedProfileSaves = {};
+    for (const [pid, savesObj] of Object.entries(profileSaves)) {
+      if (!pid || pid === DEFAULT_PROFILE_ID) continue;
+      if (!isPlainObject(savesObj)) {
+        throw new Error(`档案 ${pid} 游戏存档格式无效`);
+      }
+      cleanedProfileSaves[pid] = validateGameSavesMap(savesObj, `档案 ${pid} `);
+    }
+
+    // 保留默认档案独立题库，仅在旧备份缺少 profile.customQuestions 时用 customQuestions 补齐
     const profileCustom = profile && Array.isArray(profile.customQuestions)
       ? profile.customQuestions.filter(isValidQuestion)
       : [];
-    const mergedCustom = mergeQuestions(customQuestions, profileCustom).merged;
+    const mergedCustom = profile && profile.legacyMigrated
+      ? profileCustom
+      : mergeQuestions(customQuestions, profileCustom).merged;
 
     return {
       app: 'PlayLearn',
       schemaVersion: SCHEMA_VERSION,
       exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : null,
       data: {
-        blockAcademy,
-        islandAdventure,
-        spiritAutochess,
+        blockAcademy: defaultSaves.blockAcademy,
+        islandAdventure: defaultSaves.islandAdventure,
+        spiritAutochess: defaultSaves.spiritAutochess,
+        meteorQuiz: defaultSaves.meteorQuiz,
+        wordDuel: defaultSaves.wordDuel,
         customQuestions: mergedCustom,
         profile,
         profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
-        extraProfiles: isPlainObject(extraProfiles) ? extraProfiles : {}
+        extraProfiles: cleanedExtraProfiles,
+        profileSaves: cleanedProfileSaves
       }
     };
+  }
+
+  function collectSnapshotKeys(storage, incoming) {
+    const keys = new Set(Object.values(STORAGE_KEYS));
+    const currentMeta = safeParse(storage.getItem(STORAGE_KEYS.profilesMeta));
+    const addProfileKeys = pid => {
+      if (!pid || pid === DEFAULT_PROFILE_ID) return;
+      keys.add(scopedKey(STORAGE_KEYS.profile, pid));
+      for (const [, baseKey] of GAME_FIELDS) {
+        keys.add(scopedKey(baseKey, pid));
+      }
+    };
+
+    if (isPlainObject(currentMeta) && Array.isArray(currentMeta.profiles)) {
+      for (const p of currentMeta.profiles) {
+        if (p && p.id) addProfileKeys(p.id);
+      }
+    }
+    if (incoming.profilesMeta && Array.isArray(incoming.profilesMeta.profiles)) {
+      for (const p of incoming.profilesMeta.profiles) {
+        if (p && p.id) addProfileKeys(p.id);
+      }
+    }
+    for (const pid of Object.keys(incoming.extraProfiles || {})) addProfileKeys(pid);
+    for (const pid of Object.keys(incoming.profileSaves || {})) addProfileKeys(pid);
+    return Array.from(keys);
+  }
+
+  function restoreSnapshot(storage, snapshot) {
+    for (const [k, val] of snapshot.entries()) {
+      try {
+        if (val === null) {
+          if (typeof storage.removeItem === 'function') storage.removeItem(k);
+        } else {
+          storage.setItem(k, val);
+        }
+      } catch (_) {}
+    }
   }
 
   function importBackup(storage, input, options) {
@@ -224,75 +401,156 @@
     const opts = options || {};
     const mode = opts.mode === 'questions-only' ? 'questions-only' : 'replace';
     const validated = validateBackup(input);
-    const { blockAcademy, islandAdventure, spiritAutochess, customQuestions, profile, profilesMeta, extraProfiles } = validated.data;
+    const data = validated.data;
 
-    if (mode === 'questions-only') {
-      const currentData = readStorageData(storage);
-      const { merged, added } = mergeQuestions(currentData.customQuestions, customQuestions);
-      storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(merged));
-      if (currentData.profile) {
-        currentData.profile.customQuestions = merged;
-        storage.setItem(STORAGE_KEYS.profile, JSON.stringify(currentData.profile));
+    // 事务保护：写入前对所有可能涉及的键做快照，任一写入失败自动回滚
+    const keysToSnapshot = collectSnapshotKeys(storage, data);
+    const snapshot = new Map();
+    for (const k of keysToSnapshot) {
+      snapshot.set(k, storage.getItem(k));
+    }
+
+    try {
+      if (mode === 'questions-only') {
+        const currentMeta = safeParse(storage.getItem(STORAGE_KEYS.profilesMeta));
+        const activeId = isPlainObject(currentMeta) && typeof currentMeta.activeId === 'string' && currentMeta.activeId
+          ? currentMeta.activeId
+          : DEFAULT_PROFILE_ID;
+
+        // 收集备份中的有效自定义题（若备份里活跃非默认档有题，也仅按目标合并避免混入无关档）
+        let incomingQuestions = data.customQuestions.slice();
+        if (incomingQuestions.length === 0 && data.profilesMeta && data.profilesMeta.activeId && data.profilesMeta.activeId !== DEFAULT_PROFILE_ID) {
+          const srcProfile = data.extraProfiles[data.profilesMeta.activeId];
+          if (isPlainObject(srcProfile) && Array.isArray(srcProfile.customQuestions)) {
+            incomingQuestions = srcProfile.customQuestions.filter(isValidQuestion);
+          }
+        }
+
+        if (activeId === DEFAULT_PROFILE_ID) {
+          const currentData = readStorageData(storage);
+          const { merged, added } = mergeQuestions(currentData.customQuestions, incomingQuestions);
+          storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(merged));
+          if (currentData.profile) {
+            const nextProfile = Object.assign({}, currentData.profile, {
+              customQuestions: merged,
+              legacyMigrated: true
+            });
+            storage.setItem(STORAGE_KEYS.profile, JSON.stringify(nextProfile));
+          }
+          return {
+            mode,
+            restoredBlock: false,
+            restoredIsland: false,
+            restoredAutochess: false,
+            restoredMeteor: false,
+            restoredWordDuel: false,
+            addedQuestions: added,
+            totalQuestions: merged.length
+          };
+        }
+
+        // 当前活跃为非默认档案：仅合并到该档案，绝不污染默认档案或旧题库键！
+        const targetProfileKey = scopedKey(STORAGE_KEYS.profile, activeId);
+        const existingProfile = safeParse(storage.getItem(targetProfileKey)) || {
+          version: 1,
+          customQuestions: []
+        };
+        const existingQs = Array.isArray(existingProfile.customQuestions)
+          ? existingProfile.customQuestions.filter(isValidQuestion)
+          : [];
+        const { merged, added } = mergeQuestions(existingQs, incomingQuestions);
+        const nextProfile = Object.assign({}, existingProfile, { customQuestions: merged });
+        storage.setItem(targetProfileKey, JSON.stringify(nextProfile));
+        return {
+          mode,
+          restoredBlock: false,
+          restoredIsland: false,
+          restoredAutochess: false,
+          restoredMeteor: false,
+          restoredWordDuel: false,
+          addedQuestions: added,
+          totalQuestions: merged.length
+        };
       }
-      return {
-        mode,
-        restoredBlock: false,
-        restoredIsland: false,
-        restoredAutochess: false,
-        addedQuestions: added,
-        totalQuestions: merged.length
-      };
-    }
 
-    let restoredBlock = false;
-    let restoredIsland = false;
-    let restoredAutochess = false;
-    if (blockAcademy) {
-      storage.setItem(STORAGE_KEYS.blockAcademy, JSON.stringify(blockAcademy));
-      restoredBlock = true;
-    } else if (opts.clearMissing && typeof storage.removeItem === 'function') {
-      storage.removeItem(STORAGE_KEYS.blockAcademy);
-    }
-
-    if (islandAdventure) {
-      storage.setItem(STORAGE_KEYS.islandAdventure, JSON.stringify(islandAdventure));
-      restoredIsland = true;
-    } else if (opts.clearMissing && typeof storage.removeItem === 'function') {
-      storage.removeItem(STORAGE_KEYS.islandAdventure);
-    }
-
-    if (spiritAutochess) {
-      storage.setItem(STORAGE_KEYS.spiritAutochess, JSON.stringify(spiritAutochess));
-      restoredAutochess = true;
-    } else if (opts.clearMissing && typeof storage.removeItem === 'function') {
-      storage.removeItem(STORAGE_KEYS.spiritAutochess);
-    }
-
-    storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(customQuestions));
-    if (profile) {
-      const nextProfile = { ...profile, customQuestions };
-      storage.setItem(STORAGE_KEYS.profile, JSON.stringify(nextProfile));
-    } else if (typeof storage.removeItem === 'function') {
-      storage.removeItem(STORAGE_KEYS.profile);
-    }
-
-    if (profilesMeta) {
-      storage.setItem(STORAGE_KEYS.profilesMeta, JSON.stringify(profilesMeta));
-      for (const [pid, pdata] of Object.entries(extraProfiles || {})) {
-        if (isPlainObject(pdata)) {
-          storage.setItem(`${STORAGE_KEYS.profile}::${pid}`, JSON.stringify(pdata));
+      // replace 模式：先清理当前多余的非默认档案键，防止旧档案残留串档
+      const currentMeta = safeParse(storage.getItem(STORAGE_KEYS.profilesMeta));
+      if (isPlainObject(currentMeta) && Array.isArray(currentMeta.profiles) && typeof storage.removeItem === 'function') {
+        for (const p of currentMeta.profiles) {
+          if (p && p.id && p.id !== DEFAULT_PROFILE_ID) {
+            storage.removeItem(scopedKey(STORAGE_KEYS.profile, p.id));
+            for (const [, baseKey] of GAME_FIELDS) {
+              storage.removeItem(scopedKey(baseKey, p.id));
+            }
+          }
         }
       }
-    }
 
-    return {
-      mode,
-      restoredBlock,
-      restoredIsland,
-      restoredAutochess,
-      addedQuestions: customQuestions.length,
-      totalQuestions: customQuestions.length
-    };
+      const restoredFlags = {
+        blockAcademy: false,
+        islandAdventure: false,
+        spiritAutochess: false,
+        meteorQuiz: false,
+        wordDuel: false
+      };
+
+      for (const [field, baseKey] of GAME_FIELDS) {
+        if (data[field]) {
+          storage.setItem(baseKey, JSON.stringify(data[field]));
+          restoredFlags[field] = true;
+        } else if (opts.clearMissing && typeof storage.removeItem === 'function') {
+          storage.removeItem(baseKey);
+        }
+      }
+
+      storage.setItem(STORAGE_KEYS.customQuestions, JSON.stringify(data.customQuestions));
+      if (data.profile) {
+        const nextProfile = Object.assign({}, data.profile, {
+          customQuestions: data.customQuestions,
+          legacyMigrated: true
+        });
+        storage.setItem(STORAGE_KEYS.profile, JSON.stringify(nextProfile));
+      } else if (typeof storage.removeItem === 'function') {
+        storage.removeItem(STORAGE_KEYS.profile);
+      }
+
+      let restoredProfiles = 1;
+      if (data.profilesMeta) {
+        storage.setItem(STORAGE_KEYS.profilesMeta, JSON.stringify(data.profilesMeta));
+        restoredProfiles = data.profilesMeta.profiles.length;
+        for (const [pid, pdata] of Object.entries(data.extraProfiles || {})) {
+          if (isPlainObject(pdata)) {
+            storage.setItem(scopedKey(STORAGE_KEYS.profile, pid), JSON.stringify(pdata));
+          }
+        }
+        for (const [pid, savesObj] of Object.entries(data.profileSaves || {})) {
+          if (!isPlainObject(savesObj)) continue;
+          for (const [field, baseKey] of GAME_FIELDS) {
+            if (isPlainObject(savesObj[field])) {
+              storage.setItem(scopedKey(baseKey, pid), JSON.stringify(savesObj[field]));
+              restoredFlags[field] = true;
+            }
+          }
+        }
+      } else if (typeof storage.removeItem === 'function') {
+        storage.removeItem(STORAGE_KEYS.profilesMeta);
+      }
+
+      return {
+        mode,
+        restoredBlock: restoredFlags.blockAcademy,
+        restoredIsland: restoredFlags.islandAdventure,
+        restoredAutochess: restoredFlags.spiritAutochess,
+        restoredMeteor: restoredFlags.meteorQuiz,
+        restoredWordDuel: restoredFlags.wordDuel,
+        restoredProfiles,
+        addedQuestions: data.customQuestions.length,
+        totalQuestions: data.customQuestions.length
+      };
+    } catch (err) {
+      restoreSnapshot(storage, snapshot);
+      throw new Error(`恢复失败：浏览器本地存储写入异常，已自动回滚原数据（${err && err.message ? err.message : '未知错误'}）`);
+    }
   }
 
   function formatBackupFilename(now) {
