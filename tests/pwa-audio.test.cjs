@@ -66,7 +66,8 @@ test('all HTML pages include iOS/iPadOS PWA metadata, touch icon, and touch-pwa 
     'games/block-academy/index.html',
     'games/island-adventure/index.html',
     'games/spirit-autochess/index.html',
-    'games/meteor-quiz/index.html'
+    'games/meteor-quiz/index.html',
+    'games/word-duel/index.html'
   ];
   for (const rel of pages) {
     const html = fs.readFileSync(path.join(publicDir, rel), 'utf8');

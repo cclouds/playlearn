@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#2d1b69">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="玩学园">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="icon" href="../../icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <title>单词大战 · 亲子双人同屏 PK 与人机闯关 · PlayLearn</title>
+  <link rel="stylesheet" href="../../shared/touch-pwa.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../../shared/questions.js"></script>
+  <script defer src="../../shared/packs/grade1-starter.js"></script>
+  <script defer src="../../shared/packs/grade2-bridge.js"></script>
+  <script defer src="../../shared/packs/grade4-preview.js"></script>
+  <script defer src="../../shared/packs/grade5-advance.js"></script>
+  <script defer src="../../shared/packs/grade6-sprint.js"></script>
+  <script defer src="../../shared/profile.js"></script>
+  <script defer src="../../shared/audio.js"></script>
+  <script defer src="words.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <div class="duel-shell">
+    <header class="duel-top">
+      <a class="hall-back" href="../../">← 大厅</a>
+      <h1>⚔️ 单词大战</h1>
+      <div class="top-tools">
+        <button id="btn-audio" type="button" class="tool-btn">🔊 音效</button>
+        <button id="btn-back-setup" type="button" class="tool-btn" hidden>⚙️ 换模式</button>
+      </div>
+    </header>
+
+    <!-- 选模式与词库界面 -->
+    <section id="screen-setup" class="card setup-card">
+      <div class="mode-tabs" role="tablist" aria-label="选择对战模式">
+        <button type="button" class="mode-tab is-active" data-mode="solo">🤖 人机 5 关闯关</button>
+        <button type="button" class="mode-tab" data-mode="pk">👨‍👧 亲子双人同屏 PK</button>
+      </div>
+
+      <p id="mode-desc" class="setup-desc">挑战 5 位单词守护者！连续答对触发暴击，蓄满能量释放 ⚡ 终极雷电！</p>
+
+      <div class="setup-block">
+        <label class="block-label">词库年级范围（共 180 个小学高频核心词）</label>
+        <div class="range-pills" id="range-pills">
+          <button type="button" class="pill" data-range="g12">1–2 年级启蒙</button>
+          <button type="button" class="pill" data-range="g34">3–4 年级进阶</button>
+          <button type="button" class="pill" data-range="g56">5–6 年级冲刺</button>
+          <button type="button" class="pill is-active" data-range="all">1–6 年级全词库</button>
+        </div>
+      </div>
+
+      <!-- 人机闯关选关 -->
+      <div id="solo-stage-box" class="setup-block">
+        <label class="block-label">选择挑战关卡</label>
+        <div class="stage-grid" id="stage-grid"></div>
+      </div>
+
+      <!-- 亲子 PK 设置 -->
+      <div id="pk-options-box" class="setup-block" hidden>
+        <label class="handicap-row">
+          <input type="checkbox" id="pk-handicap" checked>
+          <span>🎁 开启「家长让步模式」（小队长享 1.2 倍暴击加成，亲子对决更欢乐）</span>
+        </label>
+        <p class="pk-tip">💡 iPad / 平板建议横屏放桌上，蓝方（左）与红方（右）同屏同时抢答！电脑端支持左方按 <b>1–4</b>、右方按 <b>7/8/9/0</b>。</p>
+      </div>
+
+      <button id="btn-start-duel" type="button" class="start-btn">⚔️ 开始单词大战！</button>
+    </section>
+
+    <!-- 对战主舞台 -->
+    <section id="screen-battle" class="battle-stage" hidden>
+      <div class="arena card">
+        <div class="fighter p1-side" id="fighter-p1">
+          <div class="fighter-head">
+            <span class="avatar" id="p1-avatar">🧢</span>
+            <div>
+              <strong id="p1-name">小队长</strong>
+              <small id="p1-combo" class="combo-tag">0 连击</small>
+            </div>
+            <b class="hp-num" id="p1-hp-text">100</b>
+          </div>
+          <div class="bar hp-bar"><i id="p1-hp-fill" style="width:100%"></i></div>
+          <div class="bar energy-bar"><i id="p1-energy-fill" style="width:0%"></i></div>
+          <span class="float-dmg" id="p1-float" hidden></span>
+        </div>
+
+        <div class="vs-badge">
+          <span id="round-badge">第 1 题</span>
+          <strong>VS</strong>
+          <small id="ai-timer-badge" hidden>对手蓄力</small>
+        </div>
+
+        <div class="fighter p2-side" id="fighter-p2">
+          <div class="fighter-head">
+            <b class="hp-num" id="p2-hp-text">100</b>
+            <div style="text-align:right">
+              <strong id="p2-name">迷糊史莱姆</strong>
+              <small id="p2-combo" class="combo-tag">0 连击</small>
+            </div>
+            <span class="avatar" id="p2-avatar">🟢</span>
+          </div>
+          <div class="bar hp-bar"><i id="p2-hp-fill" style="width:100%"></i></div>
+          <div class="bar energy-bar"><i id="p2-energy-fill" style="width:0%"></i></div>
+          <span class="float-dmg" id="p2-float" hidden></span>
+        </div>
+      </div>
+
+      <!-- 题目横幅 -->
+      <div class="prompt-banner card">
+        <div class="prompt-meta">
+          <span class="theme-pill" id="q-theme">单词·动物</span>
+          <button type="button" class="speak-pill" id="btn-speak">🔊 再听一遍</button>
+        </div>
+        <div class="prompt-word" id="q-prompt">apple</div>
+        <div class="battle-feed" id="battle-feed">看准单词，先手出招！</div>
+      </div>
+
+      <!-- 单人答题区 -->
+      <div id="pad-solo" class="solo-pad"></div>
+
+      <!-- 双人同屏分屏答题区 -->
+      <div id="pad-pk" class="pk-pads" hidden>
+        <div class="pk-col p1-col">
+          <div class="pk-col-head">🔵 蓝方 · <span id="pk-p1-label">小队长</span> <small>(键 1-4)</small></div>
+          <div class="pk-opts" id="pk-p1-opts"></div>
+        </div>
+        <div class="pk-col p2-col">
+          <div class="pk-col-head">🔴 红方 · <span id="pk-p2-label">家长</span> <small>(键 7-0)</small></div>
+          <div class="pk-opts" id="pk-p2-opts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算界面 -->
+    <section id="screen-end" class="card end-card" hidden>
+      <div class="end-emoji" id="end-emoji">🏆</div>
+      <h2 id="end-title">胜利！</h2>
+      <p id="end-sub" class="setup-desc"></p>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="end-actions">
+        <button id="btn-next-or-rematch" type="button" class="start-btn">⚔️ 再战一局</button>
+        <button id="btn-end-setup" type="button" class="secondary-btn">⚙️ 返回选关 / 换模式</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

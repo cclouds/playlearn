@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v2.7';
+const CACHE_NAME = 'playlearn-cache-v2.8';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const PRECACHE_ASSETS = [
   './island.svg',
   './autochess.svg',
   './meteor.svg',
+  './word-duel.svg',
   './manifest.webmanifest',
   './shared/touch-pwa.css',
   './shared/questions.js',
@@ -53,7 +54,13 @@ const PRECACHE_ASSETS = [
   './games/meteor-quiz/index.html',
   './games/meteor-quiz/style.css',
   './games/meteor-quiz/game.js',
-  './games/meteor-quiz/ui.js'
+  './games/meteor-quiz/ui.js',
+  './games/word-duel/',
+  './games/word-duel/index.html',
+  './games/word-duel/style.css',
+  './games/word-duel/words.js',
+  './games/word-duel/game.js',
+  './games/word-duel/ui.js'
 ];
 
 self.addEventListener('install', event => {

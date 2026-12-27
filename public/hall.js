@@ -25,6 +25,7 @@
     'island-adventure': '精灵岛冒险',
     'spirit-autochess': '精灵自走棋',
     'meteor-quiz': '知识流星雨',
+    'word-duel': '单词大战',
     shared: '跨游戏'
   };
 
