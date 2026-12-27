@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#2d1b69">
+  <meta name="theme-color" content="#141923">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,7 +12,7 @@
   <link rel="icon" href="../../icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
   <link rel="manifest" href="../../manifest.webmanifest">
-  <title>单词大战 · 亲子双人同屏 PK 与人机闯关 · PlayLearn</title>
+  <title>单词大战 · 双轨对射与武器进化 · PlayLearn</title>
   <link rel="stylesheet" href="../../shared/touch-pwa.css">
   <link rel="stylesheet" href="style.css">
   <script defer src="../../shared/questions.js"></script>
@@ -28,128 +28,190 @@
   <script defer src="ui.js"></script>
 </head>
 <body>
-  <div class="duel-shell">
-    <header class="duel-top">
-      <a class="hall-back" href="../../">← 大厅</a>
-      <h1>⚔️ 单词大战</h1>
-      <div class="top-tools">
-        <button id="btn-audio" type="button" class="tool-btn">🔊 音效</button>
-        <button id="btn-back-setup" type="button" class="tool-btn" hidden>⚙️ 换模式</button>
-      </div>
-    </header>
+  <div class="wd-app">
+    <!-- 大厅首页 / 战前准备 -->
+    <section id="screen-home" class="metal-frame home-frame">
+      <header class="frame-top">
+        <a class="circle-btn" href="../../" title="返回 PlayLearn 大厅">← 大厅</a>
+        <div class="title-plaque">⚔️ 单词大战</div>
+        <button id="btn-audio-home" type="button" class="circle-btn">🔊 音效</button>
+      </header>
 
-    <!-- 选模式与词库界面 -->
-    <section id="screen-setup" class="card setup-card">
-      <div class="mode-tabs" role="tablist" aria-label="选择对战模式">
-        <button type="button" class="mode-tab is-active" data-mode="solo">🤖 人机 5 关闯关</button>
-        <button type="button" class="mode-tab" data-mode="pk">👨‍👧 亲子双人同屏 PK</button>
-      </div>
+      <div class="hero-stage">
+        <svg class="arena-svg" viewBox="0 0 960 320" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1c2433"/>
+              <stop offset="55%" stop-color="#2c3547"/>
+              <stop offset="100%" stop-color="#191f2a"/>
+            </linearGradient>
+            <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="glowO" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fb923c" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="960" height="320" fill="url(#sky)"/>
+          <path d="M0 245 L110 185 L180 210 L260 150 L360 220 L480 190 L610 215 L720 140 L840 195 L960 165 L960 320 L0 320 Z" fill="#131822" opacity="0.8"/>
+          <rect y="250" width="960" height="70" fill="#111620"/>
+          <line x1="0" y1="250" x2="960" y2="250" stroke="#475569" stroke-width="2" stroke-dasharray="10 8"/>
+          <circle cx="190" cy="180" r="120" fill="url(#glowB)"/>
+          <circle cx="770" cy="180" r="120" fill="url(#glowO)"/>
+          <!-- 蓝方机甲射手 -->
+          <g transform="translate(150,118)">
+            <rect x="18" y="42" width="46" height="62" rx="14" fill="#2563eb" stroke="#93c5fd" stroke-width="3"/>
+            <circle cx="41" cy="24" r="20" fill="#1e3a8a" stroke="#93c5fd" stroke-width="3"/>
+            <rect x="36" y="16" width="22" height="10" rx="5" fill="#38bdf8"/>
+            <rect x="54" y="54" width="62" height="14" rx="5" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
+            <rect x="108" y="57" width="14" height="8" rx="3" fill="#38bdf8"/>
+          </g>
+          <!-- 橙方机甲射手 -->
+          <g transform="translate(715,118)">
+            <rect x="26" y="42" width="46" height="62" rx="14" fill="#ea580c" stroke="#fdba74" stroke-width="3"/>
+            <circle cx="49" cy="24" r="20" fill="#7c2d12" stroke="#fdba74" stroke-width="3"/>
+            <rect x="32" y="16" width="22" height="10" rx="5" fill="#fb923c"/>
+            <rect x="-26" y="54" width="62" height="14" rx="5" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
+            <rect x="-32" y="57" width="14" height="8" rx="3" fill="#fb923c"/>
+          </g>
+        </svg>
 
-      <p id="mode-desc" class="setup-desc">挑战 5 位单词守护者！连续答对触发暴击，蓄满能量释放 ⚡ 终极雷电！</p>
-
-      <div class="setup-block">
-        <label class="block-label">词库年级范围（共 180 个小学高频核心词）</label>
-        <div class="range-pills" id="range-pills">
-          <button type="button" class="pill" data-range="g12">1–2 年级启蒙</button>
-          <button type="button" class="pill" data-range="g34">3–4 年级进阶</button>
-          <button type="button" class="pill" data-range="g56">5–6 年级冲刺</button>
-          <button type="button" class="pill is-active" data-range="all">1–6 年级全词库</button>
-        </div>
-      </div>
-
-      <!-- 人机闯关选关 -->
-      <div id="solo-stage-box" class="setup-block">
-        <label class="block-label">选择挑战关卡</label>
-        <div class="stage-grid" id="stage-grid"></div>
-      </div>
-
-      <!-- 亲子 PK 设置 -->
-      <div id="pk-options-box" class="setup-block" hidden>
-        <label class="handicap-row">
-          <input type="checkbox" id="pk-handicap" checked>
-          <span>🎁 开启「家长让步模式」（小队长享 1.2 倍暴击加成，亲子对决更欢乐）</span>
-        </label>
-        <p class="pk-tip">💡 iPad / 平板建议横屏放桌上，蓝方（左）与红方（右）同屏同时抢答！电脑端支持左方按 <b>1–4</b>、右方按 <b>7/8/9/0</b>。</p>
-      </div>
-
-      <button id="btn-start-duel" type="button" class="start-btn">⚔️ 开始单词大战！</button>
-    </section>
-
-    <!-- 对战主舞台 -->
-    <section id="screen-battle" class="battle-stage" hidden>
-      <div class="arena card">
-        <div class="fighter p1-side" id="fighter-p1">
-          <div class="fighter-head">
-            <span class="avatar" id="p1-avatar">🧢</span>
-            <div>
-              <strong id="p1-name">小队长</strong>
-              <small id="p1-combo" class="combo-tag">0 连击</small>
+        <div class="home-panel">
+          <div class="home-col">
+            <div class="panel-label">词库难度</div>
+            <div class="diff-grid" id="home-range-grid">
+              <button type="button" class="metal-btn" data-range="g12">1-2年级</button>
+              <button type="button" class="metal-btn" data-range="g34">3-4年级</button>
+              <button type="button" class="metal-btn" data-range="g56">5-6年级</button>
+              <button type="button" class="metal-btn is-selected" data-range="all">全词库</button>
             </div>
-            <b class="hp-num" id="p1-hp-text">100</b>
-          </div>
-          <div class="bar hp-bar"><i id="p1-hp-fill" style="width:100%"></i></div>
-          <div class="bar energy-bar"><i id="p1-energy-fill" style="width:0%"></i></div>
-          <span class="float-dmg" id="p1-float" hidden></span>
-        </div>
+            <div class="range-sub" id="home-range-sub">小学全词库 · 180 词</div>
 
-        <div class="vs-badge">
-          <span id="round-badge">第 1 题</span>
-          <strong>VS</strong>
-          <small id="ai-timer-badge" hidden>对手蓄力</small>
-        </div>
-
-        <div class="fighter p2-side" id="fighter-p2">
-          <div class="fighter-head">
-            <b class="hp-num" id="p2-hp-text">100</b>
-            <div style="text-align:right">
-              <strong id="p2-name">迷糊史莱姆</strong>
-              <small id="p2-combo" class="combo-tag">0 连击</small>
+            <div class="panel-label" style="margin-top:10px">出题模式 &amp; 人机段位</div>
+            <div class="mini-row" id="home-dir-grid">
+              <button type="button" class="chip-btn is-selected" data-dir="en2zh">英译中</button>
+              <button type="button" class="chip-btn" data-dir="zh2en">中译英</button>
+              <button type="button" class="chip-btn" data-dir="mix">混合</button>
             </div>
-            <span class="avatar" id="p2-avatar">🟢</span>
+            <div class="mini-row" id="home-stage-grid" style="margin-top:6px"></div>
           </div>
-          <div class="bar hp-bar"><i id="p2-hp-fill" style="width:100%"></i></div>
-          <div class="bar energy-bar"><i id="p2-energy-fill" style="width:0%"></i></div>
-          <span class="float-dmg" id="p2-float" hidden></span>
-        </div>
-      </div>
 
-      <!-- 题目横幅 -->
-      <div class="prompt-banner card">
-        <div class="prompt-meta">
-          <span class="theme-pill" id="q-theme">单词·动物</span>
-          <button type="button" class="speak-pill" id="btn-speak">🔊 再听一遍</button>
-        </div>
-        <div class="prompt-word" id="q-prompt">apple</div>
-        <div class="battle-feed" id="battle-feed">看准单词，先手出招！</div>
-      </div>
-
-      <!-- 单人答题区 -->
-      <div id="pad-solo" class="solo-pad"></div>
-
-      <!-- 双人同屏分屏答题区 -->
-      <div id="pad-pk" class="pk-pads" hidden>
-        <div class="pk-col p1-col">
-          <div class="pk-col-head">🔵 蓝方 · <span id="pk-p1-label">小队长</span> <small>(键 1-4)</small></div>
-          <div class="pk-opts" id="pk-p1-opts"></div>
-        </div>
-        <div class="pk-col p2-col">
-          <div class="pk-col-head">🔴 红方 · <span id="pk-p2-label">家长</span> <small>(键 7-0)</small></div>
-          <div class="pk-opts" id="pk-p2-opts"></div>
+          <div class="home-col actions-col">
+            <button id="btn-start-solo" type="button" class="metal-btn action-primary">🤖 单人闯关（vs AI）</button>
+            <button id="btn-start-pk" type="button" class="metal-btn action-pk">👥 双人同屏对射（iPad）</button>
+            <button id="btn-open-wrong" type="button" class="metal-btn">📖 错词本 <span id="wrong-count-tag">0</span></button>
+            <label class="handicap-check">
+              <input type="checkbox" id="chk-handicap">
+              <span>🎁 亲子让步：蓝方伤害 1.2x</span>
+            </label>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 结算界面 -->
-    <section id="screen-end" class="card end-card" hidden>
-      <div class="end-emoji" id="end-emoji">🏆</div>
-      <h2 id="end-title">胜利！</h2>
-      <p id="end-sub" class="setup-desc"></p>
-      <div class="end-stats" id="end-stats"></div>
-      <div class="end-actions">
-        <button id="btn-next-or-rematch" type="button" class="start-btn">⚔️ 再战一局</button>
-        <button id="btn-end-setup" type="button" class="secondary-btn">⚙️ 返回选关 / 换模式</button>
+    <!-- 对战主界面（蓝方左 vs 橙方右，双轨独立出题） -->
+    <section id="screen-battle" class="metal-frame battle-frame" hidden>
+      <!-- 顶部双血条与武器栏 -->
+      <header class="hud-bar">
+        <button id="btn-exit-battle" type="button" class="circle-btn" title="返回选关">←</button>
+
+        <div class="hud-fighter blue-hud">
+          <div class="hud-meta">
+            <span class="side-name">🛡️ <b id="p1-name">蓝方</b></span>
+            <span class="weapon-tag" id="p1-weapon">🔫 脉冲手枪</span>
+            <span class="hp-val" id="p1-hp-val">HP 1000 / 1000</span>
+          </div>
+          <div class="hp-track"><i id="p1-hp-bar" style="width:100%"></i></div>
+          <div class="hud-sub" id="p1-sub">连对 0/10 · 得分 0</div>
+        </div>
+
+        <div class="hud-fighter orange-hud">
+          <div class="hud-meta">
+            <span class="side-name">🔥 <b id="p2-name">橙方</b></span>
+            <span class="weapon-tag" id="p2-weapon">🔫 脉冲手枪</span>
+            <span class="hp-val" id="p2-hp-val">HP 1000 / 1000</span>
+          </div>
+          <div class="hp-track"><i id="p2-hp-bar" style="width:100%"></i></div>
+          <div class="hud-sub" id="p2-sub">连对 0/10 · 得分 0</div>
+        </div>
+
+        <button id="btn-audio-battle" type="button" class="circle-btn">🔊</button>
+      </header>
+
+      <!-- 中部对射战场 -->
+      <div class="battlefield" id="battlefield">
+        <div class="soldier soldier-left" id="soldier-p1">
+          <div class="soldier-body blue-suit">🛡️</div>
+          <div class="muzzle-flash" id="flash-p1" hidden>💥</div>
+          <div class="hit-pop" id="pop-p1" hidden></div>
+        </div>
+
+        <div class="bullet-lane" id="bullet-lane">
+          <div class="center-tip" id="center-tip">答对立刻开枪！连对 3 / 6 / 10 题升级强力武器！</div>
+        </div>
+
+        <div class="soldier soldier-right" id="soldier-p2">
+          <div class="soldier-body orange-suit">🔥</div>
+          <div class="muzzle-flash" id="flash-p2" hidden>💥</div>
+          <div class="hit-pop" id="pop-p2" hidden></div>
+        </div>
+      </div>
+
+      <!-- 下方左右独立双轨答题卡 -->
+      <div class="dual-panels">
+        <!-- 蓝方独立题板 -->
+        <div class="quiz-panel blue-panel" id="panel-p1">
+          <div class="panel-toast" id="toast-p1" hidden>答对了！</div>
+          <div class="word-head">
+            <div class="word-main" id="p1-word">apple</div>
+            <div class="word-sub-row">
+              <span id="p1-word-sub">1年级 · 水果</span>
+              <button type="button" class="speak-mini" data-speak="p1" title="朗读发音">🔊</button>
+            </div>
+          </div>
+          <div class="opts-2x2" id="p1-opts"></div>
+        </div>
+
+        <!-- 橙方独立题板 -->
+        <div class="quiz-panel orange-panel" id="panel-p2">
+          <div class="panel-toast" id="toast-p2" hidden>答对了！</div>
+          <div class="word-head">
+            <div class="word-main" id="p2-word">mouth</div>
+            <div class="word-sub-row">
+              <span id="p2-word-sub">1年级 · 身体</span>
+              <button type="button" class="speak-mini" data-speak="p2" title="朗读发音">🔊</button>
+            </div>
+          </div>
+          <div class="opts-2x2" id="p2-opts"></div>
+        </div>
       </div>
     </section>
+
+    <!-- 结算弹层 -->
+    <dialog id="result-dialog" class="metal-dialog">
+      <div class="result-box">
+        <div class="result-emoji" id="res-emoji">🏆</div>
+        <h2 id="res-title">蓝方胜利！</h2>
+        <p id="res-sub"></p>
+        <div class="res-stats" id="res-stats"></div>
+        <div class="res-actions">
+          <button id="btn-res-rematch" type="button" class="metal-btn action-primary">⚔️ 再来一局</button>
+          <button id="btn-res-home" type="button" class="metal-btn">🏠 返回首页</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- 错词本弹层 -->
+    <dialog id="wrong-dialog" class="metal-dialog">
+      <div class="dialog-head">
+        <h2>📖 单词错词本</h2>
+        <button id="btn-close-wrong" type="button" class="circle-btn">✕</button>
+      </div>
+      <p class="dialog-note">本局与历史答错的英语单词会自动汇总在此（同步 PlayLearn 共享错题本），点击 🔊 可反复听读。</p>
+      <div class="wrong-list" id="wrong-list"></div>
+    </dialog>
   </div>
 </body>
 </html>

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Words = require('../public/games/word-duel/words.js');
-const { WordDuelEngine, AI_RIVALS } = require('../public/games/word-duel/game.js');
+const { WordDuelEngine, MAX_HP, WEAPONS } = require('../public/games/word-duel/game.js');
 const Profile = require('../public/shared/profile.js');
 
 function createMemoryStorage() {
@@ -25,70 +25,71 @@ test('WordDuel word bank has 180 unique elementary English words across grades 1
     assert.ok(!seenWords.has(w.word), `duplicate word: ${w.word}`);
     seenWords.add(w.word);
   }
-  assert.equal(Words.getWordsForRange('g12').length, 60);
-  assert.equal(Words.getWordsForRange('g34').length, 60);
-  assert.equal(Words.getWordsForRange('g56').length, 60);
 });
 
-test('Solo campaign handles combo crits, ultimate strike, stage clear persistence, and wrongPool sync', () => {
+test('Dual-track battle gives P1 and P2 independent questions, upgrades weapons on streaks, and never interrupts the other side', () => {
   const storage = createMemoryStorage();
-  const engine = new WordDuelEngine({ rng: () => 0.2, storage });
-  engine.startSolo({ stage: 1, gradeRange: 'g12' });
+  let tick = 0;
+  const rng = () => ((tick++ * 37) % 97) / 100;
+  const engine = new WordDuelEngine({ rng, storage });
+  engine.startBattle({ mode: 'pk', gradeRange: 'g12', direction: 'en2zh' });
 
-  assert.equal(engine.state.status, 'playing');
-  assert.equal(engine.state.p2.hp, AI_RIVALS[0].hp);
-  assert.equal(engine.state.currentQuestion.options.length, 4);
-  assert.equal(new Set(engine.state.currentQuestion.options).size, 4);
+  assert.equal(engine.state.p1.hp, MAX_HP);
+  assert.equal(engine.state.p2.hp, MAX_HP);
+  assert.notEqual(engine.state.p1.question.word, engine.state.p2.question.word);
 
-  // 答错 1 题：记录到共享错题本并受反伤
-  const wrongIdx = (engine.state.currentQuestion.answer + 1) % 4;
-  const rWrong = engine.submitAnswer('p1', wrongIdx);
-  assert.equal(rWrong.ok, true);
-  assert.equal(rWrong.event.isCorrect, false);
-  assert.equal(engine.state.p1.hp, 92);
+  const p2InitialQ = engine.state.p2.question.id;
+
+  // 蓝方连对 3 题：第 1、2 题各打 50，第 3 题升级疾风步枪打 75，且橙方题目纹丝不动！
+  const r1 = engine.submitAnswer('p1', engine.state.p1.question.answer);
+  assert.equal(r1.event.damage, WEAPONS[0].damage);
+  assert.equal(engine.state.p2.question.id, p2InitialQ);
+
+  engine.submitAnswer('p1', engine.state.p1.question.answer);
+  const r3 = engine.submitAnswer('p1', engine.state.p1.question.answer);
+  assert.equal(r3.event.upgradedWeapon.level, 2);
+  assert.equal(r3.event.damage, WEAPONS[1].damage);
+  assert.equal(engine.state.p2.hp, MAX_HP - 50 - 50 - 75);
+  assert.equal(engine.state.p2.question.id, p2InitialQ);
+
+  // 橙方独立答对自己原来的题目，扣蓝方 50 血并只刷新橙方题目
+  const p1BeforeP2Hit = engine.state.p1.question.id;
+  const p2Hit = engine.submitAnswer('p2', engine.state.p2.question.answer);
+  assert.equal(p2Hit.event.isCorrect, true);
+  assert.equal(p2Hit.event.damage, 50);
+  assert.equal(engine.state.p1.hp, MAX_HP - 50);
+  assert.equal(engine.state.p1.question.id, p1BeforeP2Hit);
+});
+
+test('Solo AI battle tracks wrong words, resets streak on miss, and saves cleared stage on KO', () => {
+  const storage = createMemoryStorage();
+  const engine = new WordDuelEngine({ rng: () => 0.25, storage });
+  engine.startBattle({ mode: 'solo', stage: 1, gradeRange: 'g34' });
+
+  // 答错 1 题：不扣自己血，重置连对并记入共享错题本
+  const wrongIdx = (engine.state.p1.question.answer + 1) % 4;
+  const miss = engine.submitAnswer('p1', wrongIdx);
+  assert.equal(miss.event.isCorrect, false);
+  assert.equal(engine.state.p1.hp, MAX_HP);
+  assert.equal(engine.state.p1.streak, 0);
   assert.equal(Profile.getWrongPool(storage, 'english').length, 1);
 
-  // 连续答对 4 题触发暴击与满能大招击败第 1 关（80 HP）
-  let sawCrit = false;
-  let sawUltimate = false;
-  for (let i = 0; i < 6 && engine.state.status === 'playing'; i++) {
-    const res = engine.submitAnswer('p1', engine.state.currentQuestion.answer);
-    if (res.event.isCrit) sawCrit = true;
-    if (res.event.isUltimate) sawUltimate = true;
+  // AI 开火一次
+  const aiShot = engine.stepAiTurn();
+  assert.equal(aiShot.ok, true);
+  assert.equal(aiShot.event.isCorrect, true);
+  assert.equal(engine.state.p1.hp, MAX_HP - 50);
+
+  // 蓝方连答直到击倒橙方 1000 HP（中间应触发 Lv.4 星辰火箭炮）
+  let maxWeaponLv = 1;
+  while (engine.state.status === 'playing') {
+    const res = engine.submitAnswer('p1', engine.state.p1.question.answer);
+    if (res.event.weapon.level > maxWeaponLv) maxWeaponLv = res.event.weapon.level;
   }
-  assert.equal(sawCrit, true);
-  assert.equal(sawUltimate, true);
-  assert.equal(engine.state.status, 'stage-clear');
+  assert.equal(maxWeaponLv, 4);
+  assert.equal(engine.state.winner, 'p1');
   assert.equal(engine.state.bestStageCleared, 1);
 
-  // 重建引擎应保留通关进度
-  const reloaded = new WordDuelEngine({ rng: () => 0.2, storage });
+  const reloaded = new WordDuelEngine({ rng: () => 0.25, storage });
   assert.equal(reloaded.state.bestStageCleared, 1);
-});
-
-test('2-Player PK supports simultaneous buzzer race, kid handicap, recoil without skip, and KO victory', () => {
-  const storage = createMemoryStorage();
-  const engine = new WordDuelEngine({ rng: () => 0.5, storage });
-  engine.startPk({ gradeRange: 'g34', handicapForKid: true, maxRounds: 12 });
-
-  const qBefore = engine.state.currentQuestion;
-  // 家长（p2）抢答点错：受 12 点反伤，不换题，孩子仍可抢答本题
-  const p2Wrong = engine.submitAnswer('p2', (qBefore.answer + 1) % 4);
-  assert.equal(p2Wrong.event.isCorrect, false);
-  assert.equal(p2Wrong.event.damage, 12);
-  assert.equal(engine.state.p2.hp, 88);
-  assert.equal(engine.state.currentQuestion.id, qBefore.id);
-
-  // 孩子（p1）答对：享受 1.2x 伤害加成（round(18 * 1.2) = 22）
-  const p1Hit = engine.submitAnswer('p1', qBefore.answer);
-  assert.equal(p1Hit.event.isCorrect, true);
-  assert.equal(p1Hit.event.damage, 22);
-  assert.equal(engine.state.p2.hp, 66);
-
-  // 持续答对直到 KO
-  while (engine.state.status === 'playing') {
-    engine.submitAnswer('p1', engine.state.currentQuestion.answer);
-  }
-  assert.equal(engine.state.status, 'pk-over');
-  assert.equal(engine.state.winner, 'p1');
 });

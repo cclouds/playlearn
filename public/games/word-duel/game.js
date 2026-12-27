@@ -1,4 +1,4 @@
-/* PlayLearn · 《单词大战》核心引擎（人机 5 关闯关 + iPad 亲子双人同屏 PK） */
+/* PlayLearn · 《单词大战》独立双轨对射引擎（1000 HP + 连对武器升级 + 人机/双人同屏） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     const Words = require('./words.js');
@@ -8,14 +8,22 @@
     root.WordDuelEngine = factory(root.WordDuelWords, root.PlayLearnProfile).WordDuelEngine;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Words, Profile) {
-  const SAVE_KEY = 'playlearn-word-duel-save-v1';
+  const SAVE_KEY = 'playlearn-word-duel-v2-save';
+  const MAX_HP = 1000;
 
-  const AI_RIVALS = [
-    { id: 1, name: '迷糊史莱姆', avatar: '🟢', hp: 80, attack: 12, intervalMs: 6500, title: '第 1 关 · 森林热身' },
-    { id: 2, name: '机灵狐狸学者', avatar: '🦊', hp: 100, attack: 14, intervalMs: 5600, title: '第 2 关 · 词林试炼' },
-    { id: 3, name: '闪电鹦鹉骑士', avatar: '🦜', hp: 110, attack: 16, intervalMs: 4900, title: '第 3 关 · 听音对决' },
-    { id: 4, name: '冰霜猫头鹰法师', avatar: '🦉', hp: 125, attack: 18, intervalMs: 4400, title: '第 4 关 · 拼词风暴' },
-    { id: 5, name: '词王星辰巨龙', avatar: '🐉', hp: 150, attack: 20, intervalMs: 3900, title: '第 5 关 · 终极词王' }
+  const WEAPONS = [
+    { level: 1, name: '脉冲手枪', icon: '🔫', damage: 50, needStreak: 0 },
+    { level: 2, name: '疾风步枪', icon: '⚡', damage: 75, needStreak: 3 },
+    { level: 3, name: '磁轨狙击', icon: '🎯', damage: 105, needStreak: 6 },
+    { level: 4, name: '星辰火箭炮', icon: '🚀', damage: 140, needStreak: 10 }
+  ];
+
+  const AI_TIERS = [
+    { id: 1, name: '新兵橙方', title: '第 1 关 · 新手靶场', intervalMs: 3800, accuracy: 0.72 },
+    { id: 2, name: '突击橙方', title: '第 2 关 · 丛林哨所', intervalMs: 3200, accuracy: 0.78 },
+    { id: 3, name: '狙击橙方', title: '第 3 关 · 沙漠基地', intervalMs: 2700, accuracy: 0.84 },
+    { id: 4, name: '重装橙方', title: '第 4 关 · 霓虹要塞', intervalMs: 2300, accuracy: 0.88 },
+    { id: 5, name: '词王战神', title: '第 5 关 · 终极对决', intervalMs: 1950, accuracy: 0.92 }
   ];
 
   function randInt(min, max, rng) {
@@ -33,6 +41,32 @@
     return copy;
   }
 
+  function getWeaponForStreak(streak) {
+    let chosen = WEAPONS[0];
+    for (const w of WEAPONS) {
+      if (streak >= w.needStreak) chosen = w;
+    }
+    return chosen;
+  }
+
+  function createFighter(side, name, avatar) {
+    return {
+      side,
+      name,
+      avatar,
+      hp: MAX_HP,
+      maxHp: MAX_HP,
+      streak: 0,
+      maxStreak: 0,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      weapon: WEAPONS[0],
+      question: null,
+      recentWords: []
+    };
+  }
+
   class WordDuelEngine {
     constructor(opts) {
       const o = opts || {};
@@ -40,28 +74,21 @@
       this.storage = o.storage !== undefined
         ? o.storage
         : (typeof localStorage !== 'undefined' ? localStorage : null);
-      this.state = this.createInitialState();
-      this.loadProgress();
-    }
-
-    createInitialState() {
-      return {
-        mode: 'solo',         // 'solo' | 'pk'
-        gradeRange: 'all',    // 'g12' | 'g34' | 'g56' | 'all'
-        handicapForKid: true, // PK 模式：家长让步（小队长享 1.2x 伤害加成）
+      this.state = {
+        mode: 'solo',          // 'solo' | 'pk'
+        gradeRange: 'all',     // 'g12' | 'g34' | 'g56' | 'all'
+        direction: 'en2zh',    // 'en2zh' | 'zh2en' | 'mix'
+        handicapForKid: false, // 可选：蓝方 1.2x 伤害
         stage: 1,
         bestStageCleared: 0,
-        status: 'idle',       // 'idle' | 'playing' | 'stage-clear' | 'victory' | 'defeat' | 'pk-over'
-        round: 0,
-        maxPkRounds: 12,
-        p1: { name: '小队长', avatar: '🧢', hp: 100, maxHp: 100, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0 },
-        p2: { name: '家长', avatar: '👑', hp: 100, maxHp: 100, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0 },
-        rival: AI_RIVALS[0],
-        currentQuestion: null,
-        recentWords: [],
-        lastEvent: null,
-        winner: null
+        status: 'idle',        // 'idle' | 'playing' | 'over'
+        winner: null,          // 'p1' | 'p2'
+        rival: AI_TIERS[0],
+        p1: createFighter('p1', '蓝方', '🛡️'),
+        p2: createFighter('p2', '橙方', '🔥'),
+        wrongWords: []         // 本局答错单词记录
       };
+      this.loadProgress();
     }
 
     loadProgress() {
@@ -71,7 +98,7 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && Number.isInteger(parsed.bestStageCleared)) {
-          this.state.bestStageCleared = Math.max(0, Math.min(AI_RIVALS.length, parsed.bestStageCleared));
+          this.state.bestStageCleared = Math.max(0, Math.min(AI_TIERS.length, parsed.bestStageCleared));
         }
       } catch (_) {}
     }
@@ -85,67 +112,52 @@
       } catch (_) {}
     }
 
-    startSolo(opts) {
+    startBattle(opts) {
       const o = opts || {};
-      const stage = Math.max(1, Math.min(AI_RIVALS.length, Number(o.stage) || 1));
-      const rival = AI_RIVALS[stage - 1];
-      this.state.mode = 'solo';
+      const mode = o.mode === 'pk' ? 'pk' : 'solo';
+      const stage = Math.max(1, Math.min(AI_TIERS.length, Number(o.stage) || 1));
+      const rival = AI_TIERS[stage - 1];
+
+      this.state.mode = mode;
       this.state.gradeRange = o.gradeRange || this.state.gradeRange || 'all';
+      this.state.direction = o.direction || 'en2zh';
+      this.state.handicapForKid = Boolean(o.handicapForKid);
       this.state.stage = stage;
       this.state.rival = rival;
       this.state.status = 'playing';
-      this.state.round = 0;
       this.state.winner = null;
-      this.state.lastEvent = null;
-      this.state.p1 = {
-        name: o.p1Name || '小队长', avatar: o.p1Avatar || '🧢',
-        hp: 100, maxHp: 100, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0
-      };
-      this.state.p2 = {
-        name: rival.name, avatar: rival.avatar,
-        hp: rival.hp, maxHp: rival.hp, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0
-      };
-      this.drawQuestion();
+      this.state.wrongWords = [];
+
+      this.state.p1 = createFighter('p1', o.p1Name || '蓝方', o.p1Avatar || '🛡️');
+      this.state.p2 = createFighter(
+        'p2',
+        mode === 'pk' ? (o.p2Name || '橙方') : rival.name,
+        mode === 'pk' ? (o.p2Avatar || '🔥') : '🤖'
+      );
+
+      // 蓝方和橙方各自独立抽取第一题，互不重复
+      this.drawQuestionFor('p1');
+      this.drawQuestionFor('p2');
       return this.state;
     }
 
-    startPk(opts) {
-      const o = opts || {};
-      this.state.mode = 'pk';
-      this.state.gradeRange = o.gradeRange || this.state.gradeRange || 'all';
-      this.state.handicapForKid = o.handicapForKid !== undefined ? Boolean(o.handicapForKid) : true;
-      this.state.status = 'playing';
-      this.state.round = 0;
-      this.state.maxPkRounds = Number(o.maxRounds) || 12;
-      this.state.winner = null;
-      this.state.lastEvent = null;
-      this.state.p1 = {
-        name: o.p1Name || '小队长', avatar: o.p1Avatar || '🧢',
-        hp: 100, maxHp: 100, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0
-      };
-      this.state.p2 = {
-        name: o.p2Name || '家长', avatar: o.p2Avatar || '👑',
-        hp: 100, maxHp: 100, energy: 0, combo: 0, maxCombo: 0, correct: 0, wrong: 0
-      };
-      this.drawQuestion();
-      return this.state;
-    }
-
-    drawQuestion() {
+    drawQuestionFor(side) {
+      const fighter = side === 'p2' ? this.state.p2 : this.state.p1;
+      const other = side === 'p2' ? this.state.p1 : this.state.p2;
       const pool = Words.getWordsForRange(this.state.gradeRange);
-      const recentSet = new Set(this.state.recentWords);
-      const fresh = pool.filter(w => !recentSet.has(w.word));
+      const avoid = new Set(fighter.recentWords);
+      if (other.question) avoid.add(other.question.word);
+
+      const fresh = pool.filter(w => !avoid.has(w.word));
       const candidates = fresh.length > 0 ? fresh : pool;
       const target = candidates[randInt(0, candidates.length - 1, this.rng)];
 
-      this.state.recentWords.push(target.word);
-      if (this.state.recentWords.length > 32) this.state.recentWords.shift();
+      fighter.recentWords.push(target.word);
+      if (fighter.recentWords.length > 28) fighter.recentWords.shift();
 
-      // 题型轮换：en2zh（看词选意）、zh2en（看意选词）、listen（听音选词）
-      const roll = this.rng();
-      const qType = roll < 0.42 ? 'en2zh' : (roll < 0.78 ? 'zh2en' : 'listen');
+      let qType = this.state.direction;
+      if (qType === 'mix') qType = this.rng() < 0.65 ? 'en2zh' : 'zh2en';
 
-      // 挑 3 个不重复干扰词（有界步进，兼容确定性 rng）
       const distractors = [];
       const used = new Set([target.word]);
       const startIdx = randInt(0, pool.length - 1, this.rng);
@@ -165,13 +177,7 @@
       const shuffled = shuffle(pairs, this.rng);
       const answer = shuffled.findIndex(p => p.ok);
 
-      let prompt = '';
-      if (qType === 'en2zh') prompt = `选出 “${target.word}” 的中文意思`;
-      else if (qType === 'zh2en') prompt = `选出「${target.zh}」对应的英文单词`;
-      else prompt = '🎧 听英文发音，抢先选出正确的中文意思！';
-
-      this.state.round += 1;
-      const q = {
+      fighter.question = {
         id: `wd-${target.word}-${qType}`,
         subject: 'english',
         tag: `单词·${target.theme}`,
@@ -179,14 +185,15 @@
         word: target.word,
         zh: target.zh,
         theme: target.theme,
+        grade: target.grade,
         speakText: target.word,
-        prompt,
+        headline: qType === 'zh2en' ? target.zh : target.word,
+        subline: qType === 'zh2en' ? `选出对应的英文单词 · ${target.theme}` : `${target.grade}年级 · ${target.theme}`,
         options: shuffled.map(p => p.text),
         answer,
         explain: `${target.word} = ${target.zh}（${target.theme}）`
       };
-      this.state.currentQuestion = q;
-      return q;
+      return fighter.question;
     }
 
     syncToProfile(q, isCorrect) {
@@ -197,7 +204,9 @@
             id: q.id,
             subject: 'english',
             tag: q.tag,
-            prompt: q.qType === 'listen' ? `单词 "${q.word}" 的中文意思是什么？` : q.prompt,
+            prompt: q.qType === 'zh2en'
+              ? `「${q.zh}」对应的英文单词是？`
+              : `单词 "${q.word}" 的中文意思是什么？`,
             options: q.options,
             answer: q.answer,
             explain: q.explain
@@ -208,130 +217,88 @@
       } catch (_) {}
     }
 
-    // 玩家答题：actor = 'p1' | 'p2'
-    submitAnswer(actor, optionIndex) {
-      if (this.state.status !== 'playing' || !this.state.currentQuestion) {
-        return { ok: false, reason: 'not-playing' };
-      }
-      const q = this.state.currentQuestion;
-      const attacker = actor === 'p2' ? this.state.p2 : this.state.p1;
-      const defender = actor === 'p2' ? this.state.p1 : this.state.p2;
+    submitAnswer(side, optionIndex) {
+      if (this.state.status !== 'playing') return { ok: false, reason: 'not-playing' };
+      const attacker = side === 'p2' ? this.state.p2 : this.state.p1;
+      const defender = side === 'p2' ? this.state.p1 : this.state.p2;
+      const q = attacker.question;
+      if (!q) return { ok: false, reason: 'no-question' };
+
       const isCorrect = optionIndex === q.answer;
-
-      // 仅记录小队长（p1）答题到统一学习档案
-      if (actor === 'p1') this.syncToProfile(q, isCorrect);
-
+      const prevWeaponLevel = attacker.weapon.level;
       let damage = 0;
-      let isCrit = false;
-      let isUltimate = false;
+      let upgradedWeapon = null;
+
+      if (side === 'p1') this.syncToProfile(q, isCorrect);
 
       if (isCorrect) {
         attacker.correct += 1;
-        attacker.combo += 1;
-        if (attacker.combo > attacker.maxCombo) attacker.maxCombo = attacker.combo;
-        attacker.energy = Math.min(100, attacker.energy + 25);
-
-        let baseDmg = 18;
-        if (attacker.combo >= 3) {
-          baseDmg += 6;
-          isCrit = true;
+        attacker.score += 1;
+        attacker.streak += 1;
+        if (attacker.streak > attacker.maxStreak) attacker.maxStreak = attacker.streak;
+        attacker.weapon = getWeaponForStreak(attacker.streak);
+        if (attacker.weapon.level > prevWeaponLevel) {
+          upgradedWeapon = attacker.weapon;
         }
-        if (attacker.energy >= 100) {
-          baseDmg = Math.round(baseDmg * 1.6);
-          attacker.energy = 0;
-          isUltimate = true;
+        damage = attacker.weapon.damage;
+        if (this.state.handicapForKid && side === 'p1') {
+          damage = Math.round(damage * 1.2);
         }
-        if (this.state.mode === 'pk' && this.state.handicapForKid && actor === 'p1') {
-          baseDmg = Math.round(baseDmg * 1.2);
-        }
-        damage = baseDmg;
         defender.hp = Math.max(0, defender.hp - damage);
       } else {
         attacker.wrong += 1;
-        attacker.combo = 0;
-        // 答错自伤（惩罚乱点抢答）
-        damage = this.state.mode === 'pk' && this.state.handicapForKid && actor === 'p2' ? 12 : 8;
-        attacker.hp = Math.max(0, attacker.hp - damage);
+        attacker.streak = 0;
+        attacker.weapon = WEAPONS[0];
+        if (!this.state.wrongWords.some(w => w.word === q.word)) {
+          this.state.wrongWords.push({ word: q.word, zh: q.zh, theme: q.theme });
+        }
       }
 
       const event = {
-        actor,
+        side,
         isCorrect,
         damage,
-        isCrit,
-        isUltimate,
-        correctText: q.options[q.answer],
+        weapon: attacker.weapon,
+        upgradedWeapon,
+        chosenIndex: optionIndex,
+        correctIndex: q.answer,
         word: q.word,
         zh: q.zh
       };
-      this.state.lastEvent = event;
 
-      // 检查胜负
-      const over = this.checkBattleEnd();
-      if (!over) {
-        // 正确后立刻出下一题；PK 模式下答错不换题让另一方仍有机会抢答，单人模式答错换下一题
-        if (isCorrect || this.state.mode === 'solo') {
-          this.drawQuestion();
+      if (defender.hp <= 0) {
+        this.state.status = 'over';
+        this.state.winner = side;
+        if (this.state.mode === 'solo' && side === 'p1' && this.state.stage > this.state.bestStageCleared) {
+          this.state.bestStageCleared = this.state.stage;
+          this.saveProgress();
         }
+      } else if (isCorrect) {
+        // 仅刷新答题方自己的下一题，绝不打断另一方！
+        this.drawQuestionFor(side);
       }
+
       return { ok: true, event, status: this.state.status };
     }
 
-    // 人机模式：对手每隔几秒主动出招（若玩家犹豫太久）
-    triggerAiAttack() {
+    // 单人模式：AI 橙方按自己的节奏答题射击
+    stepAiTurn() {
       if (this.state.mode !== 'solo' || this.state.status !== 'playing') {
         return { ok: false };
       }
-      const dmg = this.state.rival.attack;
-      this.state.p1.hp = Math.max(0, this.state.p1.hp - dmg);
-      this.state.p1.combo = 0;
-      const event = {
-        actor: 'ai',
-        isCorrect: true,
-        damage: dmg,
-        isCrit: false,
-        isUltimate: false,
-        word: this.state.currentQuestion ? this.state.currentQuestion.word : ''
-      };
-      this.state.lastEvent = event;
-      this.checkBattleEnd();
-      return { ok: true, event, status: this.state.status };
-    }
-
-    checkBattleEnd() {
-      if (this.state.mode === 'solo') {
-        if (this.state.p2.hp <= 0) {
-          if (this.state.stage > this.state.bestStageCleared) {
-            this.state.bestStageCleared = this.state.stage;
-            this.saveProgress();
-          }
-          this.state.winner = 'p1';
-          this.state.status = this.state.stage >= AI_RIVALS.length ? 'victory' : 'stage-clear';
-          return true;
-        }
-        if (this.state.p1.hp <= 0) {
-          this.state.winner = 'p2';
-          this.state.status = 'defeat';
-          return true;
-        }
-        return false;
-      }
-
-      // PK 模式：血量归零或达到最大回合数
-      if (this.state.p1.hp <= 0 || this.state.p2.hp <= 0 || this.state.round >= this.state.maxPkRounds) {
-        this.state.status = 'pk-over';
-        if (this.state.p1.hp > this.state.p2.hp) this.state.winner = 'p1';
-        else if (this.state.p2.hp > this.state.p1.hp) this.state.winner = 'p2';
-        else this.state.winner = 'draw';
-        return true;
-      }
-      return false;
+      const q = this.state.p2.question;
+      if (!q) return { ok: false };
+      const hits = this.rng() < this.state.rival.accuracy;
+      const chosen = hits ? q.answer : (q.answer + 1) % q.options.length;
+      return this.submitAnswer('p2', chosen);
     }
   }
 
   return {
     SAVE_KEY,
-    AI_RIVALS,
+    MAX_HP,
+    WEAPONS,
+    AI_TIERS,
     WordDuelEngine
   };
 });

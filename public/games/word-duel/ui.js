@@ -1,4 +1,4 @@
-/* PlayLearn · 《单词大战》界面交互与语音朗读 */
+/* PlayLearn · 《单词大战》独立双轨对射 UI 控制器 */
 (function () {
   const EngineCtor = window.WordDuelEngine;
   const Questions = window.PlayLearnQuestions;
@@ -6,21 +6,23 @@
   const Audio = window.PlayLearnAudio;
   const storage = window.localStorage;
 
-  const AI_RIVALS = [
-    { id: 1, name: '迷糊史莱姆', avatar: '🟢', title: '第 1 关' },
-    { id: 2, name: '机灵狐狸学者', avatar: '🦊', title: '第 2 关' },
-    { id: 3, name: '闪电鹦鹉骑士', avatar: '🦜', title: '第 3 关' },
-    { id: 4, name: '冰霜猫头鹰法师', avatar: '🦉', title: '第 4 关' },
-    { id: 5, name: '词王星辰巨龙', avatar: '🐉', title: '终极 Boss' }
-  ];
+  const RANGE_LABELS = {
+    g12: '1–2 年级启蒙 · 60 词',
+    g34: '3–4 年级进阶 · 60 词',
+    g56: '5–6 年级冲刺 · 60 词',
+    all: '小学全词库 · 180 词'
+  };
+
+  const AI_LABELS = ['第1关·新兵', '第2关·突击', '第3关·狙击', '第4关·重装', '第5关·战神'];
 
   const engine = new EngineCtor({ storage });
-  let selectedMode = 'solo';
   let selectedRange = 'all';
+  let selectedDir = 'en2zh';
   let selectedStage = 1;
   let aiTimer = null;
+  const sideLocked = { p1: false, p2: false };
 
-  // 根据当前启用的年级题库包自动推荐词库范围
+  // 自动匹配大厅当前年级
   if (Profile && Questions && typeof Questions.inferGradeFromPacks === 'function') {
     const g = Questions.inferGradeFromPacks(Profile.getEnabledPacks(storage));
     if (g <= 2) selectedRange = 'g12';
@@ -28,16 +30,15 @@
     else selectedRange = 'g56';
   }
 
-  const screenSetup = document.getElementById('screen-setup');
+  const screenHome = document.getElementById('screen-home');
   const screenBattle = document.getElementById('screen-battle');
-  const screenEnd = document.getElementById('screen-end');
-  const btnBackSetup = document.getElementById('btn-back-setup');
-  const modeDescEl = document.getElementById('mode-desc');
-  const soloStageBox = document.getElementById('solo-stage-box');
-  const pkOptionsBox = document.getElementById('pk-options-box');
-  const stageGridEl = document.getElementById('stage-grid');
+  const resultDialog = document.getElementById('result-dialog');
+  const wrongDialog = document.getElementById('wrong-dialog');
 
-  if (Audio) Audio.bindToggleButton(document.getElementById('btn-audio'));
+  if (Audio) {
+    Audio.bindToggleButton(document.getElementById('btn-audio-home'));
+    Audio.bindToggleButton(document.getElementById('btn-audio-battle'));
+  }
 
   function speakEnglish(text) {
     if (!text || typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -46,333 +47,366 @@
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
-      u.rate = 0.92;
+      u.rate = 0.94;
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }
 
-  function clearAiTimer() {
+  function clearAiLoop() {
     if (aiTimer) {
       clearInterval(aiTimer);
       aiTimer = null;
     }
   }
 
-  function showScreen(name) {
-    screenSetup.hidden = name !== 'setup';
-    screenBattle.hidden = name !== 'battle';
-    screenEnd.hidden = name !== 'end';
-    btnBackSetup.hidden = name === 'setup';
+  function getWrongEnglishList() {
+    if (!Profile) return engine.state.wrongWords || [];
+    const pool = Profile.getWrongPool(storage, 'english');
+    return pool.map(w => ({
+      word: w.id && w.id.startsWith('wd-') ? w.id.split('-')[1] : '',
+      prompt: w.prompt,
+      explain: w.explain || (w.options && w.options[w.answer]) || ''
+    }));
   }
 
-  function renderSetup() {
-    document.querySelectorAll('.mode-tab').forEach(btn => {
-      btn.classList.toggle('is-active', btn.dataset.mode === selectedMode);
+  function renderHome() {
+    document.querySelectorAll('#home-range-grid [data-range]').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.range === selectedRange);
     });
-    document.querySelectorAll('#range-pills .pill').forEach(btn => {
-      btn.classList.toggle('is-active', btn.dataset.range === selectedRange);
-    });
-    soloStageBox.hidden = selectedMode !== 'solo';
-    pkOptionsBox.hidden = selectedMode !== 'pk';
-    modeDescEl.textContent = selectedMode === 'solo'
-      ? '挑战 5 位单词守护者！连续答对触发暴击，蓄满能量释放 ⚡ 终极雷电！'
-      : '亲子双人同屏抢答对决！同一道词题先点对就先手出招，12 题决胜负或 KO 对手！';
+    document.getElementById('home-range-sub').textContent = RANGE_LABELS[selectedRange] || RANGE_LABELS.all;
 
-    selectedStage = Math.min(AI_RIVALS.length, Math.max(1, selectedStage));
-    stageGridEl.innerHTML = AI_RIVALS.map(r => {
-      const cleared = r.id <= engine.state.bestStageCleared;
-      const cls = ['stage-btn', r.id === selectedStage ? 'is-selected' : '', cleared ? 'is-cleared' : ''].join(' ');
-      return `
-        <button type="button" class="${cls}" data-stage="${r.id}">
-          <span class="s-emo">${r.avatar}</span>
-          <strong>${r.name}</strong>
-          <small>${cleared ? '✅ 已通关' : r.title}</small>
-        </button>
-      `;
+    document.querySelectorAll('#home-dir-grid [data-dir]').forEach(btn => {
+      btn.classList.toggle('is-selected', btn.dataset.dir === selectedDir);
+    });
+
+    const stageGrid = document.getElementById('home-stage-grid');
+    stageGrid.innerHTML = AI_LABELS.map((label, idx) => {
+      const num = idx + 1;
+      const cleared = num <= engine.state.bestStageCleared;
+      return `<button type="button" class="chip-btn ${num === selectedStage ? 'is-selected' : ''}" data-stage="${num}">${cleared ? '✅ ' : ''}${label}</button>`;
     }).join('');
+
+    const wrongList = getWrongEnglishList();
+    document.getElementById('wrong-count-tag').textContent = String(wrongList.length);
   }
 
-  function flashDamage(side, text) {
-    const fighterEl = document.getElementById(side === 'p1' ? 'fighter-p1' : 'fighter-p2');
-    const floatEl = document.getElementById(side === 'p1' ? 'p1-float' : 'p2-float');
-    if (fighterEl) {
-      fighterEl.classList.remove('hit-shake');
-      void fighterEl.offsetWidth;
-      fighterEl.classList.add('hit-shake');
-    }
-    if (floatEl) {
-      floatEl.hidden = false;
-      floatEl.textContent = text;
-      floatEl.style.animation = 'none';
-      void floatEl.offsetWidth;
-      floatEl.style.animation = '';
-    }
+  function renderHud() {
+    const { p1, p2 } = engine.state;
+    document.getElementById('p1-name').textContent = p1.name;
+    document.getElementById('p1-weapon').textContent = `${p1.weapon.icon} ${p1.weapon.name}`;
+    document.getElementById('p1-hp-val').textContent = `HP ${p1.hp} / ${p1.maxHp}`;
+    document.getElementById('p1-hp-bar').style.width = `${Math.round((p1.hp / p1.maxHp) * 100)}%`;
+    document.getElementById('p1-sub').textContent = `连对 ${p1.streak}/10 · 得分 ${p1.score}`;
+
+    document.getElementById('p2-name').textContent = p2.name;
+    document.getElementById('p2-weapon').textContent = `${p2.weapon.icon} ${p2.weapon.name}`;
+    document.getElementById('p2-hp-val').textContent = `HP ${p2.hp} / ${p2.maxHp}`;
+    document.getElementById('p2-hp-bar').style.width = `${Math.round((p2.hp / p2.maxHp) * 100)}%`;
+    document.getElementById('p2-sub').textContent = `连对 ${p2.streak}/10 · 得分 ${p2.score}`;
   }
 
-  function renderBattle(autoSpeak) {
-    const s = engine.state;
-    const q = s.currentQuestion;
-    document.getElementById('p1-avatar').textContent = s.p1.avatar;
-    document.getElementById('p1-name').textContent = s.p1.name;
-    document.getElementById('p1-hp-text').textContent = `${s.p1.hp}`;
-    document.getElementById('p1-combo').textContent = s.p1.combo >= 3 ? `🔥 ${s.p1.combo} 连击暴击` : `${s.p1.combo} 连击`;
-    document.getElementById('p1-hp-fill').style.width = `${Math.round((s.p1.hp / s.p1.maxHp) * 100)}%`;
-    document.getElementById('p1-energy-fill').style.width = `${s.p1.energy}%`;
-
-    document.getElementById('p2-avatar').textContent = s.p2.avatar;
-    document.getElementById('p2-name').textContent = s.p2.name;
-    document.getElementById('p2-hp-text').textContent = `${s.p2.hp}`;
-    document.getElementById('p2-combo').textContent = s.mode === 'pk'
-      ? (s.p2.combo >= 3 ? `🔥 ${s.p2.combo} 连击` : `${s.p2.combo} 连击`)
-      : s.rival.title;
-    document.getElementById('p2-hp-fill').style.width = `${Math.round((s.p2.hp / s.p2.maxHp) * 100)}%`;
-    document.getElementById('p2-energy-fill').style.width = `${s.p2.energy}%`;
-
-    document.getElementById('round-badge').textContent = s.mode === 'pk'
-      ? `第 ${s.round}/${s.maxPkRounds} 题`
-      : `第 ${s.round} 题`;
-    const timerBadge = document.getElementById('ai-timer-badge');
-    timerBadge.hidden = s.mode !== 'solo';
-
+  function renderPanel(side) {
+    const fighter = side === 'p2' ? engine.state.p2 : engine.state.p1;
+    const q = fighter.question;
     if (!q) return;
-    document.getElementById('q-theme').textContent = q.tag;
-    document.getElementById('q-prompt').textContent = q.prompt;
 
-    const padSolo = document.getElementById('pad-solo');
-    const padPk = document.getElementById('pad-pk');
-    if (s.mode === 'solo') {
-      padSolo.hidden = false;
-      padPk.hidden = true;
-      padSolo.innerHTML = q.options.map((opt, idx) =>
-        `<button type="button" class="duel-opt" data-actor="p1" data-idx="${idx}">${idx + 1}. ${opt}</button>`
-      ).join('');
-    } else {
-      padSolo.hidden = true;
-      padPk.hidden = false;
-      document.getElementById('pk-p1-label').textContent = s.p1.name;
-      document.getElementById('pk-p2-label').textContent = s.p2.name;
-      document.getElementById('pk-p1-opts').innerHTML = q.options.map((opt, idx) =>
-        `<button type="button" class="duel-opt" data-actor="p1" data-idx="${idx}">${opt}</button>`
-      ).join('');
-      document.getElementById('pk-p2-opts').innerHTML = q.options.map((opt, idx) =>
-        `<button type="button" class="duel-opt" data-actor="p2" data-idx="${idx}">${opt}</button>`
-      ).join('');
+    const panelEl = document.getElementById(side === 'p2' ? 'panel-p2' : 'panel-p1');
+    panelEl.classList.toggle('is-ai-side', side === 'p2' && engine.state.mode === 'solo');
+
+    document.getElementById(`${side}-word`).textContent = q.headline;
+    document.getElementById(`${side}-word-sub`).textContent = q.subline;
+
+    const optsEl = document.getElementById(`${side}-opts`);
+    optsEl.innerHTML = q.options.map((opt, idx) =>
+      `<button type="button" class="opt-btn" data-side="${side}" data-idx="${idx}">${opt}</button>`
+    ).join('');
+  }
+
+  function fireBulletAnimation(shooterSide, damageText) {
+    const lane = document.getElementById('bullet-lane');
+    const bolt = document.createElement('div');
+    bolt.className = `laser-bolt ${shooterSide === 'p1' ? 'laser-blue' : 'laser-orange'}`;
+    lane.appendChild(bolt);
+    setTimeout(() => bolt.remove(), 290);
+
+    const flashEl = document.getElementById(shooterSide === 'p1' ? 'flash-p1' : 'flash-p2');
+    if (flashEl) {
+      flashEl.hidden = false;
+      setTimeout(() => { flashEl.hidden = true; }, 140);
     }
 
-    if (autoSpeak && (q.qType === 'listen' || q.qType === 'en2zh')) {
-      speakEnglish(q.speakText);
+    const targetSide = shooterSide === 'p1' ? 'p2' : 'p1';
+    const targetSoldier = document.getElementById(targetSide === 'p1' ? 'soldier-p1' : 'soldier-p2');
+    const popEl = document.getElementById(targetSide === 'p1' ? 'pop-p1' : 'pop-p2');
+    if (targetSoldier) {
+      targetSoldier.classList.remove('shake-hit');
+      void targetSoldier.offsetWidth;
+      targetSoldier.classList.add('shake-hit');
+    }
+    if (popEl) {
+      popEl.hidden = false;
+      popEl.textContent = damageText;
+      popEl.style.animation = 'none';
+      void popEl.offsetWidth;
+      popEl.style.animation = '';
     }
   }
 
-  function renderEnd() {
-    clearAiTimer();
-    const s = engine.state;
-    const emojiEl = document.getElementById('end-emoji');
-    const titleEl = document.getElementById('end-title');
-    const subEl = document.getElementById('end-sub');
-    const statsEl = document.getElementById('end-stats');
-    const nextBtn = document.getElementById('btn-next-or-rematch');
-
-    if (s.mode === 'solo') {
-      if (s.status === 'victory') {
-        emojiEl.textContent = '👑';
-        titleEl.textContent = '恭喜通关全部 5 关！你是单词大王！';
-        subEl.textContent = `你成功击败了终极词王 ${s.rival.name}！`;
-        nextBtn.textContent = '⚔️ 从第 1 关再战';
-        if (Audio) Audio.play('victory');
-      } else if (s.status === 'stage-clear') {
-        emojiEl.textContent = '🏆';
-        titleEl.textContent = `第 ${s.stage} 关胜利！`;
-        subEl.textContent = `成功击败 ${s.rival.name}，下一位守关者正在等你！`;
-        nextBtn.textContent = `🚀 挑战第 ${s.stage + 1} 关`;
-        if (Audio) Audio.play('victory');
-      } else {
-        emojiEl.textContent = '💪';
-        titleEl.textContent = '惜败！再来一次！';
-        subEl.textContent = `${s.rival.name} 这次险胜，答错的词已自动记入错题本！`;
-        nextBtn.textContent = `🔄 重战第 ${s.stage} 关`;
-        if (Audio) Audio.play('wrong');
-      }
-      const total = s.p1.correct + s.p1.wrong;
-      const acc = total > 0 ? Math.round((s.p1.correct / total) * 100) : 0;
-      statsEl.innerHTML = `
-        <div class="end-stat"><small>答对词数</small><strong>${s.p1.correct}</strong></div>
-        <div class="end-stat"><small>最高连击</small><strong>${s.p1.maxCombo}</strong></div>
-        <div class="end-stat"><small>正确率</small><strong>${acc}%</strong></div>
-      `;
-    } else {
-      if (s.winner === 'p1') {
-        emojiEl.textContent = '🎉';
-        titleEl.textContent = `🔵 ${s.p1.name} 获胜！`;
-        subEl.textContent = '反应神速，单词掌握得太扎实啦！';
-      } else if (s.winner === 'p2') {
-        emojiEl.textContent = '👑';
-        titleEl.textContent = `🔴 ${s.p2.name} 获胜！`;
-        subEl.textContent = '精彩对决！小朋友要不要立刻发起复仇战？';
-      } else {
-        emojiEl.textContent = '🤝';
-        titleEl.textContent = '旗鼓相当 · 平局！';
-        subEl.textContent = '两位单词高手势均力敌！';
-      }
-      if (Audio) Audio.play('victory');
-      nextBtn.textContent = '⚔️ 再来一局亲子 PK';
-      statsEl.innerHTML = `
-        <div class="end-stat"><small>🔵 ${s.p1.name} 剩余血量</small><strong>${s.p1.hp}</strong></div>
-        <div class="end-stat"><small>🔵 ${s.p1.name} 答对</small><strong>${s.p1.correct} 题</strong></div>
-        <div class="end-stat"><small>🔴 ${s.p2.name} 剩余血量</small><strong>${s.p2.hp}</strong></div>
-        <div class="end-stat"><small>🔴 ${s.p2.name} 答对</small><strong>${s.p2.correct} 题</strong></div>
-      `;
-    }
-    showScreen('end');
+  function showToast(side, text, isWrong) {
+    const el = document.getElementById(`toast-${side}`);
+    if (!el) return;
+    el.hidden = false;
+    el.textContent = text;
+    el.classList.toggle('is-wrong', Boolean(isWrong));
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.hidden = true; }, 520);
   }
 
-  function handleAnswer(actor, idx) {
-    const res = engine.submitAnswer(actor, idx);
+  function showResult() {
+    clearAiLoop();
+    const { p1, p2, winner, mode, stage } = engine.state;
+    const p1Win = winner === 'p1';
+    document.getElementById('res-emoji').textContent = p1Win ? '🏆' : '🔥';
+    document.getElementById('res-title').textContent = p1Win
+      ? `🔵 ${p1.name} 获胜！`
+      : `🟠 ${p2.name} 获胜！`;
+    document.getElementById('res-sub').textContent = mode === 'solo'
+      ? (p1Win ? `漂亮！成功击败第 ${stage} 关 ${p2.name}！` : `差一点就赢了！答错的词已收入错词本。`)
+      : '精彩的双轨单词对射！要不要立刻再来一局？';
+
+    document.getElementById('res-stats').innerHTML = `
+      <div class="res-stat"><small>🔵 ${p1.name} 得分 / 连对</small><strong>${p1.score} 分 · 最高 ${p1.maxStreak} 连</strong></div>
+      <div class="res-stat"><small>🟠 ${p2.name} 得分 / 连对</small><strong>${p2.score} 分 · 最高 ${p2.maxStreak} 连</strong></div>
+      <div class="res-stat"><small>🔵 剩余 HP</small><strong>${p1.hp} / ${p1.maxHp}</strong></div>
+      <div class="res-stat"><small>🟠 剩余 HP</small><strong>${p2.hp} / ${p2.maxHp}</strong></div>
+    `;
+
+    const rematchBtn = document.getElementById('btn-res-rematch');
+    if (mode === 'solo' && p1Win && stage < 5) {
+      rematchBtn.textContent = `🚀 挑战第 ${stage + 1} 关`;
+    } else {
+      rematchBtn.textContent = '⚔️ 再来一局';
+    }
+
+    if (Audio) Audio.play(p1Win ? 'victory' : 'wrong');
+    resultDialog.showModal();
+  }
+
+  function handleSideChoice(side, idx) {
+    if (engine.state.status !== 'playing' || sideLocked[side]) return;
+    if (side === 'p2' && engine.state.mode === 'solo') return;
+
+    const optsEl = document.getElementById(`${side}-opts`);
+    const btn = optsEl ? optsEl.querySelector(`[data-idx="${idx}"]`) : null;
+    const res = engine.submitAnswer(side, idx);
     if (!res.ok) return;
+
     const ev = res.event;
-    const feedEl = document.getElementById('battle-feed');
-    const actorName = actor === 'p2' ? engine.state.p2.name : engine.state.p1.name;
-
     if (ev.isCorrect) {
-      if (Audio) Audio.play(ev.isUltimate ? 'victory' : 'correct');
-      const targetSide = actor === 'p2' ? 'p1' : 'p2';
-      const label = ev.isUltimate ? `⚡大招 -${ev.damage}` : (ev.isCrit ? `🔥暴击 -${ev.damage}` : `-${ev.damage}`);
-      flashDamage(targetSide, label);
-      feedEl.textContent = `✅ ${actorName} 抢答成功（${ev.word} = ${ev.zh}），造成 ${ev.damage} 点伤害！`;
-    } else {
-      if (Audio) Audio.play('wrong');
-      flashDamage(actor, `自伤 -${ev.damage}`);
-      feedEl.textContent = `❌ ${actorName} 点错了！自身受到 ${ev.damage} 点反伤。`;
-    }
+      if (btn) btn.classList.add('is-correct');
+      if (Audio) Audio.play(ev.upgradedWeapon ? 'victory' : 'correct');
+      const tip = ev.upgradedWeapon
+        ? `🎉 ${side === 'p1' ? '蓝方' : '橙方'}升级武器：${ev.upgradedWeapon.icon} ${ev.upgradedWeapon.name}（-${ev.damage}）！`
+        : `${side === 'p1' ? '🔵 蓝方' : '🟠 橙方'}命中（${ev.word} = ${ev.zh}）-${ev.damage}`;
+      document.getElementById('center-tip').textContent = tip;
+      showToast(side, ev.upgradedWeapon ? `升级 ${ev.upgradedWeapon.name}!` : '答对了！', false);
+      fireBulletAnimation(side, `命中 -${ev.damage}`);
+      renderHud();
 
-    if (res.status !== 'playing') {
-      renderBattle(false);
-      setTimeout(renderEnd, 380);
+      if (res.status === 'over') {
+        setTimeout(showResult, 360);
+      } else {
+        sideLocked[side] = true;
+        setTimeout(() => {
+          sideLocked[side] = false;
+          renderPanel(side);
+        }, 160);
+      }
     } else {
-      renderBattle(ev.isCorrect || engine.state.mode === 'solo');
+      if (btn) btn.classList.add('is-wrong');
+      if (Audio) Audio.play('wrong');
+      showToast(side, '点错了！连击重置', true);
+      renderHud();
+      sideLocked[side] = true;
+      setTimeout(() => {
+        sideLocked[side] = false;
+        if (btn) btn.classList.remove('is-wrong');
+      }, 420);
     }
   }
 
-  function startCurrentMode(stageOverride) {
-    clearAiTimer();
-    const p1Float = document.getElementById('p1-float');
-    const p2Float = document.getElementById('p2-float');
-    if (p1Float) p1Float.hidden = true;
-    if (p2Float) p2Float.hidden = true;
+  function startMatch(mode, stageOverride) {
+    clearAiLoop();
+    sideLocked.p1 = false;
+    sideLocked.p2 = false;
+    document.getElementById('pop-p1').hidden = true;
+    document.getElementById('pop-p2').hidden = true;
+
     const profileMeta = Profile && typeof Profile.listProfiles === 'function'
       ? Profile.listProfiles(storage)
       : null;
     const activeProfile = profileMeta && Array.isArray(profileMeta.profiles)
       ? profileMeta.profiles.find(p => p.id === profileMeta.activeId) || profileMeta.profiles[0]
       : null;
-    const p1Name = activeProfile ? activeProfile.name : '小队长';
-    const p1Avatar = activeProfile ? activeProfile.avatar : '🧢';
 
-    if (selectedMode === 'solo') {
-      const stage = stageOverride || selectedStage;
-      selectedStage = stage;
-      engine.startSolo({ stage, gradeRange: selectedRange, p1Name, p1Avatar });
-      document.getElementById('battle-feed').textContent = `⚔️ ${engine.state.rival.name} 登场！快速答题击败对手！`;
-      showScreen('battle');
-      renderBattle(true);
+    const stage = stageOverride || selectedStage;
+    selectedStage = stage;
+    const handicap = document.getElementById('chk-handicap').checked;
+
+    engine.startBattle({
+      mode,
+      stage,
+      gradeRange: selectedRange,
+      direction: selectedDir,
+      handicapForKid: handicap,
+      p1Name: activeProfile ? `${activeProfile.name}(蓝)` : '蓝方',
+      p2Name: mode === 'pk' ? '家长(橙)' : undefined
+    });
+
+    screenHome.hidden = true;
+    screenBattle.hidden = false;
+    document.getElementById('center-tip').textContent = mode === 'pk'
+      ? '双人各自答题开枪！连对 3/6/10 题升级武器，先打空对方 1000 HP 获胜！'
+      : `迎战 ${engine.state.rival.title}！快答连击升级强力武器击败对手！`;
+
+    renderHud();
+    renderPanel('p1');
+    renderPanel('p2');
+
+    if (mode === 'solo') {
       aiTimer = setInterval(() => {
-        const aiRes = engine.triggerAiAttack();
+        const aiRes = engine.stepAiTurn();
         if (!aiRes.ok) return;
-        if (Audio) Audio.play('wrong');
-        flashDamage('p1', `-${aiRes.event.damage}`);
-        document.getElementById('battle-feed').textContent = `💥 ${engine.state.rival.name} 发动反击，造成 ${aiRes.event.damage} 点伤害！`;
-        if (aiRes.status !== 'playing') {
-          renderBattle(false);
-          setTimeout(renderEnd, 350);
+        const ev = aiRes.event;
+        const optsEl = document.getElementById('p2-opts');
+        const aiBtn = optsEl ? optsEl.querySelector(`[data-idx="${ev.chosenIndex}"]`) : null;
+        if (ev.isCorrect) {
+          if (aiBtn) aiBtn.classList.add('is-correct');
+          if (Audio) Audio.play('click');
+          showToast('p2', 'AI 命中！', false);
+          fireBulletAnimation('p2', `命中 -${ev.damage}`);
+          renderHud();
+          if (aiRes.status === 'over') {
+            setTimeout(showResult, 360);
+          } else {
+            setTimeout(() => renderPanel('p2'), 240);
+          }
         } else {
-          renderBattle(false);
+          if (aiBtn) aiBtn.classList.add('is-wrong');
+          showToast('p2', 'AI 答错了', true);
+          renderHud();
+          setTimeout(() => { if (aiBtn) aiBtn.classList.remove('is-wrong'); }, 350);
         }
       }, engine.state.rival.intervalMs);
-    } else {
-      const handicap = document.getElementById('pk-handicap').checked;
-      engine.startPk({ gradeRange: selectedRange, handicapForKid: handicap, p1Name, p1Avatar, p2Name: '家长' });
-      document.getElementById('battle-feed').textContent = '⚔️ 亲子同屏抢答开始！谁先点对就先攻击对方！';
-      showScreen('battle');
-      renderBattle(true);
     }
   }
 
-  // 事件绑定
-  document.querySelectorAll('.mode-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      selectedMode = btn.dataset.mode;
-      if (Audio) Audio.play('click');
-      renderSetup();
-    });
-  });
-
-  document.getElementById('range-pills').addEventListener('click', e => {
+  // 首页事件
+  document.getElementById('home-range-grid').addEventListener('click', e => {
     const btn = e.target.closest('[data-range]');
     if (!btn) return;
     selectedRange = btn.dataset.range;
     if (Audio) Audio.play('click');
-    renderSetup();
+    renderHome();
   });
 
-  stageGridEl.addEventListener('click', e => {
+  document.getElementById('home-dir-grid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-dir]');
+    if (!btn) return;
+    selectedDir = btn.dataset.dir;
+    if (Audio) Audio.play('click');
+    renderHome();
+  });
+
+  document.getElementById('home-stage-grid').addEventListener('click', e => {
     const btn = e.target.closest('[data-stage]');
     if (!btn) return;
     selectedStage = Number(btn.dataset.stage) || 1;
     if (Audio) Audio.play('click');
-    renderSetup();
+    renderHome();
   });
 
-  document.getElementById('btn-start-duel').addEventListener('click', () => startCurrentMode());
-  document.getElementById('btn-speak').addEventListener('click', () => {
-    if (engine.state.currentQuestion) speakEnglish(engine.state.currentQuestion.speakText);
+  document.getElementById('btn-start-solo').addEventListener('click', () => startMatch('solo'));
+  document.getElementById('btn-start-pk').addEventListener('click', () => startMatch('pk'));
+
+  document.getElementById('btn-exit-battle').addEventListener('click', () => {
+    clearAiLoop();
+    screenBattle.hidden = true;
+    screenHome.hidden = false;
+    renderHome();
   });
 
-  document.getElementById('screen-battle').addEventListener('click', e => {
-    const btn = e.target.closest('.duel-opt');
-    if (!btn) return;
-    handleAnswer(btn.dataset.actor, Number(btn.dataset.idx));
-  });
-
-  btnBackSetup.addEventListener('click', () => {
-    clearAiTimer();
-    renderSetup();
-    showScreen('setup');
-  });
-
-  document.getElementById('btn-end-setup').addEventListener('click', () => {
-    clearAiTimer();
-    renderSetup();
-    showScreen('setup');
-  });
-
-  document.getElementById('btn-next-or-rematch').addEventListener('click', () => {
-    if (engine.state.mode === 'solo') {
-      if (engine.state.status === 'stage-clear') {
-        startCurrentMode(engine.state.stage + 1);
-      } else if (engine.state.status === 'victory') {
-        startCurrentMode(1);
-      } else {
-        startCurrentMode(engine.state.stage);
-      }
-    } else {
-      startCurrentMode();
+  // 对战双轨点击 & 朗读
+  screenBattle.addEventListener('click', e => {
+    const speakBtn = e.target.closest('[data-speak]');
+    if (speakBtn) {
+      const side = speakBtn.dataset.speak;
+      const fighter = side === 'p2' ? engine.state.p2 : engine.state.p1;
+      if (fighter.question) speakEnglish(fighter.question.speakText);
+      return;
+    }
+    const optBtn = e.target.closest('.opt-btn');
+    if (optBtn) {
+      handleSideChoice(optBtn.dataset.side, Number(optBtn.dataset.idx));
     }
   });
 
-  // 键盘快捷键：蓝方 1-4，红方 7/8/9/0
+  // 结算弹窗
+  document.getElementById('btn-res-rematch').addEventListener('click', () => {
+    resultDialog.close();
+    const nextStage = engine.state.mode === 'solo' && engine.state.winner === 'p1' && engine.state.stage < 5
+      ? engine.state.stage + 1
+      : engine.state.stage;
+    startMatch(engine.state.mode, nextStage);
+  });
+
+  document.getElementById('btn-res-home').addEventListener('click', () => {
+    resultDialog.close();
+    screenBattle.hidden = true;
+    screenHome.hidden = false;
+    renderHome();
+  });
+
+  // 错词本弹窗
+  document.getElementById('btn-open-wrong').addEventListener('click', () => {
+    const list = getWrongEnglishList();
+    const el = document.getElementById('wrong-list');
+    if (list.length === 0) {
+      el.innerHTML = '<div class="wrong-item"><span>太棒了！目前还没有英语错词记录。</span></div>';
+    } else {
+      el.innerHTML = list.map(item => `
+        <div class="wrong-item">
+          <div>
+            <b>${item.word || item.prompt}</b>
+            <small>${item.explain}</small>
+          </div>
+          ${item.word ? `<button type="button" class="speak-mini" data-wrong-speak="${item.word}">🔊</button>` : ''}
+        </div>
+      `).join('');
+    }
+    wrongDialog.showModal();
+  });
+
+  document.getElementById('wrong-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-wrong-speak]');
+    if (btn) speakEnglish(btn.dataset.wrongSpeak);
+  });
+
+  document.getElementById('btn-close-wrong').addEventListener('click', () => wrongDialog.close());
+
+  // 电脑键盘支持：蓝方 1-4，橙方 7/8/9/0
   window.addEventListener('keydown', e => {
     if (engine.state.status !== 'playing') return;
     const p1Keys = { '1': 0, '2': 1, '3': 2, '4': 3 };
     const p2Keys = { '7': 0, '8': 1, '9': 2, '0': 3 };
     if (e.key in p1Keys) {
       e.preventDefault();
-      handleAnswer('p1', p1Keys[e.key]);
+      handleSideChoice('p1', p1Keys[e.key]);
     } else if (engine.state.mode === 'pk' && e.key in p2Keys) {
       e.preventDefault();
-      handleAnswer('p2', p2Keys[e.key]);
+      handleSideChoice('p2', p2Keys[e.key]);
     }
   });
 
-  renderSetup();
-  showScreen('setup');
+  renderHome();
 })();
