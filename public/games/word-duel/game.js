@@ -49,6 +49,71 @@
     return chosen;
   }
 
+  const TRAINING_STAGES = [
+    { stage: 1, qType: 'en2zh', label: '阶段 1/4 · 认读' },
+    { stage: 2, qType: 'listen', label: '阶段 2/4 · 听辨' },
+    { stage: 3, qType: 'zh2en', label: '阶段 3/4 · 回译' },
+    { stage: 4, qType: 'spell', label: '阶段 4/4 · 拼写' }
+  ];
+
+  function getTrainingStageForStreak(streak) {
+    if (streak >= 9) return TRAINING_STAGES[3];
+    if (streak >= 6) return TRAINING_STAGES[2];
+    if (streak >= 3) return TRAINING_STAGES[1];
+    return TRAINING_STAGES[0];
+  }
+
+  function buildSpellHint(word) {
+    const clean = String(word || '').trim();
+    if (clean.length <= 2) return `${clean[0] || ''}${'_'.repeat(Math.max(0, clean.length - 1))} (${clean.length}字母)`;
+    return `${clean[0]} ${'_ '.repeat(clean.length - 2).trim()} ${clean[clean.length - 1]} (${clean.length}字母)`;
+  }
+
+  function buildSpellDistractors(word, rng) {
+    const w = String(word || '').trim();
+    const candidates = [];
+    const vowels = ['a', 'e', 'i', 'o', 'u'];
+    // 1. 相邻字母换位
+    if (w.length >= 3) {
+      const pos = Math.min(w.length - 2, Math.max(1, Math.floor(w.length / 2) - 1));
+      if (w[pos] !== w[pos + 1]) {
+        candidates.push(w.slice(0, pos) + w[pos + 1] + w[pos] + w.slice(pos + 2));
+      }
+    }
+    // 2. 元音替换
+    for (let i = 0; i < w.length; i++) {
+      const ch = w[i].toLowerCase();
+      const vIdx = vowels.indexOf(ch);
+      if (vIdx >= 0) {
+        const alt = vowels[(vIdx + 1 + randInt(0, 3, rng)) % vowels.length];
+        candidates.push(w.slice(0, i) + alt + w.slice(i + 1));
+        break;
+      }
+    }
+    // 3. 结尾微调 / 双写 / 缺字母
+    if (w.length >= 4) {
+      candidates.push(w.slice(0, w.length - 2) + w[w.length - 1]);
+    }
+    candidates.push(w.endsWith('e') ? w.slice(0, -1) + 'a' : w + 'e');
+    candidates.push(w.endsWith('s') ? w.slice(0, -1) : w + 's');
+    if (w.length >= 3) {
+      candidates.push(w.slice(0, 2) + w[1] + w.slice(2));
+    }
+
+    const lower = w.toLowerCase();
+    const unique = [];
+    const seen = new Set([lower]);
+    for (const c of candidates) {
+      const norm = c.toLowerCase();
+      if (c && !seen.has(norm)) {
+        seen.add(norm);
+        unique.push(c);
+        if (unique.length >= 3) break;
+      }
+    }
+    return unique;
+  }
+
   function createFighter(side, name, avatar) {
     return {
       side,
@@ -91,10 +156,17 @@
       this.loadProgress();
     }
 
+    getSaveKey() {
+      return Profile && typeof Profile.getScopedStorageKey === 'function'
+        ? Profile.getScopedStorageKey(this.storage, SAVE_KEY)
+        : SAVE_KEY;
+    }
+
     loadProgress() {
+      this.state.bestStageCleared = 0;
       if (!this.storage || typeof this.storage.getItem !== 'function') return;
       try {
-        const raw = this.storage.getItem(SAVE_KEY);
+        const raw = this.storage.getItem(this.getSaveKey());
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && Number.isInteger(parsed.bestStageCleared)) {
@@ -104,12 +176,45 @@
     }
 
     saveProgress() {
-      if (!this.storage || typeof this.storage.setItem !== 'function') return;
+      if (!this.storage || typeof this.storage.setItem !== 'function') {
+        return { ok: false, error: '当前环境不支持本地存储' };
+      }
       try {
-        this.storage.setItem(SAVE_KEY, JSON.stringify({
+        this.storage.setItem(this.getSaveKey(), JSON.stringify({
           bestStageCleared: this.state.bestStageCleared
         }));
-      } catch (_) {}
+        this.lastSaveError = null;
+        return { ok: true };
+      } catch (err) {
+        this.lastSaveError = `保存单词大战进度失败：${err && err.message ? err.message : '存储空间不足'}`;
+        return { ok: false, error: this.lastSaveError };
+      }
+    }
+
+    abortBattle() {
+      this.state.status = 'idle';
+      this.state.winner = null;
+      this.state.p1.question = null;
+      this.state.p2.question = null;
+      return this.state;
+    }
+
+    pause() {
+      if (this.state.status !== 'playing') return { ok: false, reason: 'not-playing' };
+      this.state.status = 'paused';
+      return { ok: true, status: this.state.status };
+    }
+
+    resume() {
+      if (this.state.status !== 'paused') return { ok: false, reason: 'not-paused' };
+      this.state.status = 'playing';
+      return { ok: true, status: this.state.status };
+    }
+
+    togglePause() {
+      if (this.state.status === 'playing') return this.pause();
+      if (this.state.status === 'paused') return this.resume();
+      return { ok: false, reason: 'cannot-pause' };
     }
 
     startBattle(opts) {
@@ -150,13 +255,38 @@
 
       const fresh = pool.filter(w => !avoid.has(w.word));
       const candidates = fresh.length > 0 ? fresh : pool;
-      const target = candidates[randInt(0, candidates.length - 1, this.rng)];
+      let target = null;
+
+      // 蓝方优先 25% 概率从间隔复习已到期的英语错词中抽题巩固
+      if (side === 'p1' && Profile && this.storage && typeof Profile.getDueWrongPool === 'function' && this.rng() < 0.25) {
+        const dueWrong = Profile.getDueWrongPool(this.storage, 'english');
+        for (const item of dueWrong) {
+          if (!item.id || !item.id.startsWith('wd-')) continue;
+          const m = pool.find(w => item.id.startsWith(`wd-${w.word}-`) && !avoid.has(w.word));
+          if (m) {
+            target = m;
+            break;
+          }
+        }
+      }
+      if (!target) {
+        target = candidates[randInt(0, candidates.length - 1, this.rng)];
+      }
 
       fighter.recentWords.push(target.word);
       if (fighter.recentWords.length > 200) fighter.recentWords.shift();
 
       let qType = this.state.direction;
-      if (qType === 'mix') qType = this.rng() < 0.65 ? 'en2zh' : 'zh2en';
+      let stageInfo = null;
+      if (qType === 'ladder') {
+        stageInfo = getTrainingStageForStreak(fighter.streak);
+        qType = stageInfo.qType;
+      } else if (qType === 'mix') {
+        const roll = this.rng();
+        qType = roll < 0.45 ? 'en2zh' : (roll < 0.72 ? 'zh2en' : (roll < 0.88 ? 'listen' : 'spell'));
+      } else if (!['en2zh', 'zh2en', 'listen', 'spell'].includes(qType)) {
+        qType = 'en2zh';
+      }
 
       const distractors = [];
       const used = new Set([target.word]);
@@ -169,36 +299,64 @@
         }
       }
 
-      const rawOptions = qType === 'zh2en'
-        ? [target.word].concat(distractors.map(d => d.word))
-        : [target.zh].concat(distractors.map(d => d.zh));
+      let rawOptions;
+      if (qType === 'spell') {
+        const spellDists = buildSpellDistractors(target.word, this.rng);
+        while (spellDists.length < 3 && distractors.length > 0) {
+          const fallback = distractors.shift().word;
+          if (!spellDists.includes(fallback) && fallback !== target.word) spellDists.push(fallback);
+        }
+        rawOptions = [target.word].concat(spellDists.slice(0, 3));
+      } else if (qType === 'zh2en') {
+        rawOptions = [target.word].concat(distractors.map(d => d.word));
+      } else {
+        rawOptions = [target.zh].concat(distractors.map(d => d.zh));
+      }
 
       const pairs = rawOptions.map((text, idx) => ({ text, ok: idx === 0 }));
       const shuffled = shuffle(pairs, this.rng);
       const answer = shuffled.findIndex(p => p.ok);
+
+      const tierLabel = target.tier === 4 ? '中考核心' : `${target.grade}年级+`;
+      let headline = target.word;
+      let subline = `${tierLabel} · ${target.theme}`;
+      if (qType === 'zh2en') {
+        headline = target.zh;
+        subline = `选出对应的英文单词 · ${target.theme}`;
+      } else if (qType === 'listen') {
+        headline = '🎧 听音选义';
+        subline = `点击 🔊 听发音选中文 · ${target.theme}`;
+      } else if (qType === 'spell') {
+        headline = target.zh;
+        subline = `✍️ 拼写辨析：${buildSpellHint(target.word)}`;
+      }
 
       fighter.question = {
         id: `wd-${target.word}-${qType}`,
         subject: 'english',
         tag: `单词·${target.theme}`,
         qType,
+        stageIndex: stageInfo ? stageInfo.stage : (qType === 'en2zh' ? 1 : qType === 'listen' ? 2 : qType === 'zh2en' ? 3 : 4),
+        stageLabel: stageInfo
+          ? stageInfo.label
+          : (qType === 'listen' ? '听音辨词' : qType === 'spell' ? '拼写辨析' : qType === 'zh2en' ? '中译英' : '英译中'),
         word: target.word,
         zh: target.zh,
         theme: target.theme,
         grade: target.grade,
         speakText: target.word,
-        headline: qType === 'zh2en' ? target.zh : target.word,
-        subline: qType === 'zh2en'
-          ? `选出对应的英文单词 · ${target.theme}`
-          : `${target.tier === 4 ? '中考核心' : `${target.grade}年级+`} · ${target.theme}`,
+        autoSpeak: qType === 'listen',
+        headline,
+        subline,
         options: shuffled.map(p => p.text),
         answer,
+        attempts: 0,
         explain: `${target.word} = ${target.zh}（${target.theme}）`
       };
       return fighter.question;
     }
 
-    syncToProfile(q, isCorrect) {
+    syncToProfile(q, isCorrect, isFirstAttempt) {
       if (!Profile || !this.storage || !q) return;
       try {
         Profile.recordAnswer(this.storage, {
@@ -214,7 +372,8 @@
             explain: q.explain
           },
           isCorrect,
-          gameId: 'word-duel'
+          isFirstAttempt,
+          game: 'word-duel'
         });
       } catch (_) {}
     }
@@ -226,12 +385,14 @@
       const q = attacker.question;
       if (!q) return { ok: false, reason: 'no-question' };
 
+      q.attempts = (q.attempts || 0) + 1;
+      const isFirstAttempt = q.attempts === 1;
       const isCorrect = optionIndex === q.answer;
       const prevWeaponLevel = attacker.weapon.level;
       let damage = 0;
       let upgradedWeapon = null;
 
-      if (side === 'p1') this.syncToProfile(q, isCorrect);
+      if (side === 'p1') this.syncToProfile(q, isCorrect, isFirstAttempt);
 
       if (isCorrect) {
         attacker.correct += 1;
@@ -301,6 +462,7 @@
     MAX_HP,
     WEAPONS,
     AI_TIERS,
+    TRAINING_STAGES,
     WordDuelEngine
   };
 });

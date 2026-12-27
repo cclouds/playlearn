@@ -336,17 +336,30 @@
       if (this.state.logs.length > 25) this.state.logs.length = 25;
     }
 
+    getSaveKey() {
+      return Profile && typeof Profile.getScopedStorageKey === 'function'
+        ? Profile.getScopedStorageKey(this.storage, SAVE_KEY)
+        : SAVE_KEY;
+    }
+
     save() {
-      if (!this.storage) return;
+      if (!this.storage || typeof this.storage.setItem !== 'function') {
+        return { ok: false, error: '当前环境不支持本地存储' };
+      }
       try {
-        this.storage.setItem(SAVE_KEY, JSON.stringify(this.state));
-      } catch (_) {}
+        this.storage.setItem(this.getSaveKey(), JSON.stringify(this.state));
+        this.lastSaveError = null;
+        return { ok: true };
+      } catch (err) {
+        this.lastSaveError = `保存方块学园进度失败：${err && err.message ? err.message : '存储空间不足'}`;
+        return { ok: false, error: this.lastSaveError };
+      }
     }
 
     loadSaved() {
       if (!this.storage) return false;
       try {
-        const raw = this.storage.getItem(SAVE_KEY);
+        const raw = this.storage.getItem(this.getSaveKey());
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.grid) || !Array.isArray(parsed.players)) return false;
@@ -560,7 +573,9 @@
 
     drawQuestion(subject) {
       const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
-      const sharedWrong = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+      const sharedWrong = Profile && this.storage
+        ? (Profile.getDueWrongPool ? Profile.getDueWrongPool(this.storage, subject) : Profile.getWrongPool(this.storage, subject))
+        : [];
       const wrongQueue = this.state.wrongPool.slice();
       const seenWrong = new Set(wrongQueue.map((w) => w.id));
       for (const item of sharedWrong) {

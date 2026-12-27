@@ -28,6 +28,21 @@
   let selectedStage = 1;
   let aiTimer = null;
   const sideLocked = { p1: false, p2: false };
+  const pendingTimers = new Set();
+
+  function scheduleTimer(fn, ms) {
+    const id = setTimeout(() => {
+      pendingTimers.delete(id);
+      fn();
+    }, ms);
+    pendingTimers.add(id);
+    return id;
+  }
+
+  function clearPendingTimers() {
+    for (const id of pendingTimers) clearTimeout(id);
+    pendingTimers.clear();
+  }
 
   // 自动匹配大厅当前年级
   if (Profile && Questions && typeof Questions.inferGradeFromPacks === 'function') {
@@ -39,6 +54,8 @@
 
   const screenHome = document.getElementById('screen-home');
   const screenBattle = document.getElementById('screen-battle');
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const pauseBtn = document.getElementById('btn-pause-battle');
   const resultDialog = document.getElementById('result-dialog');
   const wrongDialog = document.getElementById('wrong-dialog');
 
@@ -119,14 +136,78 @@
 
     const panelEl = document.getElementById(side === 'p2' ? 'panel-p2' : 'panel-p1');
     panelEl.classList.toggle('is-ai-side', side === 'p2' && engine.state.mode === 'solo');
+    if (side === 'p2') {
+      const tabletop = document.getElementById('chk-tabletop');
+      panelEl.classList.toggle('is-tabletop', Boolean(tabletop && tabletop.checked && engine.state.mode === 'pk'));
+    }
 
+    const stageEl = document.getElementById(`${side}-stage-tag`);
+    if (stageEl) stageEl.textContent = q.stageLabel || '英译中';
     document.getElementById(`${side}-word`).textContent = q.headline;
     document.getElementById(`${side}-word-sub`).textContent = q.subline;
 
+    const keyHints = side === 'p1' ? ['1/Q', '2/W', '3/A', '4/S'] : ['7/U', '8/I', '9/J', '0/K'];
+    const showHints = side === 'p1' || engine.state.mode === 'pk';
     const optsEl = document.getElementById(`${side}-opts`);
     optsEl.innerHTML = q.options.map((opt, idx) =>
-      `<button type="button" class="opt-btn" data-side="${side}" data-idx="${idx}">${opt}</button>`
+      `<button type="button" class="opt-btn" data-side="${side}" data-idx="${idx}">${showHints ? `<span class="key-badge">${keyHints[idx]}</span>` : ''}<span>${opt}</span></button>`
     ).join('');
+
+    if (q.autoSpeak && side === 'p1' && engine.state.status === 'playing') {
+      speakEnglish(q.speakText);
+    }
+  }
+
+  function syncPauseUi() {
+    const isPaused = engine.state.status === 'paused';
+    if (pauseOverlay) pauseOverlay.hidden = !isPaused;
+    if (pauseBtn) pauseBtn.textContent = isPaused ? '▶ 继续' : '⏸ 暂停';
+  }
+
+  function startAiLoopIfNeeded() {
+    clearAiLoop();
+    if (engine.state.mode !== 'solo' || engine.state.status !== 'playing') return;
+    aiTimer = setInterval(() => {
+      if (engine.state.status !== 'playing') return;
+      const aiRes = engine.stepAiTurn();
+      if (!aiRes.ok) return;
+      const ev = aiRes.event;
+      const optsEl = document.getElementById('p2-opts');
+      const aiBtn = optsEl ? optsEl.querySelector(`[data-idx="${ev.chosenIndex}"]`) : null;
+      if (ev.isCorrect) {
+        if (aiBtn) aiBtn.classList.add('is-correct');
+        if (Audio) Audio.play('click');
+        showToast('p2', 'AI 命中！', false);
+        fireBulletAnimation('p2', `命中 -${ev.damage}`);
+        renderHud();
+        if (aiRes.status === 'over') {
+          scheduleTimer(showResult, 360);
+        } else {
+          scheduleTimer(() => {
+            if (engine.state.status === 'playing') renderPanel('p2');
+          }, 240);
+        }
+      } else {
+        if (aiBtn) aiBtn.classList.add('is-wrong');
+        showToast('p2', 'AI 答错了', true);
+        renderHud();
+        scheduleTimer(() => { if (aiBtn) aiBtn.classList.remove('is-wrong'); }, 350);
+      }
+    }, engine.state.rival.intervalMs);
+  }
+
+  function pauseBattle() {
+    if (engine.state.status !== 'playing') return;
+    engine.pause();
+    clearAiLoop();
+    syncPauseUi();
+  }
+
+  function resumeBattle() {
+    if (engine.state.status !== 'paused') return;
+    engine.resume();
+    syncPauseUi();
+    startAiLoopIfNeeded();
   }
 
   function fireBulletAnimation(shooterSide, damageText) {
@@ -181,11 +262,22 @@
       ? (p1Win ? `漂亮！成功击败第 ${stage} 关 ${p2.name}！` : `差一点就赢了！答错的词已收入错词本。`)
       : '精彩的双轨单词对射！要不要立刻再来一局？';
 
+    const growth = Profile && typeof Profile.getGrowthProfile === 'function'
+      ? Profile.getGrowthProfile(storage)
+      : null;
+    const plan = Profile && typeof Profile.getDailyTasks === 'function'
+      ? Profile.getDailyTasks(storage)
+      : null;
+    const growthLine = growth
+      ? `<div class="res-stat" style="grid-column:1/-1"><small>🌟 跨游戏成长进度${plan ? ` · 今日专属任务 ${plan.completedCount}/${plan.totalCount}` : ''}</small><strong>${growth.icon} Lv.${growth.level} ${growth.title}（${growth.xp} XP · ⭐ ${growth.stars}）</strong></div>`
+      : '';
+
     document.getElementById('res-stats').innerHTML = `
       <div class="res-stat"><small>🔵 ${p1.name} 得分 / 连对</small><strong>${p1.score} 分 · 最高 ${p1.maxStreak} 连</strong></div>
       <div class="res-stat"><small>🟠 ${p2.name} 得分 / 连对</small><strong>${p2.score} 分 · 最高 ${p2.maxStreak} 连</strong></div>
       <div class="res-stat"><small>🔵 剩余 HP</small><strong>${p1.hp} / ${p1.maxHp}</strong></div>
       <div class="res-stat"><small>🟠 剩余 HP</small><strong>${p2.hp} / ${p2.maxHp}</strong></div>
+      ${growthLine}
     `;
 
     const rematchBtn = document.getElementById('btn-res-rematch');
@@ -221,12 +313,12 @@
       renderHud();
 
       if (res.status === 'over') {
-        setTimeout(showResult, 360);
+        scheduleTimer(showResult, 360);
       } else {
         sideLocked[side] = true;
-        setTimeout(() => {
+        scheduleTimer(() => {
           sideLocked[side] = false;
-          renderPanel(side);
+          if (engine.state.status === 'playing') renderPanel(side);
         }, 160);
       }
     } else {
@@ -235,7 +327,7 @@
       showToast(side, '点错了！连击重置', true);
       renderHud();
       sideLocked[side] = true;
-      setTimeout(() => {
+      scheduleTimer(() => {
         sideLocked[side] = false;
         if (btn) btn.classList.remove('is-wrong');
       }, 420);
@@ -244,6 +336,7 @@
 
   function startMatch(mode, stageOverride) {
     clearAiLoop();
+    clearPendingTimers();
     sideLocked.p1 = false;
     sideLocked.p2 = false;
     document.getElementById('pop-p1').hidden = true;
@@ -272,40 +365,15 @@
 
     screenHome.hidden = true;
     screenBattle.hidden = false;
+    syncPauseUi();
     document.getElementById('center-tip').textContent = mode === 'pk'
-      ? '双人各自答题开枪！连对 3/6/10 题升级武器，先打空对方 1000 HP 获胜！'
+      ? '双人各自答题开枪！蓝方 1-4 / QWAS，橙方 7-0 / UIJK，平板可双指同时点击！'
       : `迎战 ${engine.state.rival.title}！快答连击升级强力武器击败对手！`;
 
     renderHud();
     renderPanel('p1');
     renderPanel('p2');
-
-    if (mode === 'solo') {
-      aiTimer = setInterval(() => {
-        const aiRes = engine.stepAiTurn();
-        if (!aiRes.ok) return;
-        const ev = aiRes.event;
-        const optsEl = document.getElementById('p2-opts');
-        const aiBtn = optsEl ? optsEl.querySelector(`[data-idx="${ev.chosenIndex}"]`) : null;
-        if (ev.isCorrect) {
-          if (aiBtn) aiBtn.classList.add('is-correct');
-          if (Audio) Audio.play('click');
-          showToast('p2', 'AI 命中！', false);
-          fireBulletAnimation('p2', `命中 -${ev.damage}`);
-          renderHud();
-          if (aiRes.status === 'over') {
-            setTimeout(showResult, 360);
-          } else {
-            setTimeout(() => renderPanel('p2'), 240);
-          }
-        } else {
-          if (aiBtn) aiBtn.classList.add('is-wrong');
-          showToast('p2', 'AI 答错了', true);
-          renderHud();
-          setTimeout(() => { if (aiBtn) aiBtn.classList.remove('is-wrong'); }, 350);
-        }
-      }, engine.state.rival.intervalMs);
-    }
+    startAiLoopIfNeeded();
   }
 
   // 首页事件
@@ -336,14 +404,47 @@
   document.getElementById('btn-start-solo').addEventListener('click', () => startMatch('solo'));
   document.getElementById('btn-start-pk').addEventListener('click', () => startMatch('pk'));
 
-  document.getElementById('btn-exit-battle').addEventListener('click', () => {
+  function exitToHome() {
     clearAiLoop();
+    clearPendingTimers();
+    sideLocked.p1 = false;
+    sideLocked.p2 = false;
+    engine.abortBattle();
+    syncPauseUi();
     screenBattle.hidden = true;
     screenHome.hidden = false;
     renderHome();
+  }
+
+  document.getElementById('btn-exit-battle').addEventListener('click', exitToHome);
+  if (pauseBtn) {
+    pauseBtn.addEventListener('click', () => {
+      if (engine.state.status === 'playing') pauseBattle();
+      else if (engine.state.status === 'paused') resumeBattle();
+    });
+  }
+  const resumeBtn = document.getElementById('btn-resume-battle');
+  if (resumeBtn) resumeBtn.addEventListener('click', resumeBattle);
+  const pauseHomeBtn = document.getElementById('btn-pause-home');
+  if (pauseHomeBtn) pauseHomeBtn.addEventListener('click', exitToHome);
+
+  // 切后台/锁屏自动暂停，避免孩子离开时被 AI 打空血
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && engine.state.status === 'playing') {
+      pauseBattle();
+    }
   });
 
-  // 对战双轨点击 & 朗读
+  // 对战双轨触控/点击（使用 pointerdown 支持平板双人真正同时多指点选）& 朗读
+  let lastPointerChoiceAt = { p1: 0, p2: 0 };
+  screenBattle.addEventListener('pointerdown', e => {
+    const optBtn = e.target.closest('.opt-btn');
+    if (!optBtn) return;
+    const side = optBtn.dataset.side;
+    lastPointerChoiceAt[side] = Date.now();
+    handleSideChoice(side, Number(optBtn.dataset.idx));
+  });
+
   screenBattle.addEventListener('click', e => {
     const speakBtn = e.target.closest('[data-speak]');
     if (speakBtn) {
@@ -354,7 +455,9 @@
     }
     const optBtn = e.target.closest('.opt-btn');
     if (optBtn) {
-      handleSideChoice(optBtn.dataset.side, Number(optBtn.dataset.idx));
+      const side = optBtn.dataset.side;
+      if (Date.now() - (lastPointerChoiceAt[side] || 0) < 350) return;
+      handleSideChoice(side, Number(optBtn.dataset.idx));
     }
   });
 
@@ -369,6 +472,9 @@
 
   document.getElementById('btn-res-home').addEventListener('click', () => {
     resultDialog.close();
+    clearAiLoop();
+    clearPendingTimers();
+    engine.abortBattle();
     screenBattle.hidden = true;
     screenHome.hidden = false;
     renderHome();
@@ -401,17 +507,30 @@
 
   document.getElementById('btn-close-wrong').addEventListener('click', () => wrongDialog.close());
 
-  // 电脑键盘支持：蓝方 1-4，橙方 7/8/9/0
+  // 电脑键盘支持：蓝方 1-4 / QWAS，橙方 7/8/9/0 / UIJK，P / Escape 暂停恢复
   window.addEventListener('keydown', e => {
+    if (screenBattle.hidden || resultDialog.open || wrongDialog.open) return;
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    const key = String(e.key || '').toLowerCase();
+    if (key === 'escape' || key === 'p') {
+      if (engine.state.status === 'playing') {
+        e.preventDefault();
+        pauseBattle();
+      } else if (engine.state.status === 'paused') {
+        e.preventDefault();
+        resumeBattle();
+      }
+      return;
+    }
     if (engine.state.status !== 'playing') return;
-    const p1Keys = { '1': 0, '2': 1, '3': 2, '4': 3 };
-    const p2Keys = { '7': 0, '8': 1, '9': 2, '0': 3 };
-    if (e.key in p1Keys) {
+    const p1Keys = { '1': 0, '2': 1, '3': 2, '4': 3, q: 0, w: 1, a: 2, s: 3 };
+    const p2Keys = { '7': 0, '8': 1, '9': 2, '0': 3, u: 0, i: 1, j: 2, k: 3 };
+    if (key in p1Keys) {
       e.preventDefault();
-      handleSideChoice('p1', p1Keys[e.key]);
-    } else if (engine.state.mode === 'pk' && e.key in p2Keys) {
+      handleSideChoice('p1', p1Keys[key]);
+    } else if (engine.state.mode === 'pk' && key in p2Keys) {
       e.preventDefault();
-      handleSideChoice('p2', p2Keys[e.key]);
+      handleSideChoice('p2', p2Keys[key]);
     }
   });
 

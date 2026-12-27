@@ -32,7 +32,10 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .start-btn:hover{background:#ffd975}
 
 /* 星空舞台 */
-.play-wrap{display:grid;gap:12px}
+.play-wrap{position:relative;display:grid;gap:12px}
+.pause-overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(19,26,54,.72);backdrop-filter:blur(4px);padding:16px}
+.pause-card{width:min(380px,92vw);text-align:center}
+.pause-card h2{margin:0 0 8px}
 .sky-stage{position:relative;height:184px;background:radial-gradient(circle at 20% 25%,#2d3b78,#131a36 75%);border:3px solid #202b4c;border-radius:22px;padding:10px 14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px #202b4c;color:#fff;transition:box-shadow .25s,border-color .25s}
 .sky-stage.is-hot{border-color:#ffce53;box-shadow:0 6px #202b4c,0 0 18px rgba(255,206,83,.45)}
 .sky-stage.is-fire{border-color:#7fe4cd;box-shadow:0 6px #202b4c,0 0 24px rgba(127,228,205,.65)}

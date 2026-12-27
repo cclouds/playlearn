@@ -311,6 +311,199 @@
     return { ok: true, latencyMs: res.latencyMs, model: res.model, reply: res.content.trim().slice(0, 40) };
   }
 
+  // 安全确定性小学四则算术验算器（零 eval，杜绝 AI 算错小学数学题）
+  function evaluateArithmeticExpression(rawExpr) {
+    const expr = String(rawExpr || '')
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/（/g, '(')
+      .replace(/）/g, ')')
+      .replace(/\s+/g, '');
+    if (!expr || !/^[0-9+\-*/().]+$/.test(expr) || !/[+\-*/]/.test(expr)) return null;
+
+    const tokens = [];
+    let i = 0;
+    while (i < expr.length) {
+      const ch = expr[i];
+      if ((ch >= '0' && ch <= '9') || ch === '.') {
+        let numStr = '';
+        while (i < expr.length && ((expr[i] >= '0' && expr[i] <= '9') || expr[i] === '.')) {
+          numStr += expr[i++];
+        }
+        const val = Number(numStr);
+        if (!Number.isFinite(val)) return null;
+        tokens.push({ type: 'num', value: val });
+      } else if ('+-*/()'.includes(ch)) {
+        tokens.push({ type: 'op', value: ch });
+        i += 1;
+      } else {
+        return null;
+      }
+    }
+
+    let pos = 0;
+    function parseExpr() {
+      let left = parseTerm();
+      if (left === null) return null;
+      while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '+' || tokens[pos].value === '-')) {
+        const op = tokens[pos++].value;
+        const right = parseTerm();
+        if (right === null) return null;
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+    function parseTerm() {
+      let left = parseFactor();
+      if (left === null) return null;
+      while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '*' || tokens[pos].value === '/')) {
+        const op = tokens[pos++].value;
+        const right = parseFactor();
+        if (right === null) return null;
+        if (op === '/' && Math.abs(right) < 1e-12) return null;
+        left = op === '*' ? left * right : left / right;
+      }
+      return left;
+    }
+    function parseFactor() {
+      if (pos >= tokens.length) return null;
+      const tok = tokens[pos];
+      if (tok.type === 'num') {
+        pos += 1;
+        return tok.value;
+      }
+      if (tok.type === 'op' && tok.value === '(') {
+        pos += 1;
+        const val = parseExpr();
+        if (val === null || pos >= tokens.length || tokens[pos].type !== 'op' || tokens[pos].value !== ')') {
+          return null;
+        }
+        pos += 1;
+        return val;
+      }
+      return null;
+    }
+
+    const result = parseExpr();
+    if (result === null || pos !== tokens.length || !Number.isFinite(result)) return null;
+    return result;
+  }
+
+  function extractPureArithmeticFromPrompt(prompt) {
+    const cleaned = String(prompt || '')
+      .trim()
+      .replace(/^(?:请?计算|口算|算一算|求出|求值|下面算式)[：:\s]*/, '');
+    const m = cleaned.match(/^([0-9.\s+\-×÷*/()（）]+?)\s*(?:=|等于多少|等于几|的结果是|是多少|等于)\s*[？?]*$/);
+    if (!m) return null;
+    const expr = m[1].trim();
+    if (!/[+\-×÷*/]/.test(expr)) return null;
+    return expr;
+  }
+
+  function validateGeneratedQuestion(q, opts) {
+    const o = opts || {};
+    if (!q || typeof q !== 'object') return { ok: false, reason: '题目对象无效' };
+    if (!SUBJECT_NAMES[q.subject]) return { ok: false, reason: '学科不在语/数/英/科范围内' };
+    if (o.subject && o.subject !== 'all' && q.subject !== o.subject) {
+      return { ok: false, reason: '学科与请求不匹配' };
+    }
+
+    const prompt = String(q.prompt || '').trim();
+    if (prompt.length < 4 || prompt.length > 240) {
+      return { ok: false, reason: '题干过短或过长' };
+    }
+    if (/(?:TBD|待定|选项[ABCD]|正确答案是|答案[:：]\s*[A-D0-9])/i.test(prompt)) {
+      return { ok: false, reason: '题干含占位符或泄露答案' };
+    }
+
+    if (!Array.isArray(q.options) || q.options.length !== 4) {
+      return { ok: false, reason: '选项数量必须严格为 4 项' };
+    }
+    const normOpts = q.options.map(opt => String(opt || '').trim());
+    if (normOpts.some(opt => !opt || opt.length > 80 || /^(?:TBD|无|待定|\.{3,})$/i.test(opt))) {
+      return { ok: false, reason: '存在空选项或占位选项' };
+    }
+    if (new Set(normOpts.map(s => s.toLowerCase())).size !== 4) {
+      return { ok: false, reason: '存在重复选项' };
+    }
+    if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer >= normOpts.length) {
+      return { ok: false, reason: '正确答案索引越界' };
+    }
+
+    // 数学纯算式题目强制确定性验算
+    if (q.subject === 'math') {
+      const expr = extractPureArithmeticFromPrompt(prompt);
+      if (expr) {
+        const expected = evaluateArithmeticExpression(expr);
+        if (expected !== null) {
+          const ansText = normOpts[q.answer].replace(/[,，\s]/g, '');
+          const ansNumMatch = ansText.match(/^-?\d+(?:\.\d+)?/);
+          if (!ansNumMatch) {
+            return { ok: false, reason: '数学算式答案非数值' };
+          }
+          const ansVal = Number(ansNumMatch[0]);
+          if (Math.abs(ansVal - expected) > 1e-6) {
+            return { ok: false, reason: `数学算式验算不符（应为 ${expected}，AI 给出 ${ansText}）` };
+          }
+        }
+      }
+    }
+
+    const dedupeKey = `${q.subject}::${prompt.replace(/\s+/g, '').toLowerCase()}`;
+    if (o.seenKeys && o.seenKeys.has(dedupeKey)) {
+      return { ok: false, reason: '与已有题目重复' };
+    }
+    if (o.seenKeys) o.seenKeys.add(dedupeKey);
+
+    return { ok: true };
+  }
+
+  function auditQuestionBatch(questions, opts) {
+    const o = opts || {};
+    const seenKeys = new Set(
+      (Array.isArray(o.existingPrompts) ? o.existingPrompts : [])
+        .map(p => `${o.subject && o.subject !== 'all' ? o.subject : '*'}::${String(p || '').replace(/\s+/g, '').toLowerCase()}`)
+    );
+    const promptOnlySet = new Set(
+      (Array.isArray(o.existingPrompts) ? o.existingPrompts : [])
+        .map(p => String(p || '').replace(/\s+/g, '').toLowerCase())
+    );
+    const accepted = [];
+    const rejected = [];
+    const reasonCounts = {};
+
+    for (const q of Array.isArray(questions) ? questions : []) {
+      const normPrompt = String(q && q.prompt ? q.prompt : '').replace(/\s+/g, '').toLowerCase();
+      if (normPrompt && promptOnlySet.has(normPrompt)) {
+        const reason = '与近期已有题目重复';
+        rejected.push({ question: q, reason });
+        reasonCounts[reason] = (reasonCounts[reason] || 0) + 1;
+        continue;
+      }
+      const check = validateGeneratedQuestion(q, { subject: o.subject, seenKeys });
+      if (check.ok) {
+        if (normPrompt) promptOnlySet.add(normPrompt);
+        accepted.push(q);
+      } else {
+        rejected.push({ question: q, reason: check.reason });
+        reasonCounts[check.reason] = (reasonCounts[check.reason] || 0) + 1;
+      }
+    }
+
+    const totalRaw = (Array.isArray(questions) ? questions : []).length;
+    return {
+      accepted,
+      rejected,
+      qualityReport: {
+        totalRaw,
+        acceptedCount: accepted.length,
+        rejectedCount: rejected.length,
+        passRate: totalRaw > 0 ? Math.round((accepted.length / totalRaw) * 100) : 0,
+        reasons: Object.entries(reasonCounts).map(([reason, count]) => `${reason} ×${count}`)
+      }
+    };
+  }
+
   async function generateQuestions(opts) {
     const o = opts || {};
     const config = o.config || loadConfig(o.storage);
@@ -333,26 +526,33 @@
     }
 
     const parsed = parser(res.content, o.rng);
-    const filtered = parsed.items
-      .filter(q => !o.subject || o.subject === 'all' || q.subject === o.subject)
-      .map((q, idx) => Object.assign({}, q, {
-        id: `ai-${Date.now().toString(36)}-${idx}-${Math.floor((o.rng ? o.rng() : Math.random()) * 1e5)}`,
-        tag: q.tag && q.tag !== '家长出题' ? q.tag : (o.topic ? String(o.topic).slice(0, 12) : 'AI出题'),
-        source: 'ai'
-      }));
+    const audited = auditQuestionBatch(parsed.items, {
+      subject: o.subject,
+      existingPrompts: o.existingPrompts
+    });
+    const filtered = audited.accepted.map((q, idx) => Object.assign({}, q, {
+      id: `ai-${Date.now().toString(36)}-${idx}-${Math.floor((o.rng ? o.rng() : Math.random()) * 1e5)}`,
+      tag: q.tag && q.tag !== '家长出题' ? q.tag : (o.topic ? String(o.topic).slice(0, 12) : 'AI出题'),
+      source: 'ai'
+    }));
 
     if (filtered.length === 0) {
+      const rejectHint = audited.qualityReport.reasons.length > 0
+        ? `（质量门禁拦截：${audited.qualityReport.reasons.join('，')}）`
+        : '';
       return {
         ok: false,
-        error: '大模型已响应，但未解析出有效题目，请重试或换一个模型。',
+        error: `大模型已响应，但未通过质量校验${rejectHint}，请重试或换一个模型。`,
         rawPreview: res.content.slice(0, 200),
-        errors: parsed.errors
+        errors: parsed.errors,
+        qualityReport: audited.qualityReport
       };
     }
 
     return {
       ok: true,
       questions: filtered,
+      qualityReport: audited.qualityReport,
       latencyMs: res.latencyMs,
       model: res.model,
       errors: parsed.errors
@@ -471,6 +671,9 @@
     clearConfig,
     isConfigured,
     buildGenerationMessages,
+    evaluateArithmeticExpression,
+    validateGeneratedQuestion,
+    auditQuestionBatch,
     testConnection,
     generateQuestions,
     getCachedQuestions,

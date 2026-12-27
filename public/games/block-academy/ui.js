@@ -814,6 +814,18 @@
     if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA') return;
 
     const key = e.key.toLowerCase();
+    if (key === 'p' && engine.state.phase === 'night' && !e.repeat) {
+      e.preventDefault();
+      engine.togglePause();
+      renderAll();
+      return;
+    }
+    if (e.key === 'Tab' && !e.repeat) {
+      e.preventDefault();
+      engine.setActivePointerPlayer(engine.state.activePointerPlayer === 0 ? 1 : 0);
+      renderAll();
+      return;
+    }
     if ((key === 'q' || key === 'l') && engine.state.phase === 'night') {
       const i = key === 'q' ? 0 : 1;
       if (!e.repeat && !$('skill' + i).disabled) cast(i);
@@ -883,6 +895,13 @@
   $('btn-gameover-retry').addEventListener('click', () => {
     engine.restart({ keepWrong: true });
     renderAll();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && engine.state.phase === 'night' && !engine.state.paused) {
+      engine.togglePause();
+      renderAll();
+    }
   });
 
   // 夜晚每 1.5 秒推进一次箭塔与怪物行动（答题弹窗打开时自动暂停，不催孩子！）

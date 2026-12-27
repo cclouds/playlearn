@@ -38,7 +38,7 @@
   <span class="dot">·</span>
   <span id="strip-streak">🔥 连续打卡 0 天</span>
   <span class="dot">·</span>
-  <span id="strip-badges">🏅 勋章 0/8</span>
+  <span id="strip-badges">🏅 勋章 0/10</span>
   <span class="dot">·</span>
   <span id="strip-packs">题库包 1 个</span>
   <span class="dot">·</span>
@@ -46,6 +46,27 @@
   <span class="dot">·</span>
   <span id="strip-custom">自定义题 0 道</span>
 </button>
+
+<div class="growth-mission-hub" id="growth-mission-hub" aria-label="跨游戏成长等级与个性化今日学习任务">
+  <div class="growth-header">
+    <div class="growth-rank-info">
+      <span class="growth-rank-icon" id="growth-rank-icon">🌱</span>
+      <div class="growth-rank-text">
+        <strong id="growth-rank-title">Lv.1 见习小探险家</strong>
+        <small id="growth-rank-meta">0 XP · ⭐ 0 颗星 · 还差 100 XP 升级</small>
+      </div>
+    </div>
+    <div class="growth-xp-wrap">
+      <div class="growth-xp-track"><div class="growth-xp-fill" id="growth-xp-fill" style="width:0%"></div></div>
+      <div class="growth-footprints-mini" id="growth-footprints-mini"></div>
+    </div>
+  </div>
+  <div class="mission-head">
+    <strong>🎯 今日专属学习任务 <span id="mission-progress-pill">0/3</span></strong>
+    <small id="mission-bonus-hint">全部完成额外奖 +50 XP &amp; ⭐+2</small>
+  </div>
+  <div class="mission-grid" id="daily-mission-list"></div>
+</div>
 <section>
 <a href="games/block-academy/">
 <img src="castle.svg" alt="">
@@ -78,7 +99,7 @@
 <p>3,100+ 个小学至中考分级核心词！蓝橙双轨独立刷词对射，连对升级武器，iPad 亲子同屏超爽。</p>
 <strong>开启对决 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 2.9 · 独立双轨《单词大战》+ AI 自动出题 + iPad PWA</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 3.0 · 跨游戏成长体系 + 每日专属任务 + 间隔复习 + 家长周报</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -92,12 +113,15 @@
     <h2 id="backup-title">存档与题库备份</h2>
     <button type="button" class="dialog-close" id="close-backup-btn" aria-label="关闭">✕</button>
   </div>
-  <p class="backup-note">所有数据仅保存在当前浏览器。导出 JSON 文件可用于换设备迁移或分享家长自建题库。</p>
+  <p class="backup-note">所有数据仅保存在当前浏览器。导出 JSON 文件将完整打包全部小玩家档案、5 款游戏进度与共享题库（绝不包含 AI API Key）。</p>
   <ul class="backup-summary" id="backup-summary">
+    <li><span>当前档案（共 <b id="sum-profiles">1</b> 个）</span><strong id="sum-active-profile">小队长</strong></li>
     <li><span>方块学园</span><strong id="sum-block">读取中…</strong></li>
     <li><span>精灵岛冒险</span><strong id="sum-island">读取中…</strong></li>
     <li><span>精灵自走棋</span><strong id="sum-autochess">读取中…</strong></li>
-    <li><span>共享自定义题</span><strong id="sum-custom">0 题</strong></li>
+    <li><span>知识流星雨</span><strong id="sum-meteor">读取中…</strong></li>
+    <li><span>单词大战</span><strong id="sum-wordduel">读取中…</strong></li>
+    <li><span>当前档案自定义题</span><strong id="sum-custom">0 题</strong></li>
   </ul>
   <div class="backup-block">
     <button type="button" class="primary-btn" id="export-backup-btn">导出 JSON 备份</button>
@@ -119,7 +143,7 @@
   </div>
   <div class="tabs" role="tablist">
     <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">学情概览</button>
-    <button type="button" class="tab-btn" data-tab="badges" role="tab" aria-selected="false">🏅 打卡与勋章 (<span id="tab-badge-count">0/8</span>)</button>
+    <button type="button" class="tab-btn" data-tab="badges" role="tab" aria-selected="false">🏅 成长与勋章 (<span id="tab-badge-count">0/10</span>)</button>
     <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">题库包 (<span id="tab-pack-count">1</span>)</button>
     <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">共享错题本 (<span id="tab-wrong-count">0</span>)</button>
     <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">共享题库 (<span id="tab-custom-count">0</span>)</button>
@@ -140,9 +164,17 @@
         </select>
       </label>
     </div>
-    <h3 class="panel-title">四科累计正确率（跨游戏汇总）</h3>
+    <h3 class="panel-title">四科累计首次正确率与有效答题（跨游戏汇总）</h3>
     <div class="subject-grid" id="subject-stats-list"></div>
-    <h3 class="panel-title">薄弱知识点</h3>
+    <div class="panel-bar" style="margin-top:14px">
+      <h3 class="panel-title" style="margin:0">📊 每周学习报告（近 7 天）</h3>
+      <div class="wrong-actions">
+        <button type="button" class="mini-btn" id="copy-weekly-btn">📋 复制周报</button>
+        <button type="button" class="mini-btn" id="print-weekly-btn">🖨️ 打印周报</button>
+      </div>
+    </div>
+    <div class="weekly-card" id="weekly-report-box"></div>
+    <h3 class="panel-title">薄弱知识点诊断与一键巩固</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
     <div class="lock-card">
       <label class="radio-row">
@@ -160,6 +192,8 @@
       </div>
       <div class="week-row" id="checkin-week-row"></div>
     </div>
+    <h3 class="panel-title">跨游戏成长足迹（5 款游戏汇总）</h3>
+    <div class="footprint-grid" id="growth-footprints-list"></div>
     <h3 class="panel-title">跨游戏成就勋章墙</h3>
     <div class="badge-grid" id="badge-wall-list"></div>
   </div>
@@ -281,6 +315,20 @@
         <button type="button" class="mini-btn ai-gen-btn" id="ai-generate-btn">⚡ 立即 AI 生成题库包</button>
         <button type="button" class="mini-btn ai-variant-btn" id="ai-wrong-variant-btn">🎯 错题举一反三</button>
         <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">📋 免 Key 复制指令</button>
+      </div>
+      <label class="ai-toggle-row">
+        <input type="checkbox" id="ai-review-before-save" checked>
+        <span>🛡️ 质量门禁：生成后先自动验算并预览审核，确认无误再入包（防 AI 算错数学题）</span>
+      </label>
+      <div id="ai-review-panel" class="ai-review-panel" hidden>
+        <div class="panel-bar" style="margin-bottom:6px">
+          <strong id="ai-review-summary">质量校验结果</strong>
+          <div class="wrong-actions">
+            <button type="button" class="mini-btn ai-gen-btn" id="ai-review-confirm-btn">✅ 确认入包并启用</button>
+            <button type="button" class="mini-btn" id="ai-review-cancel-btn">取消</button>
+          </div>
+        </div>
+        <div id="ai-review-list" class="item-list"></div>
       </div>
       <textarea id="ai-prompt-preview" class="ai-preview" rows="4" readonly hidden></textarea>
     </div>

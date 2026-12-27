@@ -27,6 +27,7 @@
   function createIdleState(record) {
     return {
       phase: 'ready', // 'ready' | 'playing' | 'ended'
+      paused: false,
       duration: record.preferredDuration || DEFAULT_DURATION,
       subjectFilter: record.preferredSubject || 'all',
       timeLeft: record.preferredDuration || DEFAULT_DURATION,
@@ -57,10 +58,16 @@
       this.state = createIdleState(this.record);
     }
 
+    getSaveKey() {
+      return Profile && typeof Profile.getScopedStorageKey === 'function'
+        ? Profile.getScopedStorageKey(this.storage, SAVE_KEY)
+        : SAVE_KEY;
+    }
+
     loadRecord() {
       if (!this.storage) return createEmptyRecord();
       try {
-        const raw = this.storage.getItem(SAVE_KEY);
+        const raw = this.storage.getItem(this.getSaveKey());
         if (!raw) return createEmptyRecord();
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return createEmptyRecord();
@@ -82,10 +89,17 @@
     }
 
     saveRecord() {
-      if (!this.storage) return;
+      if (!this.storage || typeof this.storage.setItem !== 'function') {
+        return { ok: false, error: '当前环境不支持本地存储' };
+      }
       try {
-        this.storage.setItem(SAVE_KEY, JSON.stringify(this.record));
-      } catch (_) {}
+        this.storage.setItem(this.getSaveKey(), JSON.stringify(this.record));
+        this.lastSaveError = null;
+        return { ok: true };
+      } catch (err) {
+        this.lastSaveError = `保存流星雨战绩失败：${err && err.message ? err.message : '存储空间不足'}`;
+        return { ok: false, error: this.lastSaveError };
+      }
     }
 
     setPreferences({ duration, subjectFilter }) {
@@ -117,11 +131,15 @@
           this.state.meteor = null;
           return null;
         }
-        const lastId = this.state.recentQuestionIds[this.state.recentQuestionIds.length - 1];
-        const candidates = wrongPool.length > 1
-          ? wrongPool.filter(w => w.id !== lastId)
+        const duePool = Profile && this.storage && typeof Profile.getDueWrongPool === 'function'
+          ? Profile.getDueWrongPool(this.storage)
           : wrongPool;
-        const chosen = candidates[Math.floor(this.rng() * candidates.length)] || wrongPool[0];
+        const activePool = duePool.length > 0 ? duePool : wrongPool;
+        const lastId = this.state.recentQuestionIds[this.state.recentQuestionIds.length - 1];
+        const candidates = activePool.length > 1
+          ? activePool.filter(w => w.id !== lastId)
+          : activePool;
+        const chosen = candidates[Math.floor(this.rng() * candidates.length)] || activePool[0];
         q = Questions.shuffleOptions(Object.assign({}, chosen, { isWrongReview: true }), this.rng);
       } else {
         const subject = filter === 'all'
@@ -130,7 +148,9 @@
 
         const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
         const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
-        const wrongQueue = Profile && this.storage ? Profile.getWrongPool(this.storage, subject) : [];
+        const wrongQueue = Profile && this.storage
+          ? (Profile.getDueWrongPool ? Profile.getDueWrongPool(this.storage, subject) : Profile.getWrongPool(this.storage, subject))
+          : [];
 
         q = Questions.pickQuestion(subject, {
           rng: this.rng,
@@ -175,8 +195,24 @@
       return this.state;
     }
 
+    pause() {
+      if (this.state.phase !== 'playing' || this.state.paused) return { ok: false };
+      this.state.paused = true;
+      return { ok: true, paused: true };
+    }
+
+    resume() {
+      if (this.state.phase !== 'playing' || !this.state.paused) return { ok: false };
+      this.state.paused = false;
+      return { ok: true, paused: false };
+    }
+
+    togglePause() {
+      return this.state.paused ? this.resume() : this.pause();
+    }
+
     tick(deltaSeconds) {
-      if (this.state.phase !== 'playing' || !this.state.meteor) return null;
+      if (this.state.phase !== 'playing' || this.state.paused || !this.state.meteor) return null;
       const dt = Math.max(0, Number(deltaSeconds) || 0);
       this.state.timeLeft = Math.max(0, Number((this.state.timeLeft - dt).toFixed(2)));
       if (this.state.timeLeft <= 0) {
@@ -216,7 +252,7 @@
     }
 
     submitAnswer(optionIndex) {
-      if (this.state.phase !== 'playing' || !this.state.meteor) return null;
+      if (this.state.phase !== 'playing' || this.state.paused || !this.state.meteor) return null;
       const q = this.state.meteor.question;
       const correct = optionIndex === q.answer;
 
@@ -269,7 +305,7 @@
     }
 
     useRainbowPulse() {
-      if (this.state.phase !== 'playing' || !this.state.meteor) return { ok: false, reason: '未在挑战中' };
+      if (this.state.phase !== 'playing' || this.state.paused || !this.state.meteor) return { ok: false, reason: '未在挑战中' };
       if (this.state.pulses <= 0) return { ok: false, reason: '脉冲能量不足（连对 5 题可充能）' };
 
       const q = this.state.meteor.question;
@@ -287,6 +323,7 @@
 
     endRun(reason) {
       this.state.phase = 'ended';
+      this.state.paused = false;
       this.state.meteor = null;
       this.state.endReason = reason;
       this.record.totalCleared += this.state.cleared;

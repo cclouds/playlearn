@@ -147,8 +147,16 @@
       if (this.state.logs.length > 24) this.state.logs.length = 24;
     }
 
+    getSaveKey() {
+      return Profile && typeof Profile.getScopedStorageKey === 'function'
+        ? Profile.getScopedStorageKey(this.storage, SAVE_KEY)
+        : SAVE_KEY;
+    }
+
     save() {
-      if (!this.storage) return;
+      if (!this.storage || typeof this.storage.setItem !== 'function') {
+        return { ok: false, error: '当前环境不支持本地存储' };
+      }
       try {
         // 存档不持久化进行中的战斗帧，刷新回到当前关备战
         const snapshot = {
@@ -157,14 +165,19 @@
           battle: null,
           quiz: null
         };
-        this.storage.setItem(SAVE_KEY, JSON.stringify(snapshot));
-      } catch (_) {}
+        this.storage.setItem(this.getSaveKey(), JSON.stringify(snapshot));
+        this.lastSaveError = null;
+        return { ok: true };
+      } catch (err) {
+        this.lastSaveError = `保存精灵自走棋进度失败：${err && err.message ? err.message : '存储空间不足'}`;
+        return { ok: false, error: this.lastSaveError };
+      }
     }
 
     loadSaved() {
       if (!this.storage) return false;
       try {
-        const raw = this.storage.getItem(SAVE_KEY);
+        const raw = this.storage.getItem(this.getSaveKey());
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.board) || !Array.isArray(parsed.shop)) return false;
@@ -494,7 +507,9 @@
 
       const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
       const customQuestions = Profile && this.storage ? Profile.getCustomQuestions(this.storage) : [];
-      const wrongQueue = Profile && this.storage ? Profile.getWrongPool(this.storage, chosenSubject) : [];
+      const wrongQueue = Profile && this.storage
+        ? (Profile.getDueWrongPool ? Profile.getDueWrongPool(this.storage, chosenSubject) : Profile.getWrongPool(this.storage, chosenSubject))
+        : [];
 
       const q = Questions.pickQuestion(chosenSubject, {
         rng: this.rng,
@@ -642,6 +657,7 @@
       this.state.phase = 'battle';
       this.state.quiz = null;
       this.state.lastResult = null;
+      this.state.battlePaused = false;
       this.state.battle = {
         tick: 0,
         waveTitle: wave.title,
@@ -716,8 +732,24 @@
       return dmg;
     }
 
+    pauseBattle() {
+      if (this.state.phase !== 'battle' || this.state.battlePaused) return { ok: false };
+      this.state.battlePaused = true;
+      return { ok: true, paused: true };
+    }
+
+    resumeBattle() {
+      if (this.state.phase !== 'battle' || !this.state.battlePaused) return { ok: false };
+      this.state.battlePaused = false;
+      return { ok: true, paused: false };
+    }
+
+    toggleBattlePause() {
+      return this.state.battlePaused ? this.resumeBattle() : this.pauseBattle();
+    }
+
     stepBattle() {
-      if (this.state.phase !== 'battle' || !this.state.battle) return null;
+      if (this.state.phase !== 'battle' || !this.state.battle || this.state.battlePaused) return null;
       const b = this.state.battle;
       b.tick += 1;
       const events = [];

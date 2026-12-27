@@ -60,16 +60,88 @@
     return `${y}-${m}-${day}`;
   }
 
+  const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+  function createEmptySubjectStat() {
+    return {
+      total: 0,
+      correct: 0,
+      firstTryTotal: 0,
+      firstTryCorrect: 0,
+      effectiveTotal: 0,
+      effectiveCorrect: 0
+    };
+  }
+
   function createEmptyStats() {
     return {
-      chinese: { total: 0, correct: 0 },
-      math: { total: 0, correct: 0 },
-      english: { total: 0, correct: 0 },
-      science: { total: 0, correct: 0 }
+      chinese: createEmptySubjectStat(),
+      math: createEmptySubjectStat(),
+      english: createEmptySubjectStat(),
+      science: createEmptySubjectStat()
     };
   }
 
   const DEFAULT_ENABLED_PACKS = ['grade3-core'];
+
+  const ALL_GAMES = [
+    { id: 'block-academy', name: '方块学园', icon: '🏰', href: 'games/block-academy/' },
+    { id: 'island-adventure', name: '精灵岛冒险', icon: '🏝️', href: 'games/island-adventure/' },
+    { id: 'spirit-autochess', name: '精灵自走棋', icon: '♟️', href: 'games/spirit-autochess/' },
+    { id: 'meteor-quiz', name: '知识流星雨', icon: '☄️', href: 'games/meteor-quiz/' },
+    { id: 'word-duel', name: '单词大战', icon: '⚔️', href: 'games/word-duel/' }
+  ];
+
+  const GROWTH_RANKS = [
+    { level: 1, minXp: 0, icon: '🌱', title: '见习小探险家' },
+    { level: 2, minXp: 100, icon: '⭐', title: '星空小学徒' },
+    { level: 3, minXp: 240, icon: '🛡️', title: '知识小骑士' },
+    { level: 4, minXp: 420, icon: '🧭', title: '智慧探索家' },
+    { level: 5, minXp: 650, icon: '👑', title: '博学指挥官' },
+    { level: 6, minXp: 950, icon: '🔮', title: '传奇大学者' },
+    { level: 7, minXp: 1300, icon: '🌟', title: '星辰大宗师' }
+  ];
+
+  function computeGrowthRank(xp) {
+    const safeXp = Math.max(0, Math.floor(Number(xp) || 0));
+    let current = GROWTH_RANKS[0];
+    for (const rank of GROWTH_RANKS) {
+      if (safeXp >= rank.minXp) current = rank;
+    }
+    let level = current.level;
+    let currentMin = current.minXp;
+    let nextMin = null;
+    const idx = GROWTH_RANKS.findIndex(r => r.level === current.level);
+    if (idx < GROWTH_RANKS.length - 1) {
+      nextMin = GROWTH_RANKS[idx + 1].minXp;
+    } else {
+      const extraLevels = Math.floor((safeXp - current.minXp) / 400);
+      level = current.level + extraLevels;
+      currentMin = current.minXp + extraLevels * 400;
+      nextMin = currentMin + 400;
+    }
+    const span = Math.max(1, nextMin - currentMin);
+    const into = Math.max(0, safeXp - currentMin);
+    return {
+      xp: safeXp,
+      level,
+      icon: current.icon,
+      title: current.title,
+      currentLevelXp: currentMin,
+      nextLevelXp: nextMin,
+      xpToNext: Math.max(0, nextMin - safeXp),
+      progressPct: Math.min(100, Math.round((into / span) * 100))
+    };
+  }
+
+  function bootstrapGrowthFromLegacy(profile) {
+    const correctSum = sumCorrect(profile);
+    const totalSum = SUBJECTS.reduce((acc, s) => acc + (profile.stats?.[s]?.total || 0), 0);
+    const wrongSum = Math.max(0, totalSum - correctSum);
+    const xp = correctSum * 10 + wrongSum * 3 + (Number(profile.totalWrongCleared) || 0) * 15 + (profile.checkInDates || []).length * 30;
+    const stars = (profile.checkInDates || []).length + Math.floor(xp / 120);
+    return { xp, stars, claimedMissions: {} };
+  }
 
   const ACHIEVEMENTS = [
     {
@@ -106,6 +178,14 @@
     {
       id: 'all-games', icon: '🎮', name: '玩学大满贯', desc: '在至少 3 款游戏中完成答题',
       progress: p => ({ current: (p.gamesPlayed || []).length, target: 3 })
+    },
+    {
+      id: 'word-duelist', icon: '⚔️', name: '单词神枪手', desc: '在《单词大战》累计答对 10 个词',
+      progress: p => ({ current: Number(p.gameStats?.['word-duel']?.correct) || 0, target: 10 })
+    },
+    {
+      id: 'five-game-explorer', icon: '🌟', name: '五游全能王', desc: '在全部 5 款学习游戏中完成答题',
+      progress: p => ({ current: (p.gamesPlayed || []).length, target: 5 })
     }
   ];
 
@@ -172,18 +252,30 @@
     };
   }
 
+  function createEmptyDailyProgress(now) {
+    return {
+      date: formatDateKey(now),
+      total: 0,
+      correct: 0,
+      firstTryTotal: 0,
+      firstTryCorrect: 0,
+      effectiveTotal: 0,
+      effectiveCorrect: 0
+    };
+  }
+
   function createEmptyProfile(now) {
     return {
       version: 1,
       dailyGoal: 20,
       enabledPacks: DEFAULT_ENABLED_PACKS.slice(),
-      dailyProgress: {
-        date: formatDateKey(now),
-        total: 0,
-        correct: 0
-      },
+      dailyProgress: createEmptyDailyProgress(now),
+      dailyHistory: {},
       checkInDates: [],
       gamesPlayed: [],
+      gameStats: {},
+      growth: { xp: 0, stars: 0, claimedMissions: {} },
+      dailyPlan: null,
       totalWrongCleared: 0,
       stats: createEmptyStats(),
       tagStats: {},
@@ -229,12 +321,21 @@
   function normalizeWrongItem(w, fallbackGame) {
     const base = normalizeQuestion(w);
     if (!base) return null;
+    const rightStreak = Math.max(0, Number(w.rightStreak) || 0);
+    const reviewStage = Number.isInteger(w.reviewStage) ? Math.max(0, w.reviewStage) : rightStreak;
+    const updatedAt = Number(w.updatedAt) || Date.now();
+    // 旧数据没有 nextReviewAt 时默认设为 0（立即到期复习，不丢任何历史错题）
+    const nextReviewAt = Number.isFinite(Number(w.nextReviewAt)) ? Number(w.nextReviewAt) : 0;
+    const lastReviewedAt = Number.isFinite(Number(w.lastReviewedAt)) ? Number(w.lastReviewedAt) : updatedAt;
     return {
       ...base,
       wrongCount: Math.max(1, Number(w.wrongCount) || 1),
-      rightStreak: Math.max(0, Number(w.rightStreak) || 0),
+      rightStreak,
+      reviewStage,
+      nextReviewAt,
+      lastReviewedAt,
       sourceGame: typeof w.sourceGame === 'string' ? w.sourceGame : (fallbackGame || 'shared'),
-      updatedAt: Number(w.updatedAt) || Date.now()
+      updatedAt
     };
   }
 
@@ -331,32 +432,113 @@
 
     const today = formatDateKey(now);
     if (isPlainObject(raw.dailyProgress) && raw.dailyProgress.date === today) {
+      const total = Math.max(0, Number(raw.dailyProgress.total) || 0);
+      const correct = Math.max(0, Number(raw.dailyProgress.correct) || 0);
       profile.dailyProgress = {
         date: today,
-        total: Math.max(0, Number(raw.dailyProgress.total) || 0),
-        correct: Math.max(0, Number(raw.dailyProgress.correct) || 0)
+        total,
+        correct,
+        firstTryTotal: Math.max(0, Number(raw.dailyProgress.firstTryTotal ?? total) || 0),
+        firstTryCorrect: Math.max(0, Number(raw.dailyProgress.firstTryCorrect ?? correct) || 0),
+        effectiveTotal: Math.max(0, Number(raw.dailyProgress.effectiveTotal ?? total) || 0),
+        effectiveCorrect: Math.max(0, Number(raw.dailyProgress.effectiveCorrect ?? correct) || 0)
       };
+    }
+
+    if (isPlainObject(raw.dailyHistory)) {
+      const dateKeys = Object.keys(raw.dailyHistory)
+        .filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && isPlainObject(raw.dailyHistory[k]))
+        .sort()
+        .slice(-90);
+      for (const dk of dateKeys) {
+        const entry = raw.dailyHistory[dk];
+        const total = Math.max(0, Number(entry.total) || 0);
+        const correct = Math.max(0, Number(entry.correct) || 0);
+        const subjects = {};
+        for (const s of SUBJECTS) {
+          const se = isPlainObject(entry.subjects) && isPlainObject(entry.subjects[s]) ? entry.subjects[s] : null;
+          if (se) {
+            const st = Math.max(0, Number(se.total) || 0);
+            const sc = Math.max(0, Number(se.correct) || 0);
+            subjects[s] = {
+              total: st,
+              correct: sc,
+              firstTryTotal: Math.max(0, Number(se.firstTryTotal ?? st) || 0),
+              firstTryCorrect: Math.max(0, Number(se.firstTryCorrect ?? sc) || 0)
+            };
+          }
+        }
+        const games = {};
+        if (isPlainObject(entry.games)) {
+          for (const [gid, cnt] of Object.entries(entry.games)) {
+            const n = Math.max(0, Number(cnt) || 0);
+            if (gid && n > 0) games[gid] = n;
+          }
+        }
+        profile.dailyHistory[dk] = {
+          total,
+          correct,
+          firstTryTotal: Math.max(0, Number(entry.firstTryTotal ?? total) || 0),
+          firstTryCorrect: Math.max(0, Number(entry.firstTryCorrect ?? correct) || 0),
+          effectiveTotal: Math.max(0, Number(entry.effectiveTotal ?? total) || 0),
+          effectiveCorrect: Math.max(0, Number(entry.effectiveCorrect ?? correct) || 0),
+          wrongCleared: Math.max(0, Number(entry.wrongCleared) || 0),
+          wrongReviewed: Math.max(0, Number(entry.wrongReviewed) || 0),
+          games,
+          subjects
+        };
+      }
     }
 
     if (isPlainObject(raw.stats)) {
       for (const subject of SUBJECTS) {
         if (isPlainObject(raw.stats[subject])) {
+          const total = Math.max(0, Number(raw.stats[subject].total) || 0);
+          const correct = Math.max(0, Number(raw.stats[subject].correct) || 0);
           profile.stats[subject] = {
-            total: Math.max(0, Number(raw.stats[subject].total) || 0),
-            correct: Math.max(0, Number(raw.stats[subject].correct) || 0)
+            total,
+            correct,
+            firstTryTotal: Math.max(0, Number(raw.stats[subject].firstTryTotal ?? total) || 0),
+            firstTryCorrect: Math.max(0, Number(raw.stats[subject].firstTryCorrect ?? correct) || 0),
+            effectiveTotal: Math.max(0, Number(raw.stats[subject].effectiveTotal ?? total) || 0),
+            effectiveCorrect: Math.max(0, Number(raw.stats[subject].effectiveCorrect ?? correct) || 0)
           };
         }
+      }
+    }
+
+    if (isPlainObject(raw.gameStats)) {
+      for (const [gid, val] of Object.entries(raw.gameStats)) {
+        if (!gid || !isPlainObject(val)) continue;
+        const total = Math.max(0, Number(val.total) || 0);
+        const correct = Math.max(0, Number(val.correct) || 0);
+        profile.gameStats[gid] = {
+          total,
+          correct,
+          firstTryTotal: Math.max(0, Number(val.firstTryTotal ?? total) || 0),
+          firstTryCorrect: Math.max(0, Number(val.firstTryCorrect ?? correct) || 0),
+          effectiveTotal: Math.max(0, Number(val.effectiveTotal ?? total) || 0),
+          effectiveCorrect: Math.max(0, Number(val.effectiveCorrect ?? correct) || 0),
+          lastPlayedAt: Number(val.lastPlayedAt) || 0
+        };
       }
     }
 
     if (isPlainObject(raw.tagStats)) {
       for (const [key, val] of Object.entries(raw.tagStats)) {
         if (!isPlainObject(val) || !SUBJECTS.includes(val.subject)) continue;
+        const total = Math.max(0, Number(val.total) || 0);
+        const correct = Math.max(0, Number(val.correct) || 0);
         profile.tagStats[key] = {
           subject: val.subject,
           tag: String(val.tag || '综合').trim() || '综合',
-          total: Math.max(0, Number(val.total) || 0),
-          correct: Math.max(0, Number(val.correct) || 0)
+          total,
+          correct,
+          firstTryTotal: Math.max(0, Number(val.firstTryTotal ?? total) || 0),
+          firstTryCorrect: Math.max(0, Number(val.firstTryCorrect ?? correct) || 0),
+          recentResults: Array.isArray(val.recentResults)
+            ? val.recentResults.slice(-10).map(Boolean)
+            : []
         };
       }
     }
@@ -404,6 +586,33 @@
 
     if (Number.isFinite(Number(raw.totalWrongCleared))) {
       profile.totalWrongCleared = Math.max(0, Number(raw.totalWrongCleared));
+    }
+
+    if (isPlainObject(raw.growth)) {
+      const claimedMissions = {};
+      if (isPlainObject(raw.growth.claimedMissions)) {
+        const keys = Object.keys(raw.growth.claimedMissions).sort().slice(-30);
+        for (const k of keys) {
+          const val = raw.growth.claimedMissions[k];
+          if (isPlainObject(val)) {
+            claimedMissions[k] = {
+              tasks: Array.isArray(val.tasks) ? Array.from(new Set(val.tasks.map(String))) : [],
+              allDoneBonus: Boolean(val.allDoneBonus)
+            };
+          }
+        }
+      }
+      profile.growth = {
+        xp: Math.max(0, Number(raw.growth.xp) || 0),
+        stars: Math.max(0, Number(raw.growth.stars) || 0),
+        claimedMissions
+      };
+    } else {
+      profile.growth = bootstrapGrowthFromLegacy(profile);
+    }
+
+    if (isPlainObject(raw.dailyPlan) && raw.dailyPlan.date === today && Array.isArray(raw.dailyPlan.tasks)) {
+      profile.dailyPlan = raw.dailyPlan;
     }
 
     return profile;
@@ -674,68 +883,201 @@
     if (!subject) return null;
 
     const now = opts.now instanceof Date ? opts.now : new Date();
+    const nowMs = now.getTime();
     const isCorrect = Boolean(opts.isCorrect);
+    const isFirstAttempt = opts.isFirstAttempt !== false;
+    const usedHint = Boolean(opts.usedHint);
+    const assisted = Boolean(opts.assisted);
+    const isEffective = isFirstAttempt && !usedHint && !assisted;
     const game = typeof opts.game === 'string' && opts.game.trim()
       ? opts.game.trim()
       : (typeof opts.gameId === 'string' && opts.gameId.trim() ? opts.gameId.trim() : 'shared');
     const profile = loadProfile(storage, now);
 
-    // 1. 学科统计
-    profile.stats[subject].total += 1;
-    if (isCorrect) profile.stats[subject].correct += 1;
-
-    // 2. 今日目标进度与自动打卡
+    // 1. 学科与每日统计（同题答错后的当场重试不重复虚增题量与首次正确率）
     const today = formatDateKey(now);
     if (profile.dailyProgress.date !== today) {
-      profile.dailyProgress = { date: today, total: 0, correct: 0 };
+      profile.dailyProgress = createEmptyDailyProgress(now);
     }
-    profile.dailyProgress.total += 1;
-    if (isCorrect) profile.dailyProgress.correct += 1;
-    if (profile.dailyProgress.total >= profile.dailyGoal && !profile.checkInDates.includes(today)) {
-      profile.checkInDates.push(today);
-      profile.checkInDates = Array.from(new Set(profile.checkInDates)).sort().slice(-90);
+    if (!profile.dailyHistory[today]) {
+      profile.dailyHistory[today] = {
+        total: 0,
+        correct: 0,
+        firstTryTotal: 0,
+        firstTryCorrect: 0,
+        effectiveTotal: 0,
+        effectiveCorrect: 0,
+        wrongCleared: 0,
+        wrongReviewed: 0,
+        games: {},
+        subjects: {}
+      };
+    }
+    const dayLog = profile.dailyHistory[today];
+    if (!dayLog.subjects[subject]) {
+      dayLog.subjects[subject] = { total: 0, correct: 0, firstTryTotal: 0, firstTryCorrect: 0 };
+    }
+    if (!isPlainObject(profile.growth)) {
+      profile.growth = bootstrapGrowthFromLegacy(profile);
     }
 
-    // 记录体验过的游戏
-    if (game && game !== 'shared' && !profile.gamesPlayed.includes(game)) {
-      profile.gamesPlayed.push(game);
+    let earnedXp = 0;
+    if (isFirstAttempt) {
+      profile.stats[subject].total += 1;
+      profile.stats[subject].firstTryTotal += 1;
+      profile.dailyProgress.total += 1;
+      profile.dailyProgress.firstTryTotal += 1;
+      dayLog.total += 1;
+      dayLog.firstTryTotal += 1;
+      dayLog.subjects[subject].total += 1;
+      dayLog.subjects[subject].firstTryTotal += 1;
+
+      if (isCorrect) {
+        profile.stats[subject].correct += 1;
+        profile.stats[subject].firstTryCorrect += 1;
+        profile.dailyProgress.correct += 1;
+        profile.dailyProgress.firstTryCorrect += 1;
+        dayLog.correct += 1;
+        dayLog.firstTryCorrect += 1;
+        dayLog.subjects[subject].correct += 1;
+        dayLog.subjects[subject].firstTryCorrect += 1;
+        earnedXp += isEffective ? 10 : 6;
+      } else {
+        earnedXp += 3;
+      }
+
+      if (isEffective) {
+        profile.stats[subject].effectiveTotal += 1;
+        profile.dailyProgress.effectiveTotal += 1;
+        dayLog.effectiveTotal += 1;
+        if (isCorrect) {
+          profile.stats[subject].effectiveCorrect += 1;
+          profile.dailyProgress.effectiveCorrect += 1;
+          dayLog.effectiveCorrect += 1;
+        }
+      }
+
+      if (profile.dailyProgress.total >= profile.dailyGoal && !profile.checkInDates.includes(today)) {
+        profile.checkInDates.push(today);
+        profile.checkInDates = Array.from(new Set(profile.checkInDates)).sort().slice(-90);
+        earnedXp += 30;
+        profile.growth.stars = (profile.growth.stars || 0) + 1;
+      }
+
+      if (game && game !== 'shared') {
+        if (!profile.gamesPlayed.includes(game)) {
+          profile.gamesPlayed.push(game);
+        }
+        dayLog.games[game] = (dayLog.games[game] || 0) + 1;
+        if (!profile.gameStats[game]) {
+          profile.gameStats[game] = {
+            total: 0,
+            correct: 0,
+            firstTryTotal: 0,
+            firstTryCorrect: 0,
+            effectiveTotal: 0,
+            effectiveCorrect: 0,
+            lastPlayedAt: 0
+          };
+        }
+        profile.gameStats[game].total += 1;
+        profile.gameStats[game].firstTryTotal += 1;
+        if (isCorrect) {
+          profile.gameStats[game].correct += 1;
+          profile.gameStats[game].firstTryCorrect += 1;
+        }
+        if (isEffective) {
+          profile.gameStats[game].effectiveTotal += 1;
+          if (isCorrect) profile.gameStats[game].effectiveCorrect += 1;
+        }
+        profile.gameStats[game].lastPlayedAt = nowMs;
+      }
+
+      // 3. 知识点标签统计（仅计入首次独立尝试，避免重试稀释薄弱诊断）
+      const tag = String(q.tag || '综合').trim() || '综合';
+      const tagKey = `${subject}::${tag}`;
+      if (!profile.tagStats[tagKey]) {
+        profile.tagStats[tagKey] = {
+          subject,
+          tag,
+          total: 0,
+          correct: 0,
+          firstTryTotal: 0,
+          firstTryCorrect: 0,
+          recentResults: []
+        };
+      }
+      profile.tagStats[tagKey].total += 1;
+      profile.tagStats[tagKey].firstTryTotal += 1;
+      if (isCorrect) {
+        profile.tagStats[tagKey].correct += 1;
+        profile.tagStats[tagKey].firstTryCorrect += 1;
+      }
+      profile.tagStats[tagKey].recentResults = (profile.tagStats[tagKey].recentResults || [])
+        .concat(Boolean(isCorrect && isEffective))
+        .slice(-10);
     }
 
-    // 3. 知识点标签统计
-    const tag = String(q.tag || '综合').trim() || '综合';
-    const tagKey = `${subject}::${tag}`;
-    if (!profile.tagStats[tagKey]) {
-      profile.tagStats[tagKey] = { subject, tag, total: 0, correct: 0 };
+    // 保留最近 90 天历史
+    const historyKeys = Object.keys(profile.dailyHistory).sort();
+    if (historyKeys.length > 90) {
+      for (const oldKey of historyKeys.slice(0, historyKeys.length - 90)) {
+        delete profile.dailyHistory[oldKey];
+      }
     }
-    profile.tagStats[tagKey].total += 1;
-    if (isCorrect) profile.tagStats[tagKey].correct += 1;
 
-    // 4. 跨游戏共享错题本
+    // 4. 跨游戏共享错题本（间隔复习：第 1 次独立答对安排 24 小时后间隔复查，第 2 次答对彻底移出）
     const idx = profile.wrongPool.findIndex(item => item.id === q.id);
     if (isCorrect) {
-      if (idx >= 0) {
+      if (idx >= 0 && isEffective) {
+        dayLog.wrongReviewed = (dayLog.wrongReviewed || 0) + 1;
         profile.wrongPool[idx].rightStreak = (profile.wrongPool[idx].rightStreak || 0) + 1;
-        profile.wrongPool[idx].updatedAt = now.getTime();
+        profile.wrongPool[idx].reviewStage = profile.wrongPool[idx].rightStreak;
+        profile.wrongPool[idx].lastReviewedAt = nowMs;
+        profile.wrongPool[idx].updatedAt = nowMs;
         if (profile.wrongPool[idx].rightStreak >= 2) {
           profile.wrongPool.splice(idx, 1);
           profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
+          dayLog.wrongCleared = (dayLog.wrongCleared || 0) + 1;
+          earnedXp += 15;
+        } else {
+          profile.wrongPool[idx].nextReviewAt = nowMs + REVIEW_INTERVAL_MS;
+          earnedXp += 5;
         }
       }
-    } else {
+    } else if (isFirstAttempt || idx < 0) {
       if (idx >= 0) {
         profile.wrongPool[idx].wrongCount += 1;
         profile.wrongPool[idx].rightStreak = 0;
+        profile.wrongPool[idx].reviewStage = 0;
+        profile.wrongPool[idx].nextReviewAt = nowMs;
+        profile.wrongPool[idx].lastReviewedAt = nowMs;
         profile.wrongPool[idx].sourceGame = game;
-        profile.wrongPool[idx].updatedAt = now.getTime();
+        profile.wrongPool[idx].updatedAt = nowMs;
       } else {
-        const entry = normalizeWrongItem({ ...q, wrongCount: 1, rightStreak: 0, sourceGame: game, updatedAt: now.getTime() }, game);
+        const entry = normalizeWrongItem({
+          ...q,
+          wrongCount: 1,
+          rightStreak: 0,
+          reviewStage: 0,
+          nextReviewAt: nowMs,
+          lastReviewedAt: nowMs,
+          sourceGame: game,
+          updatedAt: nowMs
+        }, game);
         if (entry) profile.wrongPool.push(entry);
       }
     }
 
+    // 5. 跨游戏成长 XP 与个性化每日任务奖励自动结算
+    profile.growth.xp = (profile.growth.xp || 0) + earnedXp;
+    const settledPlan = evaluateAndSettleDailyTasks(profile, now);
+    profile.dailyPlan = settledPlan.planRecord;
+
     const saveRes = saveProfile(storage, profile);
     profile._saveOk = saveRes.ok;
     profile._saveError = saveRes.error || null;
+    profile._earnedXp = earnedXp + settledPlan.missionXpAwarded;
     return profile;
   }
 
@@ -743,6 +1085,13 @@
     const profile = loadProfile(storage, now);
     if (!subject) return profile.wrongPool.slice();
     return profile.wrongPool.filter(item => item.subject === subject);
+  }
+
+  function getDueWrongPool(storage, subject, now) {
+    const nowMs = now instanceof Date ? now.getTime() : (typeof now === 'number' ? now : Date.now());
+    return getWrongPool(storage, subject, now instanceof Date ? now : undefined)
+      .filter(item => (Number(item.nextReviewAt) || 0) <= nowMs)
+      .sort((a, b) => (a.nextReviewAt || 0) - (b.nextReviewAt || 0) || (b.wrongCount || 1) - (a.wrongCount || 1));
   }
 
   function markWrongMastered(storage, id, now) {
@@ -1151,17 +1500,36 @@
       };
     });
     const unlockedBadgeCount = achievements.filter(a => a.unlocked).length;
+    const nowMs = now instanceof Date ? now.getTime() : Date.now();
     const subjects = SUBJECTS.map(id => {
       const s = profile.stats[id];
       const rate = s.total > 0 ? Math.round((s.correct / s.total) * 100) : null;
+      const firstTryRate = s.firstTryTotal > 0 ? Math.round((s.firstTryCorrect / s.firstTryTotal) * 100) : null;
+      const effectiveRate = s.effectiveTotal > 0 ? Math.round((s.effectiveCorrect / s.effectiveTotal) * 100) : null;
       return {
         id,
         label: SUBJECT_LABELS[id],
         total: s.total,
         correct: s.correct,
-        rate
+        rate,
+        firstTryTotal: s.firstTryTotal,
+        firstTryCorrect: s.firstTryCorrect,
+        firstTryRate,
+        effectiveTotal: s.effectiveTotal,
+        effectiveCorrect: s.effectiveCorrect,
+        effectiveRate
       };
     });
+
+    const overallTotal = subjects.reduce((acc, s) => acc + s.total, 0);
+    const overallCorrect = subjects.reduce((acc, s) => acc + s.correct, 0);
+    const overallFirstTryTotal = subjects.reduce((acc, s) => acc + s.firstTryTotal, 0);
+    const overallFirstTryCorrect = subjects.reduce((acc, s) => acc + s.firstTryCorrect, 0);
+    const overallEffectiveTotal = subjects.reduce((acc, s) => acc + s.effectiveTotal, 0);
+    const overallEffectiveCorrect = subjects.reduce((acc, s) => acc + s.effectiveCorrect, 0);
+
+    const dueWrongCount = profile.wrongPool.filter(item => (Number(item.nextReviewAt) || 0) <= nowMs).length;
+    const scheduledWrongCount = Math.max(0, profile.wrongPool.length - dueWrongCount);
 
     const weakTags = Object.values(profile.tagStats)
       .filter(t => t.total > 0 && t.correct < t.total)
@@ -1172,16 +1540,26 @@
         total: t.total,
         correct: t.correct,
         wrong: t.total - t.correct,
-        rate: Math.round((t.correct / t.total) * 100)
+        rate: Math.round((t.correct / t.total) * 100),
+        firstTryRate: t.firstTryTotal > 0 ? Math.round((t.firstTryCorrect / t.firstTryTotal) * 100) : Math.round((t.correct / t.total) * 100)
       }))
-      .sort((a, b) => a.rate - b.rate || b.wrong - a.wrong)
+      .sort((a, b) => a.firstTryRate - b.firstTryRate || b.wrong - a.wrong)
       .slice(0, 6);
 
     return {
       dailyGoal: profile.dailyGoal,
       dailyTotal: profile.dailyProgress.total,
       dailyCorrect: profile.dailyProgress.correct,
+      dailyFirstTryTotal: profile.dailyProgress.firstTryTotal,
+      dailyFirstTryCorrect: profile.dailyProgress.firstTryCorrect,
+      dailyEffectiveTotal: profile.dailyProgress.effectiveTotal,
+      dailyEffectiveCorrect: profile.dailyProgress.effectiveCorrect,
       goalReached: profile.dailyProgress.total >= profile.dailyGoal,
+      overallTotal,
+      overallCorrect,
+      overallFirstTryRate: overallFirstTryTotal > 0 ? Math.round((overallFirstTryCorrect / overallFirstTryTotal) * 100) : null,
+      overallEffectiveTotal,
+      overallEffectiveRate: overallEffectiveTotal > 0 ? Math.round((overallEffectiveCorrect / overallEffectiveTotal) * 100) : null,
       streak: streakInfo.streak,
       bestStreak: streakInfo.bestStreak,
       totalCheckInDays: streakInfo.totalDays,
@@ -1194,8 +1572,529 @@
       subjects,
       weakTags,
       wrongCount: profile.wrongPool.length,
+      dueWrongCount,
+      scheduledWrongCount,
       customCount: profile.customQuestions.length,
       customPackCount: (profile.customPacks || []).length
+    };
+  }
+
+  function getWeakKnowledgePoints(storage, now) {
+    const profile = loadProfile(storage, now);
+    const wrongByTag = new Map();
+    for (const w of profile.wrongPool || []) {
+      const tag = String(w.tag || '综合').trim() || '综合';
+      const key = `${w.subject}::${tag}`;
+      wrongByTag.set(key, (wrongByTag.get(key) || 0) + 1);
+    }
+
+    const combined = new Map();
+    for (const [key, t] of Object.entries(profile.tagStats || {})) {
+      if (!t || !SUBJECTS.includes(t.subject) || t.total <= 0) continue;
+      combined.set(key, t);
+    }
+    for (const w of profile.wrongPool || []) {
+      const tag = String(w.tag || '综合').trim() || '综合';
+      const key = `${w.subject}::${tag}`;
+      if (!combined.has(key) && SUBJECTS.includes(w.subject)) {
+        combined.set(key, {
+          subject: w.subject,
+          tag,
+          total: w.wrongCount || 1,
+          correct: 0,
+          firstTryTotal: w.wrongCount || 1,
+          firstTryCorrect: 0,
+          recentResults: [false]
+        });
+      }
+    }
+
+    const list = [];
+    for (const [key, t] of combined.entries()) {
+      const firstTotal = t.firstTryTotal > 0 ? t.firstTryTotal : t.total;
+      const firstCorrect = t.firstTryTotal > 0 ? t.firstTryCorrect : t.correct;
+      const firstTryRate = firstTotal > 0 ? Math.round((firstCorrect / firstTotal) * 100) : 0;
+      const wrongInPool = wrongByTag.get(key) || 0;
+      const recent = Array.isArray(t.recentResults) ? t.recentResults : [];
+      let recentTrend = 'steady';
+      if (recent.length >= 4) {
+        const half = Math.floor(recent.length / 2);
+        const earlyRate = recent.slice(0, half).filter(Boolean).length / half;
+        const lateRate = recent.slice(half).filter(Boolean).length / (recent.length - half);
+        if (lateRate - earlyRate >= 0.2) recentTrend = 'up';
+        else if (earlyRate - lateRate >= 0.2) recentTrend = 'down';
+      }
+
+      let masteryLevel = 'mastered';
+      let masteryLabel = '已掌握';
+      if (firstTryRate < 70 || wrongInPool >= 2 || (wrongInPool > 0 && firstTryRate < 85)) {
+        masteryLevel = 'needs-work';
+        masteryLabel = '重点突破';
+      } else if (firstTryRate < 85 || wrongInPool > 0 || t.total < 3) {
+        masteryLevel = 'improving';
+        masteryLabel = '巩固中';
+      }
+
+      list.push({
+        subject: t.subject,
+        subjectLabel: SUBJECT_LABELS[t.subject] || t.subject,
+        tag: t.tag,
+        total: t.total,
+        correct: t.correct,
+        wrong: Math.max(0, t.total - t.correct),
+        firstTryTotal: firstTotal,
+        firstTryCorrect: firstCorrect,
+        firstTryRate,
+        rate: t.total > 0 ? Math.round((t.correct / t.total) * 100) : firstTryRate,
+        wrongInPool,
+        masteryLevel,
+        masteryLabel,
+        recentTrend,
+        recommendedHref: wrongInPool > 0
+          ? 'games/meteor-quiz/?mode=wrong'
+          : `games/meteor-quiz/?subject=${t.subject}`
+      });
+    }
+
+    const rank = { 'needs-work': 0, improving: 1, mastered: 2 };
+    return list.sort((a, b) =>
+      rank[a.masteryLevel] - rank[b.masteryLevel] ||
+      b.wrongInPool - a.wrongInPool ||
+      a.firstTryRate - b.firstTryRate ||
+      b.wrong - a.wrong
+    );
+  }
+
+  function getWeeklyReport(storage, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const profile = loadProfile(storage, todayDate);
+    const meta = listProfiles(storage);
+    const history = profile.dailyHistory || {};
+    const checkInSet = new Set(profile.checkInDates || []);
+    const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
+
+    const aggregateWindow = (startOffset, endOffset) => {
+      let total = 0;
+      let correct = 0;
+      let firstTryTotal = 0;
+      let firstTryCorrect = 0;
+      let effectiveTotal = 0;
+      let effectiveCorrect = 0;
+      let wrongCleared = 0;
+      let activeDays = 0;
+      let checkInDays = 0;
+      const byDay = [];
+      const bySubjectMap = {};
+      const byGame = {};
+      for (const s of SUBJECTS) {
+        bySubjectMap[s] = { id: s, label: SUBJECT_LABELS[s], total: 0, correct: 0, firstTryTotal: 0, firstTryCorrect: 0 };
+      }
+
+      for (let offset = startOffset; offset <= endOffset; offset++) {
+        const d = addDays(todayDate, offset);
+        const key = formatDateKey(d);
+        const log = history[key];
+        const dayTotal = log ? log.total : 0;
+        const dayCorrect = log ? log.correct : 0;
+        const dayFtTotal = log ? log.firstTryTotal : 0;
+        const dayFtCorrect = log ? log.firstTryCorrect : 0;
+        const dayEffTotal = log ? log.effectiveTotal : 0;
+        const dayEffCorrect = log ? log.effectiveCorrect : 0;
+        const dayCleared = log ? (log.wrongCleared || 0) : 0;
+
+        if (dayTotal > 0) activeDays += 1;
+        const goalReached = checkInSet.has(key) || dayTotal >= profile.dailyGoal;
+        if (goalReached) checkInDays += 1;
+
+        total += dayTotal;
+        correct += dayCorrect;
+        firstTryTotal += dayFtTotal;
+        firstTryCorrect += dayFtCorrect;
+        effectiveTotal += dayEffTotal;
+        effectiveCorrect += dayEffCorrect;
+        wrongCleared += dayCleared;
+
+        if (log && isPlainObject(log.subjects)) {
+          for (const s of SUBJECTS) {
+            const se = log.subjects[s];
+            if (!se) continue;
+            bySubjectMap[s].total += se.total || 0;
+            bySubjectMap[s].correct += se.correct || 0;
+            bySubjectMap[s].firstTryTotal += se.firstTryTotal || 0;
+            bySubjectMap[s].firstTryCorrect += se.firstTryCorrect || 0;
+          }
+        }
+        if (log && isPlainObject(log.games)) {
+          for (const [gid, cnt] of Object.entries(log.games)) {
+            byGame[gid] = (byGame[gid] || 0) + (Number(cnt) || 0);
+          }
+        }
+
+        byDay.push({
+          date: key,
+          label: weekLabels[d.getDay()],
+          total: dayTotal,
+          correct: dayCorrect,
+          effectiveTotal: dayEffTotal,
+          firstTryRate: dayFtTotal > 0 ? Math.round((dayFtCorrect / dayFtTotal) * 100) : null,
+          goalReached,
+          isToday: offset === 0
+        });
+      }
+
+      const bySubject = SUBJECTS.map(s => {
+        const item = bySubjectMap[s];
+        return {
+          ...item,
+          rate: item.total > 0 ? Math.round((item.correct / item.total) * 100) : null,
+          firstTryRate: item.firstTryTotal > 0 ? Math.round((item.firstTryCorrect / item.firstTryTotal) * 100) : null
+        };
+      });
+
+      return {
+        startDate: byDay[0].date,
+        endDate: byDay[byDay.length - 1].date,
+        activeDays,
+        checkInDays,
+        totalAnswered: total,
+        totalCorrect: correct,
+        firstTryTotal,
+        firstTryCorrect,
+        effectiveTotal,
+        effectiveCorrect,
+        wrongCleared,
+        accuracyRate: total > 0 ? Math.round((correct / total) * 100) : null,
+        firstTryRate: firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : null,
+        effectiveRate: effectiveTotal > 0 ? Math.round((effectiveCorrect / effectiveTotal) * 100) : null,
+        byDay,
+        bySubject,
+        byGame
+      };
+    };
+
+    const current = aggregateWindow(-6, 0);
+    const prev = aggregateWindow(-13, -7);
+    const deltaTotal = current.totalAnswered - prev.totalAnswered;
+    const deltaFirstTryRate = current.firstTryRate !== null && prev.firstTryRate !== null
+      ? current.firstTryRate - prev.firstTryRate
+      : null;
+
+    const weakPoints = getWeakKnowledgePoints(storage, todayDate)
+      .filter(w => w.masteryLevel !== 'mastered')
+      .slice(0, 4);
+
+    const highlights = [];
+    if (current.totalAnswered === 0) {
+      highlights.push('本周还没有作答记录，选一款孩子喜欢的游戏开启 3 分钟热身吧！');
+    } else {
+      highlights.push(
+        `本周共学习 ${current.activeDays} 天（达标打卡 ${current.checkInDays} 天），有效独立答题 ${current.effectiveTotal} 题，首次正确率 ${current.firstTryRate ?? 0}%` +
+        (deltaFirstTryRate !== null ? `（较上周 ${deltaFirstTryRate >= 0 ? '+' : ''}${deltaFirstTryRate}%）` : '') + '。'
+      );
+      if (current.wrongCleared > 0) {
+        highlights.push(`本周成功通过间隔复习消灭了 ${current.wrongCleared} 道错题，记忆更牢固！`);
+      }
+      const bestSubj = current.bySubject
+        .filter(s => s.total >= 2 && s.firstTryRate !== null)
+        .sort((a, b) => b.firstTryRate - a.firstTryRate)[0];
+      if (bestSubj) {
+        highlights.push(`优势学科：${bestSubj.label}表现亮眼，首次正确率达到 ${bestSubj.firstTryRate}%！`);
+      }
+    }
+
+    const suggestions = [];
+    if (weakPoints.length > 0) {
+      const top = weakPoints[0];
+      suggestions.push(
+        `优先巩固「${top.subjectLabel} · ${top.tag}」（首对率 ${top.firstTryRate}%${top.wrongInPool > 0 ? `，错题本还有 ${top.wrongInPool} 题` : ''}），建议用知识流星雨或 AI 变式题练 5 题。`
+      );
+    }
+    const untouched = current.bySubject.filter(s => s.total === 0).map(s => s.label);
+    if (untouched.length > 0 && untouched.length < 4) {
+      suggestions.push(`本周尚未练习：${untouched.join('、')}，下一次冒险可顺手兼顾。`);
+    }
+    const dueWrong = getDueWrongPool(storage, null, todayDate).length;
+    if (dueWrong > 0) {
+      suggestions.push(`当前有 ${dueWrong} 道间隔复习到期错题，建议今天花 2 分钟完成「一键错题突击」。`);
+    }
+    if (suggestions.length === 0) {
+      suggestions.push('四科均衡、状态很稳！可尝试在「题库包」开启专题强化包或更高年级预览。');
+    }
+
+    const textLines = [
+      `📊 PlayLearn 每周学习报告（${meta.activeProfile.name} · ${current.startDate} ~ ${current.endDate}）`,
+      `- 学习天数：${current.activeDays}/7 天（达标 ${current.checkInDays} 天）`,
+      `- 有效答题：${current.effectiveTotal} 题（总计 ${current.totalAnswered} 题，首次正确率 ${current.firstTryRate !== null ? current.firstTryRate + '%' : '暂无'}）`,
+      `- 消灭错题：${current.wrongCleared} 道`,
+      `- 各科表现：${current.bySubject.map(s => `${s.label} ${s.firstTryRate !== null ? s.firstTryRate + '%(' + s.firstTryTotal + '题)' : '未练'}`).join(' / ')}`,
+      weakPoints.length > 0
+        ? `- 薄弱知识点：${weakPoints.map(w => `${w.subjectLabel}·${w.tag}(${w.firstTryRate}%)`).join('、')}`
+        : '- 薄弱知识点：暂无明显薄弱项',
+      `- 家长建议：${suggestions[0]}`
+    ];
+
+    return {
+      ...current,
+      profileName: meta.activeProfile.name,
+      prevWeekTotal: prev.totalAnswered,
+      prevWeekFirstTryRate: prev.firstTryRate,
+      deltaTotal,
+      deltaFirstTryRate,
+      weakPoints,
+      highlights,
+      suggestions,
+      textSummary: textLines.join('\n')
+    };
+  }
+
+  function buildDailyPlanBlueprints(profile, now) {
+    const today = formatDateKey(now);
+    const nowMs = now instanceof Date ? now.getTime() : Date.now();
+    if (isPlainObject(profile.dailyPlan) && profile.dailyPlan.date === today && Array.isArray(profile.dailyPlan.tasks) && profile.dailyPlan.tasks.length === 3) {
+      return profile.dailyPlan.tasks;
+    }
+
+    const dueWrong = (profile.wrongPool || []).filter(w => (Number(w.nextReviewAt) || 0) <= nowMs);
+    const weakEntries = Object.values(profile.tagStats || {})
+      .filter(t => t && SUBJECTS.includes(t.subject) && t.total > 0 && t.correct < t.total)
+      .sort((a, b) => (a.correct / a.total) - (b.correct / b.total));
+
+    // 任务 1：根据到期错题 / 薄弱知识点 / 最少练习学科动态生成
+    let task1;
+    if (dueWrong.length > 0) {
+      const target = Math.min(3, dueWrong.length);
+      task1 = {
+        id: 'mission-focus',
+        kind: 'wrong-review',
+        icon: '🧹',
+        title: `消灭 ${target} 道到期错题`,
+        desc: `当前有 ${dueWrong.length} 道间隔复习到期错题，打牢薄弱记忆`,
+        target,
+        xpReward: 35,
+        starReward: 1,
+        href: 'games/meteor-quiz/?mode=wrong'
+      };
+    } else if (weakEntries.length > 0) {
+      const top = weakEntries[0];
+      const sLabel = SUBJECT_LABELS[top.subject] || top.subject;
+      task1 = {
+        id: 'mission-focus',
+        kind: 'subject-focus',
+        subject: top.subject,
+        icon: '🎯',
+        title: `巩固「${sLabel} · ${top.tag}」`,
+        desc: `在${sLabel}专场完成 3 道首次作答`,
+        target: 3,
+        xpReward: 35,
+        starReward: 1,
+        href: `games/meteor-quiz/?subject=${top.subject}`
+      };
+    } else {
+      const leastSubj = SUBJECTS
+        .map(id => ({ id, label: SUBJECT_LABELS[id], total: profile.stats?.[id]?.total || 0 }))
+        .sort((a, b) => a.total - b.total)[0];
+      task1 = {
+        id: 'mission-focus',
+        kind: 'subject-focus',
+        subject: leastSubj.id,
+        icon: '📚',
+        title: `均衡练习：${leastSubj.label} 3 题`,
+        desc: `今天给练习较少的${leastSubj.label}充充电`,
+        target: 3,
+        xpReward: 35,
+        starReward: 1,
+        href: `games/meteor-quiz/?subject=${leastSubj.id}`
+      };
+    }
+
+    // 任务 2：独立有效答题（避免靠猜题重试凑数）
+    const effTarget = Math.min(profile.dailyGoal || 20, Math.max(5, Math.round((profile.dailyGoal || 20) / 2)));
+    const task2 = {
+      id: 'mission-effective',
+      kind: 'effective-answers',
+      icon: '⚡',
+      title: `独立有效答题 ${effTarget} 题`,
+      desc: '任意游戏中独立思考首次作答，提升真实掌握率',
+      target: effTarget,
+      xpReward: 40,
+      starReward: 1,
+      href: 'games/island-adventure/'
+    };
+
+    // 任务 3：英语词汇热身或跨游戏双栖探索
+    const wdTotal = Number(profile.gameStats?.['word-duel']?.total) || 0;
+    const unplayedGame = ALL_GAMES.find(g => !(profile.gamesPlayed || []).includes(g.id)) || ALL_GAMES[0];
+    const task3 = wdTotal < 15
+      ? {
+          id: 'mission-explore',
+          kind: 'word-duel',
+          icon: '⚔️',
+          title: '单词大战 5 词热身',
+          desc: '在《单词大战》中完成 5 道英语词汇对决',
+          target: 5,
+          xpReward: 35,
+          starReward: 1,
+          href: 'games/word-duel/'
+        }
+      : {
+          id: 'mission-explore',
+          kind: 'multi-game',
+          icon: '🎮',
+          title: '跨游戏双栖冒险',
+          desc: `今日在至少 2 款不同游戏中完成答题（推荐：${unplayedGame.name}）`,
+          target: 2,
+          xpReward: 35,
+          starReward: 1,
+          href: unplayedGame.href
+        };
+
+    return [task1, task2, task3];
+  }
+
+  function computeTaskProgress(task, profile, today) {
+    const dayLog = (profile.dailyHistory && profile.dailyHistory[today]) || {
+      total: 0, effectiveTotal: 0, wrongReviewed: 0, wrongCleared: 0, games: {}, subjects: {}
+    };
+    if (task.kind === 'wrong-review') {
+      return Math.max(Number(dayLog.wrongReviewed) || 0, Number(dayLog.wrongCleared) || 0);
+    }
+    if (task.kind === 'subject-focus') {
+      return Number(dayLog.subjects?.[task.subject]?.total) || 0;
+    }
+    if (task.kind === 'effective-answers') {
+      return Number(profile.dailyProgress?.date === today ? profile.dailyProgress.effectiveTotal : dayLog.effectiveTotal) || 0;
+    }
+    if (task.kind === 'word-duel') {
+      return Number(dayLog.games?.['word-duel']) || 0;
+    }
+    if (task.kind === 'multi-game') {
+      return Object.keys(dayLog.games || {}).length;
+    }
+    return 0;
+  }
+
+  function evaluateAndSettleDailyTasks(profile, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const today = formatDateKey(todayDate);
+    if (!isPlainObject(profile.growth)) {
+      profile.growth = bootstrapGrowthFromLegacy(profile);
+    }
+    if (!isPlainObject(profile.growth.claimedMissions)) {
+      profile.growth.claimedMissions = {};
+    }
+    if (!profile.growth.claimedMissions[today]) {
+      profile.growth.claimedMissions[today] = { tasks: [], allDoneBonus: false };
+    }
+    const claimed = profile.growth.claimedMissions[today];
+    const blueprints = buildDailyPlanBlueprints(profile, todayDate);
+
+    let missionXpAwarded = 0;
+    let missionStarsAwarded = 0;
+    const tasks = blueprints.map(bp => {
+      const current = computeTaskProgress(bp, profile, today);
+      const clamped = Math.min(bp.target, Math.max(0, current));
+      const done = clamped >= bp.target;
+      if (done && !claimed.tasks.includes(bp.id)) {
+        claimed.tasks.push(bp.id);
+        missionXpAwarded += bp.xpReward || 35;
+        missionStarsAwarded += bp.starReward || 1;
+      }
+      return Object.assign({}, bp, {
+        current: clamped,
+        done,
+        claimed: claimed.tasks.includes(bp.id)
+      });
+    });
+
+    const allCompleted = tasks.every(t => t.done);
+    if (allCompleted && !claimed.allDoneBonus) {
+      claimed.allDoneBonus = true;
+      missionXpAwarded += 50;
+      missionStarsAwarded += 2;
+    }
+
+    if (missionXpAwarded > 0) {
+      profile.growth.xp = (profile.growth.xp || 0) + missionXpAwarded;
+    }
+    if (missionStarsAwarded > 0) {
+      profile.growth.stars = (profile.growth.stars || 0) + missionStarsAwarded;
+    }
+
+    // 保留最近 30 天领取记录
+    const claimKeys = Object.keys(profile.growth.claimedMissions).sort();
+    if (claimKeys.length > 30) {
+      for (const old of claimKeys.slice(0, claimKeys.length - 30)) {
+        delete profile.growth.claimedMissions[old];
+      }
+    }
+
+    return {
+      date: today,
+      tasks,
+      completedCount: tasks.filter(t => t.done).length,
+      totalCount: tasks.length,
+      allCompleted,
+      bonusClaimed: claimed.allDoneBonus,
+      missionXpAwarded,
+      missionStarsAwarded,
+      planRecord: { date: today, tasks: blueprints }
+    };
+  }
+
+  function getDailyTasks(storage, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const profile = loadProfile(storage, todayDate);
+    const hadPlan = isPlainObject(profile.dailyPlan) && profile.dailyPlan.date === formatDateKey(todayDate);
+    const result = evaluateAndSettleDailyTasks(profile, todayDate);
+    if (!hadPlan || result.missionXpAwarded > 0) {
+      profile.dailyPlan = result.planRecord;
+      if (storage && typeof storage.setItem === 'function') {
+        saveProfile(storage, profile);
+      }
+    }
+    return {
+      date: result.date,
+      tasks: result.tasks,
+      completedCount: result.completedCount,
+      totalCount: result.totalCount,
+      allCompleted: result.allCompleted,
+      bonusClaimed: result.bonusClaimed
+    };
+  }
+
+  function getGrowthProfile(storage, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const profile = loadProfile(storage, todayDate);
+    const growth = isPlainObject(profile.growth) ? profile.growth : bootstrapGrowthFromLegacy(profile);
+    const rank = computeGrowthRank(growth.xp);
+    const gameFootprints = ALL_GAMES.map(g => {
+      const gs = profile.gameStats && profile.gameStats[g.id] ? profile.gameStats[g.id] : null;
+      const total = gs ? gs.total : 0;
+      const correct = gs ? gs.correct : 0;
+      const firstTryTotal = gs ? gs.firstTryTotal : 0;
+      const firstTryCorrect = gs ? gs.firstTryCorrect : 0;
+      const played = (profile.gamesPlayed || []).includes(g.id) || total > 0;
+      const masteryStars = correct >= 30 ? 3 : (correct >= 10 ? 2 : (correct >= 1 ? 1 : 0));
+      return {
+        id: g.id,
+        name: g.name,
+        icon: g.icon,
+        href: g.href,
+        played,
+        total,
+        correct,
+        effectiveTotal: gs ? gs.effectiveTotal : 0,
+        firstTryRate: firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : null,
+        masteryStars
+      };
+    });
+
+    return {
+      ...rank,
+      stars: Number(growth.stars) || 0,
+      playedGameCount: gameFootprints.filter(g => g.played).length,
+      totalGameCount: ALL_GAMES.length,
+      gameFootprints
     };
   }
 
@@ -1210,6 +2109,8 @@
     AI_CACHE_BASE_KEY,
     DEFAULT_ENABLED_PACKS,
     SUBJECT_LABELS,
+    ALL_GAMES,
+    GROWTH_RANKS,
     ACHIEVEMENTS,
     createEmptyProfile,
     getActiveProfileId,
@@ -1227,6 +2128,7 @@
     saveProfile,
     recordAnswer,
     getWrongPool,
+    getDueWrongPool,
     markWrongMastered,
     getStandaloneCustomQuestions,
     getCustomQuestions,
@@ -1246,6 +2148,10 @@
     selectGradePack,
     getCheckInStatus,
     getAchievements,
+    getWeakKnowledgePoints,
+    getWeeklyReport,
+    getDailyTasks,
+    getGrowthProfile,
     getSummary
   };
 });

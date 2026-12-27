@@ -120,19 +120,30 @@
       }
     }
 
+    getSaveKey() {
+      return Profile && typeof Profile.getScopedStorageKey === 'function'
+        ? Profile.getScopedStorageKey(this.storage, SAVE_KEY)
+        : SAVE_KEY;
+    }
+
     save() {
-      if (!this.storage) return;
+      if (!this.storage || typeof this.storage.setItem !== 'function') {
+        return { ok: false, error: '当前环境不支持本地存储' };
+      }
       try {
-        this.storage.setItem(SAVE_KEY, JSON.stringify(this.state));
-      } catch (_) {
-        // 忽略隐私模式或配额异常
+        this.storage.setItem(this.getSaveKey(), JSON.stringify(this.state));
+        this.lastSaveError = null;
+        return { ok: true };
+      } catch (err) {
+        this.lastSaveError = `保存精灵岛进度失败：${err && err.message ? err.message : '存储空间不足'}`;
+        return { ok: false, error: this.lastSaveError };
       }
     }
 
     loadSaved() {
       if (!this.storage) return false;
       try {
-        const raw = this.storage.getItem(SAVE_KEY);
+        const raw = this.storage.getItem(this.getSaveKey());
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.players) || parsed.players.length === 0) return false;
@@ -160,7 +171,7 @@
     clearSave() {
       if (!this.storage) return;
       try {
-        this.storage.removeItem(SAVE_KEY);
+        this.storage.removeItem(this.getSaveKey());
       } catch (_) {}
     }
 
@@ -482,7 +493,8 @@
         if (practiceOnly) blocked.clear();
         const localWrongIds = new Set(this.state.wrongPool.map(w => w.id));
         const crossGameWrong = Profile && this.storage
-          ? Profile.getWrongPool(this.storage, subject).filter(w => !localWrongIds.has(w.id) && !blocked.has(w.id))
+          ? (Profile.getDueWrongPool ? Profile.getDueWrongPool(this.storage, subject) : Profile.getWrongPool(this.storage, subject))
+            .filter(w => !localWrongIds.has(w.id) && !blocked.has(w.id))
           : [];
         q = Questions.pickQuestion(subject, {
           rng: this.rng, storage: this.storage, enabledPacks, customQuestions: this.customQuestions,
@@ -595,6 +607,9 @@
             Profile.recordAnswer(this.storage, {
               question: q,
               isCorrect: Boolean(isCorrect && independent),
+              isFirstAttempt: !enc.misses,
+              usedHint: enc.eliminatedOptions.length > 0,
+              assisted: Boolean(enc.childAssist),
               game: 'island-adventure'
             });
           }

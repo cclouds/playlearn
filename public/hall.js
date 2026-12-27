@@ -87,6 +87,8 @@
           renderGradeBar();
           refreshHallStrip();
           if (parentDialog.open) renderParentCenter();
+        } else {
+          setStatus(packStatusEl, res.error || '切换年级失败，请检查存储空间。', true);
         }
       });
     });
@@ -99,7 +101,9 @@
     document.getElementById('strip-streak').textContent = `🔥 连续打卡 ${summary.streak} 天`;
     document.getElementById('strip-badges').textContent = `🏅 勋章 ${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`;
     document.getElementById('strip-packs').textContent = `题库包 ${summary.enabledPackCount} 个`;
-    document.getElementById('strip-wrong').textContent = `共享错题 ${summary.wrongCount} 道`;
+    document.getElementById('strip-wrong').textContent = summary.dueWrongCount > 0
+      ? `待复习错题 ${summary.dueWrongCount}/${summary.wrongCount} 道`
+      : `共享错题 ${summary.wrongCount} 道`;
     document.getElementById('strip-custom').textContent = `自定义题 ${summary.customCount} 道`;
 
     const badge = document.getElementById('hall-wrong-badge');
@@ -109,14 +113,74 @@
     } else {
       badge.hidden = true;
     }
+    renderGrowthAndMissions();
+  }
+
+  function renderGrowthAndMissions() {
+    if (typeof Profile.getGrowthProfile === 'function') {
+      const growth = Profile.getGrowthProfile(storage);
+      const iconEl = document.getElementById('growth-rank-icon');
+      const titleEl = document.getElementById('growth-rank-title');
+      const metaEl = document.getElementById('growth-rank-meta');
+      const fillEl = document.getElementById('growth-xp-fill');
+      const fpMiniEl = document.getElementById('growth-footprints-mini');
+      if (iconEl) iconEl.textContent = growth.icon;
+      if (titleEl) titleEl.textContent = `Lv.${growth.level} ${growth.title}`;
+      if (metaEl) metaEl.textContent = `${growth.xp} XP · ⭐ ${growth.stars} 颗星 · 还差 ${growth.xpToNext} XP 升级`;
+      if (fillEl) fillEl.style.width = `${growth.progressPct}%`;
+      if (fpMiniEl) {
+        fpMiniEl.innerHTML = growth.gameFootprints.map(g => {
+          const stars = g.masteryStars > 0 ? ' ' + '★'.repeat(g.masteryStars) : '';
+          return `<span class="fp-chip${g.played ? ' is-played' : ''}" title="${escapeHtml(g.name)}：已答 ${g.total} 题">${g.icon} ${escapeHtml(g.name)}${stars}</span>`;
+        }).join('');
+      }
+    }
+
+    if (typeof Profile.getDailyTasks === 'function') {
+      const plan = Profile.getDailyTasks(storage);
+      const pillEl = document.getElementById('mission-progress-pill');
+      const hintEl = document.getElementById('mission-bonus-hint');
+      const listEl = document.getElementById('daily-mission-list');
+      if (pillEl) pillEl.textContent = `${plan.completedCount}/${plan.totalCount}`;
+      if (hintEl) {
+        hintEl.textContent = plan.allCompleted
+          ? '🎉 今日 3 项专属任务全部达成！额外 +50 XP & ⭐+2 已到账！'
+          : '全部完成额外奖 +50 XP & ⭐+2';
+      }
+      if (listEl) {
+        listEl.innerHTML = plan.tasks.map(t => `
+          <div class="mission-card${t.done ? ' is-done' : ''}">
+            <div>
+              <div class="mission-card-top">
+                <span class="mission-card-title">${t.icon} ${escapeHtml(t.title)}</span>
+                <span class="mission-reward">+${t.xpReward} XP</span>
+              </div>
+              <p class="mission-card-desc">${escapeHtml(t.desc)}</p>
+            </div>
+            <div class="mission-card-foot">
+              <span class="mission-prog">${t.done ? '✅ 已完成' : `进度 ${t.current}/${t.target}`}</span>
+              <a class="mission-go" href="${escapeHtml(t.href)}">${t.done ? '再玩一局' : '去完成 →'}</a>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
   }
 
   function refreshBackupSummary() {
     const summary = Backup.getBackupSummary(storage);
+    const profCountEl = document.getElementById('sum-profiles');
+    if (profCountEl) profCountEl.textContent = String(summary.profileCount || 1);
+    const activeProfEl = document.getElementById('sum-active-profile');
+    if (activeProfEl) activeProfEl.textContent = summary.activeProfileName || '小队长';
     document.getElementById('sum-block').textContent = summary.blockSummary;
     document.getElementById('sum-island').textContent = summary.islandSummary;
     const autoEl = document.getElementById('sum-autochess');
     if (autoEl) autoEl.textContent = summary.autochessSummary;
+    const meteorEl = document.getElementById('sum-meteor');
+    if (meteorEl) meteorEl.textContent = summary.meteorSummary;
+    const wdEl = document.getElementById('sum-wordduel');
+    if (wdEl) wdEl.textContent = summary.wordDuelSummary;
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 
@@ -143,6 +207,20 @@
         <span>${d.done ? '✓' : (d.isToday ? '今日' : '·')}</span>
       </div>
     `).join('');
+
+    const fpListEl = document.getElementById('growth-footprints-list');
+    if (fpListEl && typeof Profile.getGrowthProfile === 'function') {
+      const growth = Profile.getGrowthProfile(storage);
+      fpListEl.innerHTML = growth.gameFootprints.map(g => `
+        <div class="footprint-card${g.played ? ' is-played' : ''}">
+          <div>
+            <strong>${g.icon} ${escapeHtml(g.name)}</strong>
+            <small>${g.total > 0 ? `已答 ${g.total} 题 · 首对率 ${g.firstTryRate ?? 0}%` : '暂未探索'}</small>
+          </div>
+          <strong>${g.masteryStars > 0 ? '★'.repeat(g.masteryStars) + '☆'.repeat(3 - g.masteryStars) : '☆☆☆'}</strong>
+        </div>
+      `).join('');
+    }
 
     document.getElementById('badge-wall-list').innerHTML = summary.achievements.map(a => `
       <div class="badge-card${a.unlocked ? ' is-unlocked' : ''}">
@@ -210,11 +288,13 @@
     }
 
     // 1. 学情概览
+    const firstTryText = summary.overallFirstTryRate === null ? '—' : `${summary.overallFirstTryRate}%`;
     document.getElementById('overview-daily-text').textContent =
-      `今日已答 ${summary.dailyTotal} / ${summary.dailyGoal} 题（答对 ${summary.dailyCorrect} 题）`;
-    document.getElementById('overview-daily-sub').textContent = summary.goalReached
+      `今日有效答题 ${summary.dailyEffectiveTotal} / ${summary.dailyGoal} 题（首次答对 ${summary.dailyFirstTryCorrect} 题）`;
+    document.getElementById('overview-daily-sub').textContent = (summary.goalReached
       ? '今日学习目标已达成，太棒了！'
-      : `再答 ${Math.max(0, summary.dailyGoal - summary.dailyTotal)} 题就能完成今日目标。`;
+      : `再答 ${Math.max(0, summary.dailyGoal - summary.dailyTotal)} 题就能完成今日目标。`) +
+      ` · 累计首次正确率 ${firstTryText} · 到期复习 ${summary.dueWrongCount} 题`;
     const goalSelect = document.getElementById('daily-goal-select');
     if (Array.from(goalSelect.options).some(opt => Number(opt.value) === summary.dailyGoal)) {
       goalSelect.value = String(summary.dailyGoal);
@@ -222,8 +302,10 @@
 
     const statsEl = document.getElementById('subject-stats-list');
     statsEl.innerHTML = summary.subjects.map(s => {
-      const rateText = s.rate === null ? '暂未作答' : `${s.rate}% (${s.correct}/${s.total})`;
-      const width = s.rate === null ? 0 : s.rate;
+      const rateText = s.firstTryRate === null
+        ? '暂未作答'
+        : `首对 ${s.firstTryRate}% (${s.firstTryCorrect}/${s.firstTryTotal}) · 有效 ${s.effectiveTotal}题`;
+      const width = s.firstTryRate === null ? 0 : s.firstTryRate;
       return `
         <div class="subject-card">
           <div class="subject-card-head">
@@ -235,13 +317,63 @@
       `;
     }).join('');
 
+    const weeklyBox = document.getElementById('weekly-report-box');
+    if (weeklyBox && typeof Profile.getWeeklyReport === 'function') {
+      const report = Profile.getWeeklyReport(storage);
+      const maxDay = Math.max(1, report.byDay.reduce((m, d) => Math.max(m, d.total), 0));
+      const deltaFt = report.deltaFirstTryRate !== null
+        ? ` (${report.deltaFirstTryRate >= 0 ? '+' : ''}${report.deltaFirstTryRate}%)`
+        : '';
+      const deltaTot = report.prevWeekTotal > 0
+        ? ` (${report.deltaTotal >= 0 ? '+' : ''}${report.deltaTotal})`
+        : '';
+      weeklyBox.innerHTML = `
+        <div class="weekly-metrics">
+          <div class="weekly-metric"><small>学习天数</small><strong>${report.activeDays}/7 天</strong></div>
+          <div class="weekly-metric"><small>有效答题</small><strong>${report.effectiveTotal} 题${escapeHtml(deltaTot)}</strong></div>
+          <div class="weekly-metric"><small>首次正确率</small><strong>${report.firstTryRate !== null ? report.firstTryRate + '%' : '—'}${escapeHtml(deltaFt)}</strong></div>
+          <div class="weekly-metric"><small>消灭错题</small><strong>${report.wrongCleared} 道</strong></div>
+        </div>
+        <div class="weekly-bars" aria-label="近 7 天答题柱状图">
+          ${report.byDay.map(d => {
+            const h = Math.max(8, Math.round((d.total / maxDay) * 100));
+            return `<div class="weekly-bar-col" title="${d.date}：答 ${d.total} 题，首对率 ${d.firstTryRate ?? '—'}%">
+              <small>${d.total || ''}</small>
+              <div class="weekly-bar-fill${d.goalReached ? ' is-goal' : ''}" style="height:${d.total > 0 ? h : 8}%"></div>
+              <small>周${d.label}</small>
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="weekly-notes">
+          ${report.highlights.map(h => `<div>✨ ${escapeHtml(h)}</div>`).join('')}
+          ${report.suggestions.map(s => `<div>💡 ${escapeHtml(s)}</div>`).join('')}
+        </div>
+      `;
+    }
+
     const weakEl = document.getElementById('weak-tags-list');
-    if (summary.weakTags.length === 0) {
+    const weakPoints = typeof Profile.getWeakKnowledgePoints === 'function'
+      ? Profile.getWeakKnowledgePoints(storage).filter(w => w.masteryLevel !== 'mastered').slice(0, 6)
+      : summary.weakTags;
+    if (weakPoints.length === 0) {
       weakEl.innerHTML = '<span class="sub-note">目前还没有明显薄弱标签，继续保持！</span>';
     } else {
-      weakEl.innerHTML = summary.weakTags.map(t =>
-        `<span class="tag-pill">${escapeHtml(t.subjectLabel)} · ${escapeHtml(t.tag)}（正确率 ${t.rate}%）</span>`
-      ).join('');
+      weakEl.innerHTML = weakPoints.map(t => {
+        const trendText = t.recentTrend === 'up' ? ' · ↗ 进步中' : t.recentTrend === 'down' ? ' · ↘ 需关注' : '';
+        const wrongText = t.wrongInPool > 0 ? ` · 错题本 ${t.wrongInPool} 道` : '';
+        return `
+          <div class="weak-card${t.masteryLevel === 'improving' ? ' is-improving' : ''}">
+            <div class="weak-card-main">
+              <strong><span class="weak-badge">${escapeHtml(t.masteryLabel || '重点突破')}</span>${escapeHtml(t.subjectLabel)} · ${escapeHtml(t.tag)}</strong>
+              <small>首次正确率 ${t.firstTryRate ?? t.rate}%（${t.firstTryCorrect ?? t.correct}/${t.firstTryTotal ?? t.total}）${wrongText}${trendText}</small>
+            </div>
+            <div class="wrong-actions">
+              <a class="mini-btn" href="${escapeHtml(t.recommendedHref || `games/meteor-quiz/?subject=${t.subject}`)}" style="text-decoration:none;border:2px solid #202b4c;background:#ffce53;color:#202b4c;display:inline-flex;align-items:center">🎯 专项练题</a>
+              <button type="button" class="mini-btn" data-ai-weak-subject="${escapeHtml(t.subject)}" data-ai-weak-topic="${escapeHtml(t.tag)}">🤖 AI 变式</button>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     const lockToggle = document.getElementById('parent-lock-toggle');
@@ -256,14 +388,17 @@
     if (wrongPool.length === 0) {
       wrongEl.innerHTML = '<div class="empty-hint">太棒了！目前没有待复习的错题。</div>';
     } else {
+      const nowMs = Date.now();
       wrongEl.innerHTML = wrongPool.map(w => {
         const subjectLabel = Profile.SUBJECT_LABELS[w.subject] || w.subject;
         const sourceLabel = GAME_LABELS[w.sourceGame] || '跨游戏';
         const correctOpt = w.options && w.options[w.answer] ? w.options[w.answer] : '';
+        const isDue = (Number(w.nextReviewAt) || 0) <= nowMs;
+        const reviewBadge = isDue ? '⏰ 待复习' : '📅 明天间隔复习';
         return `
           <div class="list-card">
             <div class="list-card-head">
-              <span class="list-card-meta">${escapeHtml(subjectLabel)} · ${escapeHtml(w.tag || '巩固')} · 来自${escapeHtml(sourceLabel)} · 错 ${w.wrongCount} 次 · 连对 ${w.rightStreak || 0}/2</span>
+              <span class="list-card-meta">${escapeHtml(subjectLabel)} · ${escapeHtml(w.tag || '巩固')} · 来自${escapeHtml(sourceLabel)} · 错 ${w.wrongCount} 次 · 连对 ${w.rightStreak || 0}/2 · ${reviewBadge}</span>
               <button type="button" class="mini-btn" data-master-id="${escapeHtml(w.id)}">已掌握</button>
             </div>
             <div class="list-card-prompt">${escapeHtml(w.prompt)}</div>
@@ -396,7 +531,9 @@
         renderProfileDialog();
         renderGradeBar();
         refreshHallStrip();
-        setStatus(profileStatusEl, '已切换小玩家档案！年级题库与打卡进度已同步更新。', false);
+        setStatus(profileStatusEl, '已切换小玩家档案！年级题库、游戏存档与打卡进度已独立切换。', false);
+      } else {
+        setStatus(profileStatusEl, res.error || '切换档案失败', true);
       }
       return;
     }
@@ -436,7 +573,13 @@
   });
 
   document.getElementById('parent-lock-toggle').addEventListener('change', e => {
-    const enabled = Profile.setParentLockEnabled(storage, e.target.checked);
+    const targetVal = e.target.checked;
+    const enabled = Profile.setParentLockEnabled(storage, targetVal);
+    if (enabled !== targetVal) {
+      e.target.checked = enabled;
+      setStatus(parentStatusEl, Profile.getLastSaveError() || '保存家长锁设置失败。', true);
+      return;
+    }
     setStatus(parentStatusEl, enabled ? '已开启家长锁：下次进入家长中心需验证算术题。' : '已关闭家长锁。', false);
   });
 
@@ -489,7 +632,10 @@
 
   // 修改每日目标
   document.getElementById('daily-goal-select').addEventListener('change', e => {
-    Profile.setDailyGoal(storage, Number(e.target.value));
+    const ok = Profile.setDailyGoal(storage, Number(e.target.value));
+    if (!ok) {
+      setStatus(parentStatusEl, Profile.getLastSaveError() || '保存每日目标失败。', true);
+    }
     renderParentCenter();
     refreshHallStrip();
   });
@@ -498,7 +644,10 @@
   document.getElementById('wrong-pool-list').addEventListener('click', e => {
     const btn = e.target.closest('[data-master-id]');
     if (!btn) return;
-    Profile.markWrongMastered(storage, btn.dataset.masterId);
+    const ok = Profile.markWrongMastered(storage, btn.dataset.masterId);
+    if (!ok) {
+      setStatus(parentStatusEl, Profile.getLastSaveError() || '标记已掌握失败，请重试。', true);
+    }
     renderParentCenter();
     refreshHallStrip();
   });
@@ -506,10 +655,10 @@
   document.getElementById('custom-q-list').addEventListener('click', e => {
     const btn = e.target.closest('[data-remove-q]');
     if (!btn) return;
-    Profile.removeCustomQuestion(storage, btn.dataset.removeQ);
+    const ok = Profile.removeCustomQuestion(storage, btn.dataset.removeQ);
     renderParentCenter();
     refreshHallStrip();
-    setStatus(parentStatusEl, '已删除该题目。', false);
+    setStatus(parentStatusEl, ok ? '已删除该题目。' : (Profile.getLastSaveError() || '删除题目失败。'), !ok);
   });
 
   // 自定义题库包：导出分享 & 删除
@@ -533,10 +682,10 @@
     }
     const delBtn = e.target.closest('[data-delete-pack]');
     if (delBtn) {
-      Profile.deleteCustomPack(storage, delBtn.dataset.deletePack);
+      const ok = Profile.deleteCustomPack(storage, delBtn.dataset.deletePack);
       renderParentCenter();
       refreshHallStrip();
-      setStatus(packStatusEl, '已删除该自定义题库包。', false);
+      setStatus(packStatusEl, ok ? '已删除该自定义题库包。' : (Profile.getLastSaveError() || '删除题库包失败。'), !ok);
     }
   });
 
@@ -570,6 +719,56 @@
     if (buildPrintSheet()) {
       window.print();
     }
+  });
+
+  // 复制 & 打印每周学习报告
+  const copyWeeklyBtn = document.getElementById('copy-weekly-btn');
+  if (copyWeeklyBtn) {
+    copyWeeklyBtn.addEventListener('click', async () => {
+      if (typeof Profile.getWeeklyReport !== 'function') return;
+      const report = Profile.getWeeklyReport(storage);
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(report.textSummary);
+          copied = true;
+        } catch (_) {}
+      }
+      setStatus(parentStatusEl, copied ? '📋 已复制本周学习报告，可直接发到家庭群！' : report.textSummary, false);
+    });
+  }
+  const printWeeklyBtn = document.getElementById('print-weekly-btn');
+  if (printWeeklyBtn) {
+    printWeeklyBtn.addEventListener('click', () => {
+      if (typeof Profile.getWeeklyReport !== 'function') return;
+      const report = Profile.getWeeklyReport(storage);
+      const sheet = document.getElementById('print-wrong-sheet');
+      sheet.innerHTML = `
+        <h1>PlayLearn 玩学园 · 每周学习报告（${escapeHtml(report.profileName)}）</h1>
+        <p class="print-meta">统计周期：${report.startDate} ~ ${report.endDate} · 学习 ${report.activeDays}/7 天 · 达标 ${report.checkInDays} 天</p>
+        <p><b>有效答题：</b>${report.effectiveTotal} 题　｜　<b>首次正确率：</b>${report.firstTryRate !== null ? report.firstTryRate + '%' : '暂无'}　｜　<b>消灭错题：</b>${report.wrongCleared} 道</p>
+        <p><b>各科表现：</b>${report.bySubject.map(s => `${s.label} ${s.firstTryRate !== null ? s.firstTryRate + '% (' + s.firstTryCorrect + '/' + s.firstTryTotal + ')' : '未练'}`).join('　·　')}</p>
+        <h3>本周亮点</h3>
+        ${report.highlights.map(h => `<p>• ${escapeHtml(h)}</p>`).join('')}
+        <h3>薄弱点与家长建议</h3>
+        ${report.suggestions.map(s => `<p>• ${escapeHtml(s)}</p>`).join('')}
+      `;
+      window.print();
+    });
+  }
+
+  // 薄弱知识点一键跳转 AI 变式巩固
+  document.getElementById('weak-tags-list').addEventListener('click', e => {
+    const btn = e.target.closest('[data-ai-weak-subject]');
+    if (!btn) return;
+    const subj = btn.dataset.aiWeakSubject;
+    const topic = btn.dataset.aiWeakTopic;
+    switchTab('questions');
+    const subjEl = document.getElementById('ai-subject');
+    const topicEl = document.getElementById('ai-topic');
+    if (subjEl) subjEl.value = subj;
+    if (topicEl) topicEl.value = topic;
+    setStatus(parentStatusEl, `已为你填好薄弱知识点「${topic}」，点「⚡ 立即 AI 生成题库包」或「📋 免 Key 复制指令」即可巩固！`, false);
   });
 
   // 单题添加
@@ -650,6 +849,10 @@
     if (!AIEngine) return;
     const saved = AIEngine.saveConfig(storage, readAiFormConfig());
     renderAiConfigPanel();
+    if (saved.saveOk === false) {
+      setStatus(aiConfigStatusEl, `❌ ${saved.saveError || '保存 AI 配置失败'}`, true);
+      return;
+    }
     const ready = AIEngine.isConfigured(storage, saved);
     setStatus(
       aiConfigStatusEl,
@@ -683,6 +886,57 @@
     setStatus(aiConfigStatusEl, '已清空本地 AI 实时缓存题目。', false);
   });
 
+  let pendingAiReview = null;
+
+  function renderAiReviewPanel() {
+    const panel = document.getElementById('ai-review-panel');
+    const listEl = document.getElementById('ai-review-list');
+    const sumEl = document.getElementById('ai-review-summary');
+    if (!panel || !listEl || !sumEl) return;
+    if (!pendingAiReview || pendingAiReview.questions.length === 0) {
+      panel.hidden = true;
+      return;
+    }
+    const qr = pendingAiReview.qualityReport || {};
+    const rejectText = qr.rejectedCount > 0
+      ? ` · 自动拦截 ${qr.rejectedCount} 题（${(qr.reasons || []).join('，')}）`
+      : ' · 全部通过自动验算';
+    sumEl.textContent = `🛡️ 待审核 ${pendingAiReview.questions.length} 题${rejectText}`;
+    listEl.innerHTML = pendingAiReview.questions.map((q, idx) => `
+      <div class="list-card">
+        <div class="list-card-head">
+          <span class="list-card-meta">${escapeHtml(Profile.SUBJECT_LABELS[q.subject] || q.subject)} · ${escapeHtml(q.tag || 'AI出题')}</span>
+          <button type="button" class="mini-btn" data-drop-ai-idx="${idx}">✕ 剔除</button>
+        </div>
+        <div class="list-card-prompt">${escapeHtml(q.prompt)}</div>
+        <div class="list-card-ans">答案：${escapeHtml(q.options[q.answer])}（干扰项：${escapeHtml(q.options.filter((_, i) => i !== q.answer).join(' / '))}）</div>
+        <div class="list-card-exp">${escapeHtml(q.explain || '')}</div>
+      </div>
+    `).join('');
+    panel.hidden = false;
+  }
+
+  function commitAiGeneratedPack(packTitle, questions, qualityReport) {
+    AIEngine.appendCachedQuestions(storage, questions);
+    const created = Profile.createCustomPack(storage, {
+      name: packTitle,
+      questions
+    });
+    if (window.PlayLearnAudio) window.PlayLearnAudio.play('win');
+    renderParentCenter();
+    refreshHallStrip();
+    const rejectInfo = qualityReport && qualityReport.rejectedCount > 0
+      ? `（质量门禁自动拦截 ${qualityReport.rejectedCount} 道问题题）`
+      : '';
+    setStatus(
+      parentStatusEl,
+      created.ok
+        ? `🎉 AI 题库包「${created.pack.name}」（共 ${questions.length} 题）已启用${rejectInfo}！`
+        : `🎉 已将 ${questions.length} 道新题加入 AI 实时缓存${rejectInfo}！`,
+      false
+    );
+  }
+
   async function runDirectAiGeneration({ variantMode }) {
     if (!AIEngine) return;
     const cfg = AIEngine.saveConfig(storage, readAiFormConfig());
@@ -709,7 +963,7 @@
     const varBtn = document.getElementById('ai-wrong-variant-btn');
     genBtn.disabled = true;
     varBtn.disabled = true;
-    setStatus(parentStatusEl, `🤖 正在调用 ${cfg.model} 生成 ${count} 道新题，请稍候（约 5–15 秒）…`, false);
+    setStatus(parentStatusEl, `🤖 正在调用 ${cfg.model} 生成 ${count} 道新题并执行质量校验，请稍候…`, false);
 
     const res = await AIEngine.generateQuestions({
       config: cfg,
@@ -730,23 +984,51 @@
       return;
     }
 
-    // 同步存入 AI 实时缓存 + 命名自定义题库包（立即启用）
-    AIEngine.appendCachedQuestions(storage, res.questions);
     const packTitle = (variantMode ? `AI错题变式·${grade}` : `AI·${grade}·${topicInput || '综合'}`).slice(0, 24);
-    const created = Profile.createCustomPack(storage, {
-      name: packTitle,
-      text: JSON.stringify(res.questions)
+    const reviewToggle = document.getElementById('ai-review-before-save');
+    if (reviewToggle && reviewToggle.checked) {
+      pendingAiReview = { packTitle, questions: res.questions.slice(), qualityReport: res.qualityReport };
+      renderAiReviewPanel();
+      setStatus(
+        parentStatusEl,
+        `🛡️ 已通过质量门禁 ${res.questions.length} 题${res.qualityReport && res.qualityReport.rejectedCount ? `（拦截 ${res.qualityReport.rejectedCount} 题）` : ''}，请在下方预览确认后入包。`,
+        false
+      );
+      return;
+    }
+
+    commitAiGeneratedPack(packTitle, res.questions, res.qualityReport);
+  }
+
+  const aiReviewList = document.getElementById('ai-review-list');
+  if (aiReviewList) {
+    aiReviewList.addEventListener('click', e => {
+      const btn = e.target.closest('[data-drop-ai-idx]');
+      if (!btn || !pendingAiReview) return;
+      const idx = Number(btn.dataset.dropAiIdx);
+      if (idx >= 0 && idx < pendingAiReview.questions.length) {
+        pendingAiReview.questions.splice(idx, 1);
+        renderAiReviewPanel();
+      }
     });
-    if (window.PlayLearnAudio) window.PlayLearnAudio.play('win');
-    renderParentCenter();
-    refreshHallStrip();
-    setStatus(
-      parentStatusEl,
-      created.ok
-        ? `🎉 AI 成功生成 ${res.questions.length} 道新题！已保存为题库包「${created.pack.name}」并立即启用，四款游戏马上可抽到。`
-        : `🎉 AI 成功生成 ${res.questions.length} 道新题并加入实时缓存！`,
-      false
-    );
+  }
+  const aiReviewConfirm = document.getElementById('ai-review-confirm-btn');
+  if (aiReviewConfirm) {
+    aiReviewConfirm.addEventListener('click', () => {
+      if (!pendingAiReview || pendingAiReview.questions.length === 0) return;
+      const { packTitle, questions, qualityReport } = pendingAiReview;
+      pendingAiReview = null;
+      renderAiReviewPanel();
+      commitAiGeneratedPack(packTitle, questions, qualityReport);
+    });
+  }
+  const aiReviewCancel = document.getElementById('ai-review-cancel-btn');
+  if (aiReviewCancel) {
+    aiReviewCancel.addEventListener('click', () => {
+      pendingAiReview = null;
+      renderAiReviewPanel();
+      setStatus(parentStatusEl, '已取消本次 AI 题目入包。', false);
+    });
   }
 
   document.getElementById('ai-generate-btn').addEventListener('click', () => runDirectAiGeneration({ variantMode: false }));
@@ -852,15 +1134,20 @@
     reader.onload = () => {
       try {
         const res = Backup.importBackup(storage, String(reader.result || ''), { mode });
+        renderProfileButton();
+        renderGradeBar();
         refreshBackupSummary();
         refreshHallStrip();
         if (mode === 'questions-only') {
-          setStatus(backupStatusEl, `导入完成：新增 ${res.addedQuestions} 道自定义题，当前共 ${res.totalQuestions} 题。`, false);
+          setStatus(backupStatusEl, `导入完成：新增 ${res.addedQuestions} 道自定义题到当前档案，当前共 ${res.totalQuestions} 题。`, false);
         } else {
           const parts = [];
           if (res.restoredBlock) parts.push('方块学园');
           if (res.restoredIsland) parts.push('精灵岛冒险');
           if (res.restoredAutochess) parts.push('精灵自走棋');
+          if (res.restoredMeteor) parts.push('知识流星雨');
+          if (res.restoredWordDuel) parts.push('单词大战');
+          if (res.restoredProfiles > 1) parts.push(`${res.restoredProfiles} 个小玩家档案`);
           parts.push(res.totalQuestions + ' 道自定义题');
           setStatus(backupStatusEl, '恢复成功：已导入 ' + parts.join('、') + '。', false);
         }

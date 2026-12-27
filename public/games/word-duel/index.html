@@ -94,7 +94,10 @@
             <div class="mini-row" id="home-dir-grid">
               <button type="button" class="chip-btn is-selected" data-dir="en2zh">英译中</button>
               <button type="button" class="chip-btn" data-dir="zh2en">中译英</button>
-              <button type="button" class="chip-btn" data-dir="mix">混合</button>
+              <button type="button" class="chip-btn" data-dir="listen">🎧 听音辨词</button>
+              <button type="button" class="chip-btn" data-dir="spell">✍️ 拼写辨析</button>
+              <button type="button" class="chip-btn" data-dir="ladder">🏆 多阶段进阶</button>
+              <button type="button" class="chip-btn" data-dir="mix">综合混合</button>
             </div>
             <div class="mini-row" id="home-stage-grid" style="margin-top:6px"></div>
           </div>
@@ -106,6 +109,10 @@
             <label class="handicap-check">
               <input type="checkbox" id="chk-handicap">
               <span>🎁 亲子让步：蓝方伤害 1.2x</span>
+            </label>
+            <label class="handicap-check">
+              <input type="checkbox" id="chk-tabletop">
+              <span>🔄 平板面对面：双人对坐翻转橙方题板</span>
             </label>
           </div>
         </div>
@@ -138,8 +145,20 @@
           <div class="hud-sub" id="p2-sub">连对 0/10 · 得分 0</div>
         </div>
 
+        <button id="btn-pause-battle" type="button" class="circle-btn" title="暂停 / 恢复 (P)">⏸ 暂停</button>
         <button id="btn-audio-battle" type="button" class="circle-btn">🔊</button>
       </header>
+
+      <div id="pause-overlay" class="pause-overlay" hidden>
+        <div class="pause-card">
+          <h2>⏸ 对决已暂停</h2>
+          <p>休息一下吧，随时可以继续当前血量与连击！</p>
+          <div class="res-actions">
+            <button id="btn-resume-battle" type="button" class="metal-btn action-primary">▶ 继续对决</button>
+            <button id="btn-pause-home" type="button" class="metal-btn">🏠 返回选关</button>
+          </div>
+        </div>
+      </div>
 
       <!-- 中部对射战场 -->
       <div class="battlefield" id="battlefield">
@@ -166,6 +185,7 @@
         <div class="quiz-panel blue-panel" id="panel-p1">
           <div class="panel-toast" id="toast-p1" hidden>答对了！</div>
           <div class="word-head">
+            <div class="stage-pill" id="p1-stage-tag">英译中</div>
             <div class="word-main" id="p1-word">apple</div>
             <div class="word-sub-row">
               <span id="p1-word-sub">1年级 · 水果</span>
@@ -179,6 +199,7 @@
         <div class="quiz-panel orange-panel" id="panel-p2">
           <div class="panel-toast" id="toast-p2" hidden>答对了！</div>
           <div class="word-head">
+            <div class="stage-pill" id="p2-stage-tag">英译中</div>
             <div class="word-main" id="p2-word">mouth</div>
             <div class="word-sub-row">
               <span id="p2-word-sub">1年级 · 身体</span>

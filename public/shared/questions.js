@@ -1391,10 +1391,17 @@
       }).catch(() => {});
     }
 
-    // 1. 优先 45% 概率复现“错题通缉”题目（强化记忆）
-    if (wrongQueue.length > 0 && rng() < 0.45) {
-      const idx = Math.floor(rng() * wrongQueue.length);
-      const picked = Object.assign({}, wrongQueue[idx], { isWrongReview: true });
+    const nowMs = options.now instanceof Date
+      ? options.now.getTime()
+      : (typeof options.now === 'number' ? options.now : Date.now());
+    const dueWrongQueue = wrongQueue
+      .filter(w => (Number(w.nextReviewAt) || 0) <= nowMs)
+      .sort((a, b) => (a.nextReviewAt || 0) - (b.nextReviewAt || 0) || (b.wrongCount || 1) - (a.wrongCount || 1));
+
+    // 1. 优先 45% 概率复现已到期的“错题间隔复习”题目（未到期错题不频繁打扰）
+    if (dueWrongQueue.length > 0 && rng() < 0.45) {
+      const idx = Math.floor(rng() * Math.min(3, dueWrongQueue.length));
+      const picked = Object.assign({}, dueWrongQueue[idx], { isWrongReview: true });
       return shuffleOptions(picked, rng);
     }
 

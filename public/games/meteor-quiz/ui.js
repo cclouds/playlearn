@@ -61,6 +61,7 @@
         stopLoop();
         return;
       }
+      if (engine.state.paused) return;
       const res = engine.tick(0.25);
       if (res && res.impact) {
         playSfx('wrong');
@@ -78,6 +79,19 @@
     $('pill-time').textContent = `⏱️ ${formatTime(s.timeLeft)}`;
     $('pill-shields').textContent = s.shields > 0 ? '🛡️'.repeat(s.shields) : '💔';
     $('pill-score').textContent = `⭐ ${s.score}`;
+    const pauseBtn = $('btn-pause');
+    if (pauseBtn) {
+      pauseBtn.hidden = s.phase !== 'playing';
+      pauseBtn.textContent = s.paused ? '▶ 继续' : '⏸ 暂停';
+    }
+    const pauseOverlay = $('pause-overlay');
+    if (pauseOverlay) {
+      pauseOverlay.hidden = !(s.phase === 'playing' && s.paused);
+      if (!pauseOverlay.hidden) {
+        const meta = $('pause-meta');
+        if (meta) meta.textContent = `当前得分 ${s.score} · ${s.combo} 连击 · 剩余时间 ${formatTime(s.timeLeft)}`;
+      }
+    }
   }
 
   function renderReady() {
@@ -201,7 +215,11 @@
 
     if (Profile) {
       const summary = Profile.getSummary(window.localStorage);
-      $('end-daily').textContent = `今日学习目标进度：${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉 已达标！' : ''}`;
+      const growth = typeof Profile.getGrowthProfile === 'function' ? Profile.getGrowthProfile(window.localStorage) : null;
+      const plan = typeof Profile.getDailyTasks === 'function' ? Profile.getDailyTasks(window.localStorage) : null;
+      const extra = growth ? ` · ${growth.icon} Lv.${growth.level} ${growth.title} (${growth.xp} XP)` : '';
+      const taskNote = plan ? ` · 今日任务 ${plan.completedCount}/${plan.totalCount}` : '';
+      $('end-daily').textContent = `今日学习目标：${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉 已达标' : ''}${taskNote}${extra}`;
     }
   }
 
@@ -257,14 +275,55 @@
 
   $('btn-config').addEventListener('click', () => {
     stopLoop();
+    engine.state.paused = false;
     engine.state.phase = 'ready';
     renderFrame();
   });
 
-  // 实体键盘快捷键：数字键 1-4 / A-D 选答案，口算模式直接敲 0-9 / Backspace / Enter，空格键放脉冲
+  const pauseBtn = $('btn-pause');
+  if (pauseBtn) {
+    pauseBtn.addEventListener('click', () => {
+      engine.togglePause();
+      renderFrame();
+    });
+  }
+  const resumeBtn = $('btn-resume');
+  if (resumeBtn) {
+    resumeBtn.addEventListener('click', () => {
+      engine.resume();
+      renderFrame();
+    });
+  }
+  const pauseQuitBtn = $('btn-pause-quit');
+  if (pauseQuitBtn) {
+    pauseQuitBtn.addEventListener('click', () => {
+      stopLoop();
+      engine.state.paused = false;
+      engine.state.phase = 'ready';
+      renderFrame();
+    });
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && engine.state.phase === 'playing' && !engine.state.paused) {
+      engine.pause();
+      renderFrame();
+    }
+  });
+
+  // 实体键盘快捷键：数字键 1-4 / A-D 选答案，口算模式直接敲 0-9 / Backspace / Enter，空格键放脉冲，P/Esc 暂停恢复
   window.addEventListener('keydown', e => {
     if (engine.state.phase !== 'playing') return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+    const lowerKey = String(e.key || '').toLowerCase();
+    if (lowerKey === 'escape' || (lowerKey === 'p' && !document.querySelector('#q-options .pl-spellpad'))) {
+      e.preventDefault();
+      engine.togglePause();
+      renderFrame();
+      return;
+    }
+    if (engine.state.paused) return;
 
     if (e.code === 'Space') {
       const pulseBtn = $('btn-pulse');
@@ -332,13 +391,18 @@
     Audio.bindToggleButton($('btn-audio'));
   }
 
-  // 支持从大厅错题本点击「一键错题突击」直达开局
-  const urlMode = new URLSearchParams(window.location.search).get('mode');
+  // 支持从大厅错题本或薄弱点推荐直达开局（?mode=wrong / ?subject=math）
+  const params = new URLSearchParams(window.location.search);
+  const urlMode = params.get('mode');
+  const urlSubject = params.get('subject');
   if (urlMode === 'wrong') {
     engine.setPreferences({ subjectFilter: 'wrong' });
     if (!launchRun({ subjectFilter: 'wrong' })) {
       renderFrame();
     }
+  } else if (urlSubject && ['all', 'chinese', 'math', 'english', 'science'].includes(urlSubject)) {
+    engine.setPreferences({ subjectFilter: urlSubject });
+    renderFrame();
   } else {
     renderFrame();
   }

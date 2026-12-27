@@ -180,14 +180,67 @@ body {
 }
 
 /* Battle HUD */
+.battle-frame { position: relative; }
 .hud-bar {
   display: grid;
-  grid-template-columns: auto 1fr 1fr auto;
+  grid-template-columns: auto 1fr 1fr auto auto;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 14px;
   background: linear-gradient(180deg, #2b3447, #1b2230);
   border-bottom: 2px solid #475569;
+}
+
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(9, 13, 22, .82);
+  backdrop-filter: blur(4px);
+}
+
+.pause-card {
+  width: min(360px, 88vw);
+  padding: 22px;
+  border-radius: 18px;
+  border: 2.5px solid #64748b;
+  background: #1d2433;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+}
+
+.pause-card h2 { margin: 0; color: var(--gold); font-size: 22px; }
+.pause-card p { margin: 0; color: #cbd5e1; font-size: 14px; }
+
+.stage-pill {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(251, 191, 36, .16);
+  border: 1px solid rgba(251, 191, 36, .45);
+  color: #fde68a;
+}
+
+.quiz-panel.is-tabletop {
+  transform: rotate(180deg);
+}
+
+.key-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, .65);
+  border: 1px solid #64748b;
+  font-size: 11px;
+  color: #cbd5e1;
+  vertical-align: middle;
 }
 
 .hud-fighter { display: grid; gap: 4px; }
@@ -514,8 +567,9 @@ body {
 @media (max-width: 760px) {
   .home-panel { grid-template-columns: 1fr; }
   .diff-grid { grid-template-columns: repeat(2, 1fr); }
-  .hud-bar { grid-template-columns: 1fr 1fr; }
-  .hud-bar .circle-btn { display: none; }
+  .hud-bar { grid-template-columns: auto 1fr 1fr auto; }
+  .hud-bar #btn-audio-battle { display: none; }
+  .key-badge { display: none; }
   .battlefield { height: 112px; grid-template-columns: 82px 1fr 82px; padding: 0 8px; }
   .soldier-body { width: 56px; height: 56px; font-size: 28px; }
   .dual-panels { grid-template-columns: 1fr; }

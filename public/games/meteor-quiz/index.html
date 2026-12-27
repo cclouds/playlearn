@@ -45,6 +45,7 @@
         <span id="pill-time" class="pill time">⏱️ 03:00</span>
         <span id="pill-shields" class="pill shields">🛡️🛡️🛡️</span>
         <span id="pill-score" class="pill score">⭐ 0</span>
+        <button id="btn-pause" class="quiet" type="button" hidden>⏸ 暂停</button>
         <button id="btn-audio" class="quiet" type="button">🔊 音效</button>
       </div>
     </header>
@@ -109,7 +110,18 @@
         <p id="q-prompt" class="q-prompt"></p>
         <button id="q-speak" class="speak-btn" type="button" hidden>🔊 听发音 / 慢速切换</button>
         <div id="q-options" class="q-options"></div>
-        <p class="kbd-hint">⌨️ 电脑快捷键：数字键 1–4 选答案 · 口算直接敲数字+回车 · 空格键放彩虹脉冲</p>
+        <p class="kbd-hint">⌨️ 电脑快捷键：数字键 1–4 选答案 · 口算直接敲数字+回车 · 空格键放彩虹脉冲 · P/Esc 暂停</p>
+      </div>
+
+      <div id="pause-overlay" class="pause-overlay" hidden>
+        <div class="card pause-card">
+          <h2>⏸ 挑战已暂停</h2>
+          <p class="sub" id="pause-meta">流星已静止，休息好随时继续！</p>
+          <div class="end-actions">
+            <button id="btn-resume" class="start-btn" type="button">▶ 继续挑战</button>
+            <button id="btn-pause-quit" class="quiet-lg" type="button">⚙️ 返回准备界面</button>
+          </div>
+        </div>
       </div>
     </section>
 

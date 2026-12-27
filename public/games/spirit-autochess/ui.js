@@ -412,8 +412,8 @@
       fightBtn.disabled = false;
       fightBtn.textContent = '↻ 再来一局';
     } else if (s.phase === 'battle') {
-      fightBtn.disabled = true;
-      fightBtn.textContent = '⚔️ 战斗进行中…';
+      fightBtn.disabled = false;
+      fightBtn.textContent = s.battlePaused ? '▶ 继续战斗' : '⏸ 暂停战斗';
     } else {
       fightBtn.disabled = s.board.length === 0;
       fightBtn.textContent = `⚔️ 开始第 ${s.round} 关战斗`;
@@ -565,6 +565,12 @@
       renderAll();
       return;
     }
+    if (engine.state.phase === 'battle') {
+      engine.toggleBattlePause();
+      playSfx('click');
+      renderAll();
+      return;
+    }
     selected = null;
     const res = engine.startBattle();
     if (!res.ok) {
@@ -574,6 +580,13 @@
     playSfx('click');
     renderAll();
     startBattleLoop();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && engine.state.phase === 'battle' && !engine.state.battlePaused) {
+      engine.pauseBattle();
+      renderAll();
+    }
   });
 
   $('btn-speed').addEventListener('click', () => {
