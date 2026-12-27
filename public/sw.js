@@ -1,16 +1,20 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v2.6';
+const CACHE_NAME = 'playlearn-cache-v2.7';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './hall.css',
   './hall.js',
   './icon.svg',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
   './castle.svg',
   './island.svg',
   './autochess.svg',
   './meteor.svg',
   './manifest.webmanifest',
+  './shared/touch-pwa.css',
   './shared/questions.js',
   './shared/profile.js',
   './shared/ai-engine.js',

@@ -52,6 +52,27 @@ test('PlayLearnAudio persists mute state and degrades safely without Web Audio',
   assert.equal(Audio.toggleMuted(storage), false);
   assert.equal(Audio.isMuted(storage), false);
   // Node 环境无 window.AudioContext，应安全返回 false 而不抛异常
+  assert.equal(Audio.unlock(), false);
   assert.equal(Audio.play('victory', storage), false);
+  assert.equal(Audio.play('win', storage), false);
   assert.ok(Audio.PRESETS.includes('correct') && Audio.PRESETS.includes('dice'));
+});
+
+test('all HTML pages include iOS/iPadOS PWA metadata, touch icon, and touch-pwa stylesheet', () => {
+  assert.ok(fs.existsSync(path.join(publicDir, 'apple-touch-icon.png')));
+  assert.ok(fs.existsSync(path.join(publicDir, 'shared', 'touch-pwa.css')));
+  const pages = [
+    'index.html',
+    'games/block-academy/index.html',
+    'games/island-adventure/index.html',
+    'games/spirit-autochess/index.html',
+    'games/meteor-quiz/index.html'
+  ];
+  for (const rel of pages) {
+    const html = fs.readFileSync(path.join(publicDir, rel), 'utf8');
+    assert.ok(html.includes('viewport-fit=cover'), `${rel} missing viewport-fit=cover`);
+    assert.ok(html.includes('apple-touch-icon.png'), `${rel} missing apple-touch-icon.png`);
+    assert.ok(html.includes('apple-mobile-web-app-title'), `${rel} missing apple-mobile-web-app-title`);
+    assert.ok(html.includes('touch-pwa.css'), `${rel} missing touch-pwa.css`);
+  }
 });

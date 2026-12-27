@@ -885,21 +885,56 @@
 
   let deferredInstallPrompt = null;
   const installBtn = document.getElementById('install-pwa-btn');
+  const iosInstallDialog = document.getElementById('ios-install-dialog');
+  const closeIosInstallBtn = document.getElementById('close-ios-install-btn');
+  const iosInstallOkBtn = document.getElementById('ios-install-ok-btn');
+
+  function isStandaloneMode() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+      || window.navigator.standalone === true;
+  }
+
+  function isIosOrIpadDevice() {
+    const ua = navigator.userAgent || '';
+    const isIpadDesktopUa = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    return /iPhone|iPad|iPod/i.test(ua) || isIpadDesktopUa;
+  }
+
+  if (installBtn && isIosOrIpadDevice() && !isStandaloneMode()) {
+    installBtn.textContent = '📲 添加到主屏幕';
+    installBtn.hidden = false;
+  }
+
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    if (installBtn) installBtn.hidden = false;
+    if (installBtn) {
+      installBtn.textContent = '📲 安装应用';
+      installBtn.hidden = false;
+    }
   });
   if (installBtn) {
     installBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      try {
-        await deferredInstallPrompt.userChoice;
-      } catch (_) {}
-      deferredInstallPrompt = null;
-      installBtn.hidden = true;
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          await deferredInstallPrompt.userChoice;
+        } catch (_) {}
+        deferredInstallPrompt = null;
+        installBtn.hidden = true;
+        return;
+      }
+      if (iosInstallDialog) {
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+        iosInstallDialog.showModal();
+      }
     });
+  }
+  if (closeIosInstallBtn && iosInstallDialog) {
+    closeIosInstallBtn.addEventListener('click', () => iosInstallDialog.close());
+  }
+  if (iosInstallOkBtn && iosInstallDialog) {
+    iosInstallOkBtn.addEventListener('click', () => iosInstallDialog.close());
   }
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;

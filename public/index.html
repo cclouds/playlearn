@@ -2,12 +2,18 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<meta name="format-detection" content="telephone=no">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>PlayLearn · 玩学园</title>
+<link rel="stylesheet" href="shared/touch-pwa.css">
 <link rel="stylesheet" href="hall.css">
 </head>
 <body>
@@ -66,7 +72,7 @@
 <p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
 <strong>发射拦截 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 2.6 · 444 道全年级题库 + AI 自动出题引擎</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 2.7 · iPad/iPhone 沉浸式触屏 PWA + AI 自动出题</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -329,6 +335,21 @@
     <button type="submit" class="primary-btn">验证并进入</button>
   </form>
   <p class="backup-status" id="lock-status" role="status" aria-live="polite"></p>
+</dialog>
+
+<dialog id="ios-install-dialog" aria-labelledby="ios-install-title">
+  <div class="dialog-head">
+    <h2 id="ios-install-title">📲 安装到 iPad / iPhone 桌面</h2>
+    <button type="button" class="dialog-close" id="close-ios-install-btn" aria-label="关闭">✕</button>
+  </div>
+  <p class="sub-note">无需 App Store 审核，3 步即可像原生 iPad App 一样全屏、离线畅玩：</p>
+  <ol class="ios-steps">
+    <li><span class="ios-step-num">1</span><span>请使用苹果自带 <b>Safari 浏览器</b> 打开本页面，点击顶部或底部的 <b>「分享 ⬆️」</b> 按钮（带向上箭头的方框图标）。</span></li>
+    <li><span class="ios-step-num">2</span><span>在弹出的菜单中向上滑动，找到并点击 <b>「添加到主屏幕 ➕」</b>。</span></li>
+    <li><span class="ios-step-num">3</span><span>点击右上角 <b>「添加」</b>，桌面即出现「玩学园」图标，之后直接点图标即可全屏无地址栏运行！</span></li>
+  </ol>
+  <p class="ios-tip-note">💡 提示：离线缓存已自动开启，首次打开后断网也能继续玩；iPad 建议横屏体验《方块学园》与《精灵自走棋》。</p>
+  <button type="button" class="primary-btn" id="ios-install-ok-btn">我知道了</button>
 </dialog>
 
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>

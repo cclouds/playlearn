@@ -2,6 +2,15 @@
 
 本项目遵循语义化版本记录关键演进。
 
+## [2.7.0] - 2026-12-27
+
+### 新增与优化
+- **iPad / iPhone 沉浸式触屏与 Safari PWA 深度适配**：
+  - 生成高清 `apple-touch-icon.png`（180×180）及 `icon-192.png` / `icon-512.png`，统一为大厅与四款游戏补齐 `viewport-fit=cover`、`apple-mobile-web-app-status-bar-style`、`apple-mobile-web-app-title` 与 `format-detection` 标签。
+  - 新增共享样式 [touch-pwa.css](public/shared/touch-pwa.css)：全面适配刘海/灵动岛安全区（`env(safe-area-inset-*)`）、消除移动端 300ms 点击延迟、禁用双击缩放与误选中文本、防止 iOS 输入框自动放大，并为 iPad 触屏放大答题按钮热区。
+  - 增强 `PlayLearnAudio` 首次触屏静默解锁 Web Audio 与 `speechSynthesis` 语音列表，避免 iPad/iPhone Safari 首次无声。
+  - 大厅自动识别 iPad / iPhone Safari 浏览器并展示 **「📲 添加到主屏幕」** 3 步可视化指引弹窗。
+
 ## [2.6.0] - 2026-12-26
 
 ### 新增

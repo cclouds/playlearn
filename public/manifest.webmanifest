@@ -1,7 +1,7 @@
 {
   "name": "PlayLearn 玩学园",
   "short_name": "玩学园",
-  "description": "面向家庭的零依赖亲子学习游戏厅：方块学园、精灵岛冒险与跨游戏共享题库。",
+  "description": "面向小学 1-6 年级家庭的零依赖亲子学习游戏厅：方块学园、精灵岛冒险、精灵自走棋与知识流星雨。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -14,6 +14,18 @@
       "src": "icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

@@ -104,8 +104,50 @@
       playTone(ctx, 659.25, 0.09, 0.1, 'triangle', 0.14);
       playTone(ctx, 783.99, 0.18, 0.12, 'triangle', 0.15);
       playTone(ctx, 1046.5, 0.29, 0.28, 'triangle', 0.16);
+    },
+    win(ctx) {
+      PRESETS.victory(ctx);
     }
   };
+
+  let unlocked = false;
+  function unlock() {
+    const ctx = getAudioContext();
+    if (ctx) {
+      try {
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          ctx.resume().catch(() => {});
+        }
+        // iOS Safari 首次触屏播放 1 采样静音缓冲区以彻底解锁 Web Audio
+        if (!unlocked && typeof ctx.createBuffer === 'function' && typeof ctx.createBufferSource === 'function') {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+          unlocked = true;
+        }
+      } catch (_) {}
+    }
+    if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.getVoices === 'function') {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch (_) {}
+    }
+    return unlocked;
+  }
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const onFirstGesture = function () {
+      unlock();
+      document.removeEventListener('touchstart', onFirstGesture, true);
+      document.removeEventListener('pointerdown', onFirstGesture, true);
+      document.removeEventListener('keydown', onFirstGesture, true);
+    };
+    document.addEventListener('touchstart', onFirstGesture, true);
+    document.addEventListener('pointerdown', onFirstGesture, true);
+    document.addEventListener('keydown', onFirstGesture, true);
+  }
 
   function play(kind, customStorage) {
     if (isMuted(customStorage)) return false;
@@ -143,6 +185,7 @@
     isMuted,
     setMuted,
     toggleMuted,
+    unlock,
     play,
     bindToggleButton
   };
