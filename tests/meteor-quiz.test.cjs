@@ -95,16 +95,12 @@ test('wrong-question blitz mode only draws wrongPool questions and ends with vic
   assert.equal(engine.state.phase, 'playing');
   assert.equal(engine.state.meteor.question.id, 'wrong-q-1');
 
-  // 第 1 次答对：连对 1/2，仍在错题本
+  // 完成当前到期错题复习：推进至第 1 阶（1 天后复查），本日到期队列清空即胜利结束
   const r1 = engine.submitAnswer(engine.state.meteor.question.answer);
   assert.equal(r1.correct, true);
-  assert.equal(r1.ended, false);
-  assert.equal(Profile.getWrongPool(storage).length, 1);
-
-  // 第 2 次答对：连对 2/2 移出错题本，错题本清零直接胜利结束！
-  const r2 = engine.submitAnswer(engine.state.meteor.question.answer);
-  assert.equal(r2.correct, true);
-  assert.equal(r2.ended, true);
+  assert.equal(r1.ended, true);
   assert.equal(engine.state.endReason, 'wrong-cleared');
-  assert.equal(Profile.getWrongPool(storage).length, 0);
+  assert.equal(Profile.getDueWrongPool(storage).length, 0);
+  assert.equal(Profile.getWrongPool(storage)[0].reviewStage, 1);
+  assert.equal(Profile.getWrongPool(storage)[0].intervalDays, 1);
 });

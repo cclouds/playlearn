@@ -1375,6 +1375,13 @@
       : [];
     const recentIds = new Set(options.recentIds || []);
     const targetGrade = inferGradeFromPacks(options.enabledPacks);
+    const profileApi = (typeof globalThis !== 'undefined' && globalThis.PlayLearnProfile)
+      || (typeof require === 'function' && typeof module === 'object' && module.exports ? (() => { try { return require('./profile.js'); } catch (_) { return null; } })() : null);
+    let effectiveLevel = options.level;
+    if (effectiveLevel === undefined && profileApi && options.storage && typeof profileApi.getAdaptiveDifficulty === 'function') {
+      const ad = profileApi.getAdaptiveDifficulty(options.storage, subject);
+      if (ad && Number.isInteger(ad.level)) effectiveLevel = ad.level;
+    }
 
     // 0. 读取 AI 实时缓存题池，并在配置了大模型且开启自动补题时静默后台预取新题
     const aiApi = (typeof globalThis !== 'undefined' && globalThis.PlayLearnAI) || null;
@@ -1414,15 +1421,15 @@
 
     // 2. 动态互动题：数学 40% 按年级动态出题；语文 28% 古诗字块拼图；英语 20% 听音选词 + 20% 听音拼词
     if (subject === 'math' && rng() < 0.4) {
-      const dynamic = generateDynamicMath(rng, options.level, targetGrade);
-      dynamic.level = options.level ?? 1;
+      const dynamic = generateDynamicMath(rng, effectiveLevel, targetGrade);
+      dynamic.level = effectiveLevel ?? 1;
       if (!options.blocked?.has(dynamic.id) && !recentIds.has(dynamic.id)) {
         return shuffleOptions(dynamic, rng);
       }
     }
     if (subject === 'chinese' && rng() < 0.28) {
       const poetryTile = generateDynamicPoetryTile(rng);
-      poetryTile.level = options.level ?? 1;
+      poetryTile.level = effectiveLevel ?? 1;
       if (!options.blocked?.has(poetryTile.id) && !recentIds.has(poetryTile.id)) {
         return shuffleOptions(poetryTile, rng);
       }
@@ -1431,13 +1438,13 @@
       const roll = rng();
       if (roll < 0.2) {
         const listening = generateDynamicListening(rng);
-        listening.level = options.level ?? 1;
+        listening.level = effectiveLevel ?? 1;
         if (!options.blocked?.has(listening.id) && !recentIds.has(listening.id)) {
           return shuffleOptions(listening, rng);
         }
       } else if (roll < 0.4) {
         const spelling = generateDynamicSpelling(rng);
-        spelling.level = options.level ?? 1;
+        spelling.level = effectiveLevel ?? 1;
         if (!options.blocked?.has(spelling.id) && !recentIds.has(spelling.id)) {
           return shuffleOptions(spelling, rng);
         }
@@ -1449,8 +1456,8 @@
     const available = pool.filter(q => !options.blocked?.has(q.id));
     const fresh = available.filter(q => !recentIds.has(q.id));
     const choices = fresh.length ? fresh : available;
-    const matched = choices.filter(q => (q.level ?? 1) === options.level ||
-      (options.level !== undefined && q.id.startsWith('custom-')));
+    const matched = choices.filter(q => (q.level ?? 1) === effectiveLevel ||
+      (effectiveLevel !== undefined && q.id.startsWith('custom-')));
     const candidates = matched.length ? matched : choices;
     const picked = candidates[Math.floor(rng() * candidates.length)];
     return shuffleOptions(picked, rng);

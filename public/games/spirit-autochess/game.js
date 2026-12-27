@@ -511,12 +511,16 @@
         ? (Profile.getDueWrongPool ? Profile.getDueWrongPool(this.storage, chosenSubject) : Profile.getWrongPool(this.storage, chosenSubject))
         : [];
 
+      const adaptiveLevel = Profile && this.storage && typeof Profile.getAdaptiveDifficulty === 'function'
+        ? Profile.getAdaptiveDifficulty(this.storage, chosenSubject).level
+        : undefined;
       const q = Questions.pickQuestion(chosenSubject, {
         rng: this.rng,
         storage: this.storage,
         enabledPacks,
         customQuestions,
         wrongQueue,
+        level: adaptiveLevel,
         recentIds: this.state.recentQuestionIds
       });
       this.state.recentQuestionIds.push(q.id);

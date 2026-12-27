@@ -756,18 +756,38 @@
       const pool = this.state.wrongPool;
       const idx = pool.findIndex(item => item.id === q.id && item.role === role);
       if (isCorrect && independent && (idx < 0 || !q.isWrongReview)) return;
-      const item = idx < 0 ? { ...q, role, wrongCount: 0, rightStreak: 0 } : pool.splice(idx, 1)[0];
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const srsDays = (Profile && Array.isArray(Profile.SRS_INTERVAL_DAYS))
+        ? Profile.SRS_INTERVAL_DAYS
+        : [1, 3, 7, 14, 30];
+      const item = idx < 0
+        ? { ...q, role, wrongCount: 0, rightStreak: 0, reviewStage: 0 }
+        : pool.splice(idx, 1)[0];
+      const curStage = Number.isInteger(item.reviewStage) ? item.reviewStage : (Number(item.rightStreak) || 0);
       if (!isCorrect) {
         item.wrongCount++;
         item.rightStreak = 0;
+        item.reviewStage = Math.max(0, curStage - 1);
+        item.intervalDays = 0;
+        const tomorrow = new Date();
+        tomorrow.setHours(24, 0, 0, 0);
+        item.tomorrow = tomorrow.getTime();
+        item.after = (this.state.learning[role].count || 0) + 3;
       } else if (independent) {
-        item.rightStreak++;
-        if (item.rightStreak >= 2) return;
+        const isDue = !item.tomorrow || now >= item.tomorrow ||
+          (curStage === 0 && (this.state.learning[role].count || 0) >= (item.after || 0));
+        if (isDue) {
+          const nextStage = curStage + 1;
+          item.reviewStage = nextStage;
+          item.rightStreak = nextStage;
+          if (nextStage > srsDays.length) return;
+          const days = srsDays[nextStage - 1];
+          item.intervalDays = days;
+          item.tomorrow = now + days * dayMs;
+          item.after = (this.state.learning[role].count || 0) + 3;
+        }
       }
-      const tomorrow = new Date();
-      tomorrow.setHours(24, 0, 0, 0);
-      item.tomorrow = tomorrow.getTime();
-      item.after = (this.state.learning[role].count || 0) + 3;
       pool.push(item);
     }
 

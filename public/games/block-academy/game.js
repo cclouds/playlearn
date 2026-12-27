@@ -585,12 +585,16 @@
         }
       }
       const enabledPacks = Profile && this.storage ? Profile.getEnabledPacks(this.storage) : undefined;
+      const adaptiveLevel = Profile && this.storage && typeof Profile.getAdaptiveDifficulty === 'function'
+        ? Profile.getAdaptiveDifficulty(this.storage, subject).level
+        : undefined;
       const q = Questions.pickQuestion(subject, {
         rng: this.rng,
         storage: this.storage,
         enabledPacks,
         customQuestions,
         wrongQueue,
+        level: adaptiveLevel,
         recentIds: this.state.recentQuestionIds
       });
       this.state.recentQuestionIds.push(q.id);
@@ -680,17 +684,33 @@
 
     updateWrongPool(q, isCorrect) {
       const idx = this.state.wrongPool.findIndex((w) => w.id === q.id);
+      const nowMs = Date.now();
+      const srsDays = (Profile && Array.isArray(Profile.SRS_INTERVAL_DAYS))
+        ? Profile.SRS_INTERVAL_DAYS
+        : [1, 3, 7, 14, 30];
+      const dayMs = 24 * 60 * 60 * 1000;
       if (isCorrect) {
         if (idx >= 0) {
-          this.state.wrongPool[idx].rightStreak = (this.state.wrongPool[idx].rightStreak || 0) + 1;
-          if (this.state.wrongPool[idx].rightStreak >= 2) {
-            this.state.wrongPool.splice(idx, 1);
+          const item = this.state.wrongPool[idx];
+          if ((Number(item.nextReviewAt) || 0) <= nowMs) {
+            const nextStage = Math.max(0, Number(item.reviewStage) || Number(item.rightStreak) || 0) + 1;
+            item.reviewStage = nextStage;
+            item.rightStreak = (item.rightStreak || 0) + 1;
+            if (nextStage > srsDays.length) {
+              this.state.wrongPool.splice(idx, 1);
+            } else {
+              item.nextReviewAt = nowMs + srsDays[nextStage - 1] * dayMs;
+            }
           }
         }
       } else {
         if (idx >= 0) {
-          this.state.wrongPool[idx].wrongCount += 1;
-          this.state.wrongPool[idx].rightStreak = 0;
+          const item = this.state.wrongPool[idx];
+          const prevStage = Math.max(0, Number(item.reviewStage) || Number(item.rightStreak) || 0);
+          item.wrongCount += 1;
+          item.rightStreak = 0;
+          item.reviewStage = Math.max(0, prevStage - 1);
+          item.nextReviewAt = nowMs;
         } else {
           this.state.wrongPool.push({
             id: q.id,
@@ -702,7 +722,9 @@
             explain: q.explain,
             speakText: q.speakText,
             wrongCount: 1,
-            rightStreak: 0
+            rightStreak: 0,
+            reviewStage: 0,
+            nextReviewAt: nowMs
           });
         }
       }

@@ -24,6 +24,7 @@
     <button type="button" id="open-profile-btn" class="profile-btn">🧢 小队长 ▾</button>
     <button type="button" id="install-pwa-btn" hidden>安装应用</button>
     <button type="button" id="btn-audio">🔊 音效</button>
+    <button type="button" id="open-photo-btn">📸 拍照出题</button>
     <button type="button" id="open-parent-btn">家长中心 <em class="badge" id="hall-wrong-badge" hidden>0</em></button>
     <button type="button" id="open-backup-btn">存档与题库</button>
     <button type="button" id="open-help-btn">玩法说明</button>
@@ -68,6 +69,12 @@
   <div class="mission-grid" id="daily-mission-list"></div>
 </div>
 <section>
+<a href="games/adventure-world/" class="world-featured-card">
+<img src="adventure-world.svg" alt="">
+<div><small>V4.0 统一世界　·　五大王国探索与角色养成</small>
+<h2>🌍 学习冒险大世界</h2>
+<p>五款经典游戏融入同一张冒险地图！选职业、配装备、从地图出发挑战真实关卡赢星级与宝箱。</p>
+<strong>进入大世界 <span>→</span></strong></div></a>
 <a href="games/block-academy/">
 <img src="castle.svg" alt="">
 <div><small>双人同屏　·　策略守城</small>
@@ -98,8 +105,26 @@
 <h2>单词大战</h2>
 <p>3,100+ 个小学至中考分级核心词！蓝橙双轨独立刷词对射，连对升级武器，iPad 亲子同屏超爽。</p>
 <strong>开启对决 <span>→</span></strong></div></a>
+<a href="games/word-dictation/">
+<img src="word-dictation.svg" alt="">
+<div><small>V3.1 听音拼写　·　错词智能复习</small>
+<h2>🎧 单词听写训练</h2>
+<p>听发音独立拼写单词，支持虚拟/实体键盘、慢速重听、无语音降级提示与智能错词复测。</p>
+<strong>开始听写 <span>→</span></strong></div></a>
+<a href="games/my-island/">
+<img src="my-island.svg" alt="">
+<div><small>V3.2 家园养成　·　跨游戏赚金币</small>
+<h2>🏝️ 我的学习小岛</h2>
+<p>全站答题自动攒金币！解锁升级 6 大创意建筑、领养喂养进化宠物，打造专属知识小岛。</p>
+<strong>建设小岛 <span>→</span></strong></div></a>
+<a href="games/tug-of-war/">
+<img src="tug-of-war.svg" alt="">
+<div><small>V3.3 iPad 面对面　·　双年级公平 PK</small>
+<h2>⚔️ 亲子知识拔河</h2>
+<p>家长和孩子各自选不同年级题库面对面双人拔河！双侧触控独立互不干扰，连对猛拉绳索。</p>
+<strong>开启拔河 <span>→</span></strong></div></a>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 3.0 · 跨游戏成长体系 + 每日专属任务 + 间隔复习 + 家长周报</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 4.0 · 学习冒险大世界 + 智能间隔复习（1/3/7/14/30天）+ 拍照出题 + 我的学习小岛</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -121,6 +146,8 @@
     <li><span>精灵自走棋</span><strong id="sum-autochess">读取中…</strong></li>
     <li><span>知识流星雨</span><strong id="sum-meteor">读取中…</strong></li>
     <li><span>单词大战</span><strong id="sum-wordduel">读取中…</strong></li>
+    <li><span>单词听写训练</span><strong id="sum-dictation">读取中…</strong></li>
+    <li><span>亲子知识拔河</span><strong id="sum-tug">读取中…</strong></li>
     <li><span>当前档案自定义题</span><strong id="sum-custom">0 题</strong></li>
   </ul>
   <div class="backup-block">
@@ -147,6 +174,7 @@
     <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">题库包 (<span id="tab-pack-count">1</span>)</button>
     <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">共享错题本 (<span id="tab-wrong-count">0</span>)</button>
     <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">共享题库 (<span id="tab-custom-count">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="photo" role="tab" aria-selected="false">📸 拍照出题</button>
   </div>
 
   <div class="tab-panel" id="panel-overview">
@@ -214,7 +242,7 @@
 
   <div class="tab-panel" id="panel-wrong" hidden>
     <div class="panel-bar">
-      <span class="sub-note">四款游戏答错的题都会汇总到这里，连续答对 2 次自动移出。</span>
+      <span class="sub-note">全站答错的题都会汇总到这里，按 <b>1 / 3 / 7 / 14 / 30 天</b>智能间隔复习（未到期重复作答不跳级，答错自动回退）。</span>
       <div class="wrong-actions">
         <button type="button" class="mini-btn blitz-btn" id="blitz-wrong-btn">☄️ 一键错题突击</button>
         <button type="button" class="mini-btn" id="print-wrong-btn">打印错题本</button>
@@ -271,6 +299,7 @@
             <input id="ai-model" type="text" placeholder="模型名（如 deepseek-chat）" autocomplete="off">
           </div>
           <input id="ai-base-url" type="url" placeholder="接口 Base URL（如 https://api.deepseek.com/v1）" autocomplete="off">
+          <input id="ai-vision-model" type="text" placeholder="可选：拍照识图模型名（如 qwen-vl-plus / glm-4v-flash / gpt-4o-mini，留空自动匹配）" autocomplete="off">
           <input id="ai-api-key" type="password" placeholder="API Key（仅存本机浏览器，Ollama 可留空）" autocomplete="off">
           <label class="ai-toggle-row">
             <input type="checkbox" id="ai-auto-refill" checked>
@@ -342,6 +371,89 @@
     <p class="backup-status" id="parent-status" role="status" aria-live="polite"></p>
     <h3 class="panel-title">已添加的共享题目</h3>
     <div class="item-list" id="custom-q-list"></div>
+  </div>
+
+  <div class="tab-panel" id="panel-photo" hidden>
+    <div class="photo-privacy-box">
+      <strong>🔒 隐私与安全须知</strong>
+      <p class="sub-note" style="margin:4px 0 0">拍摄课本、试卷或错题后，照片先仅在<b>本机浏览器本地预览</b>，绝不会自动上传！请务必检查并遮挡孩子姓名、学号、学校、手机号等个人隐私信息（可使用下方「🖍️ 涂抹遮挡」直接涂黑），只有勾选确认并点击上传后，才会发送至您自己在家长中心配置的大模型接口。</p>
+    </div>
+
+    <div class="photo-status-row">
+      <span id="photo-vision-status" class="ai-cache-pill">检测模型配置中…</span>
+      <button type="button" class="mini-btn" id="photo-goto-config-btn">⚙️ 去配置识图模型</button>
+    </div>
+
+    <div class="photo-pick-row">
+      <label class="mini-btn ai-gen-btn photo-upload-label">
+        📷 拍照识图
+        <input type="file" id="photo-camera-input" accept="image/*" capture="environment" hidden>
+      </label>
+      <label class="mini-btn photo-upload-label">
+        🖼️ 从相册选择
+        <input type="file" id="photo-album-input" accept="image/*" hidden>
+      </label>
+      <button type="button" class="mini-btn" id="photo-mask-toggle" disabled>🖍️ 开启涂抹遮挡隐私</button>
+      <button type="button" class="mini-btn" id="photo-mask-reset" disabled>↩️ 恢复原图</button>
+      <button type="button" class="mini-btn" id="photo-clear-btn" disabled>🗑️ 清除图片</button>
+    </div>
+
+    <div class="photo-preview-wrap" id="photo-preview-wrap" hidden>
+      <canvas id="photo-preview-canvas" width="640" height="400" aria-label="本地照片预览与隐私涂抹画布"></canvas>
+      <small id="photo-preview-meta" class="sub-note"></small>
+    </div>
+
+    <div class="ai-grid" style="margin-top:8px">
+      <select id="photo-source-type" aria-label="照片类型">
+        <option value="textbook">📘 课本知识点/课后题</option>
+        <option value="paper">📝 试卷/练习册</option>
+        <option value="wrong">❌ 错题/订正题（举一反三）</option>
+      </select>
+      <select id="photo-grade" aria-label="适用年级">
+        <option value="一年级">一年级</option>
+        <option value="二年级">二年级</option>
+        <option value="三年级" selected>三年级</option>
+        <option value="四年级">四年级</option>
+        <option value="五年级">五年级</option>
+        <option value="六年级">六年级</option>
+      </select>
+      <select id="photo-subject" aria-label="识别学科">
+        <option value="all">自动识别学科</option>
+        <option value="chinese">语文</option>
+        <option value="math">数学</option>
+        <option value="english">英语</option>
+        <option value="science">科学</option>
+      </select>
+      <select id="photo-count" aria-label="生成题量">
+        <option value="3">约 3 题</option>
+        <option value="5" selected>约 5 题</option>
+        <option value="8">约 8 题</option>
+      </select>
+    </div>
+    <input id="photo-note" type="text" placeholder="可选补充说明（如：重点围绕图片第 2 题出同类变式题）" maxlength="60" style="margin-top:8px;width:100%">
+
+    <label class="ai-toggle-row" style="margin-top:10px;background:#fff4d6;padding:8px 10px;border-radius:10px;border:1.5px solid #d98c00">
+      <input type="checkbox" id="photo-privacy-confirm">
+      <span>✅ 我已检查预览图，确认已遮挡姓名/学号/联系方式等个人隐私信息，并同意将当前图片上传至已配置的大模型服务识别。</span>
+    </label>
+
+    <div class="ai-action-row" style="margin-top:8px">
+      <button type="button" class="primary-btn" id="photo-generate-btn" disabled>🚀 确认上传并识图生成题目</button>
+    </div>
+
+    <p class="backup-status" id="photo-status" role="status" aria-live="polite"></p>
+
+    <div id="photo-review-panel" class="ai-review-panel" hidden>
+      <div class="panel-bar" style="margin-bottom:8px">
+        <strong id="photo-review-summary">🛡️ 识别结果审核（可逐题修改后再入库）</strong>
+        <div class="wrong-actions">
+          <button type="button" class="mini-btn ai-gen-btn" id="photo-save-btn">✅ 确认入库并启用</button>
+          <button type="button" class="mini-btn" id="photo-cancel-btn">取消</button>
+        </div>
+      </div>
+      <input id="photo-pack-name" type="text" placeholder="题库包名称（如：拍照错题·第3单元）" maxlength="24" style="width:100%;margin-bottom:8px">
+      <div id="photo-review-list" class="item-list"></div>
+    </div>
   </div>
 </dialog>
 

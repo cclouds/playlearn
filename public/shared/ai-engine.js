@@ -18,56 +18,63 @@
       name: 'DeepSeek（深度求索）',
       baseUrl: 'https://api.deepseek.com/v1',
       model: 'deepseek-chat',
+      visionModel: '',
       requiresKey: true,
-      note: '性价比极高，支持浏览器直连'
+      note: '文本出题性价比极高；拍照识图请改用通义千问 VL / 智谱 GLM-4V / OpenAI 4o'
     },
     {
       id: 'qwen',
       name: '通义千问（阿里云百炼）',
       baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
       model: 'qwen-plus',
+      visionModel: 'qwen-vl-plus',
       requiresKey: true,
-      note: '中文语文古诗与小学数学表现优秀'
+      note: '支持 qwen-vl-plus 拍照识图，中文语文与小学数学表现优秀'
     },
     {
       id: 'zhipu',
       name: '智谱 GLM',
       baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
       model: 'glm-4-flash',
+      visionModel: 'glm-4v-flash',
       requiresKey: true,
-      note: 'glm-4-flash 速度快、成本极低'
+      note: '支持 glm-4v-flash 拍照识图，速度快成本低'
     },
     {
       id: 'kimi',
       name: 'Kimi（月之暗面）',
       baseUrl: 'https://api.moonshot.cn/v1',
       model: 'moonshot-v1-8k',
+      visionModel: 'moonshot-v1-8k-vision-preview',
       requiresKey: true,
-      note: '中文理解与解析详尽'
+      note: '支持 vision-preview 拍照识图，中文解析详尽'
     },
     {
       id: 'openai',
       name: 'OpenAI',
       baseUrl: 'https://api.openai.com/v1',
       model: 'gpt-4o-mini',
+      visionModel: 'gpt-4o-mini',
       requiresKey: true,
-      note: '英语出题表现优异'
+      note: '原生多模态识图，英语与综合出题表现优异'
     },
     {
       id: 'ollama',
       name: '本地 Ollama（免费离线）',
       baseUrl: 'http://localhost:11434/v1',
       model: 'qwen2.5:7b',
+      visionModel: 'qwen2.5vl:7b',
       requiresKey: false,
-      note: '零 API 费用，需本机启动 Ollama 并允许跨域'
+      note: '零费用本机运行，拍照识图需拉取 qwen2.5vl 或 llava 等视觉模型'
     },
     {
       id: 'custom',
       name: '自定义 OpenAI 兼容接口',
       baseUrl: '',
       model: '',
+      visionModel: '',
       requiresKey: false,
-      note: '支持任意代理/中转/自建兼容接口'
+      note: '支持任意代理/中转/自建 OpenAI 兼容多模态接口'
     }
   ];
 
@@ -117,6 +124,7 @@
       provider: 'deepseek',
       baseUrl: 'https://api.deepseek.com/v1',
       model: 'deepseek-chat',
+      visionModel: '',
       apiKey: '',
       autoRefill: true
     };
@@ -127,6 +135,7 @@
       provider: String(saved.provider || 'deepseek'),
       baseUrl: String(saved.baseUrl || '').trim(),
       model: String(saved.model || '').trim(),
+      visionModel: String(saved.visionModel || '').trim(),
       apiKey: String(saved.apiKey || '').trim(),
       autoRefill: saved.autoRefill !== false
     };
@@ -138,6 +147,7 @@
       provider: String(partial.provider ?? current.provider).trim() || 'custom',
       baseUrl: String(partial.baseUrl ?? current.baseUrl).trim().replace(/\/+$/, ''),
       model: String(partial.model ?? current.model).trim(),
+      visionModel: String(partial.visionModel ?? current.visionModel ?? '').trim(),
       apiKey: String(partial.apiKey ?? current.apiKey).trim(),
       autoRefill: partial.autoRefill !== undefined ? Boolean(partial.autoRefill) : current.autoRefill
     };
@@ -559,6 +569,204 @@
     };
   }
 
+  // V3.5 拍照识图出题：检测模型视觉能力、构造真实多模态请求并复用质量门禁
+  const VISION_MODEL_PATTERN = /(?:^|[-_/:.])(?:vl|vision|4o|4\.1|4\.5|4v|4\.5v|gemini|claude-3|claude-4|llava|pixtral|minicpm-v|internvl|qwen2\.5vl|qwen2-vl|qwen-vl|kimi-vl|omni|multimodal|o1|o3|o4)/i;
+  const TEXT_ONLY_MODEL_PATTERN = /^(?:deepseek-chat|deepseek-reasoner|deepseek-coder|gpt-3\.5-turbo|qwen-turbo|qwen-plus|qwen-max|glm-4-flash|glm-4-plus|glm-4-air|moonshot-v1-8k|moonshot-v1-32k|moonshot-v1-128k)$/i;
+
+  function checkVisionSupport(storage, overrideCfg) {
+    const cfg = overrideCfg || loadConfig(storage);
+    if (!cfg.baseUrl || !/^https?:\/\//i.test(cfg.baseUrl)) {
+      return {
+        supported: false,
+        code: 'unconfigured',
+        model: '',
+        reason: '尚未配置大模型接口。请先在家长中心「共享题库 → ⚙️ 配置大模型接口」填写 Base URL 与 API Key（或本地 Ollama）。'
+      };
+    }
+    const preset = PROVIDERS.find(p => p.id === cfg.provider);
+    const needKey = preset ? preset.requiresKey : !isLocalUrl(cfg.baseUrl);
+    if (needKey && !cfg.apiKey) {
+      return {
+        supported: false,
+        code: 'unconfigured',
+        model: cfg.visionModel || cfg.model || '',
+        reason: '缺少 API Key。请先在家长中心配置有效 API Key（仅保存在本机浏览器，不会随备份导出）。'
+      };
+    }
+
+    const explicitVision = String(cfg.visionModel || '').trim();
+    const baseModel = String(cfg.model || '').trim();
+    const presetVision = preset && preset.visionModel ? preset.visionModel : '';
+    const candidate = explicitVision || (VISION_MODEL_PATTERN.test(baseModel) ? baseModel : (presetVision || baseModel));
+
+    if (!candidate) {
+      return {
+        supported: false,
+        code: 'unconfigured',
+        model: '',
+        reason: '请填写支持识图的视觉模型名称（如 qwen-vl-plus / glm-4v-flash / gpt-4o-mini / qwen2.5vl:7b）。'
+      };
+    }
+
+    // 明确已知纯文本模型且用户未单独指定识图模型时，提前拦截并给出清晰指引
+    if (!explicitVision && TEXT_ONLY_MODEL_PATTERN.test(candidate)) {
+      return {
+        supported: false,
+        code: 'vision-unsupported',
+        model: candidate,
+        reason: `当前模型「${candidate}」为纯文本模型，不支持识图。请切换为支持视觉的厂商或填写识图模型名（如通义千问 qwen-vl-plus、智谱 glm-4v-flash、OpenAI gpt-4o-mini、Kimi moonshot-v1-8k-vision-preview 或本地 Ollama qwen2.5vl:7b）。`
+      };
+    }
+    if (!explicitVision && !VISION_MODEL_PATTERN.test(candidate) && cfg.provider === 'deepseek') {
+      return {
+        supported: false,
+        code: 'vision-unsupported',
+        model: candidate,
+        reason: `DeepSeek 当前接口模型「${candidate}」不支持图片输入。请切换到通义千问（qwen-vl-plus）、智谱（glm-4v-flash）、OpenAI（gpt-4o-mini）或支持视觉的自定义接口。`
+      };
+    }
+
+    return {
+      supported: true,
+      code: 'ok',
+      model: candidate,
+      reason: `已就绪（识图模型：${candidate}）`
+    };
+  }
+
+  function buildVisionMessages(opts) {
+    const o = opts || {};
+    const grade = String(o.grade || '三年级').trim();
+    const subject = o.subject || 'all';
+    const subjectDesc = subject === 'all'
+      ? '自动识别图片中每道题所属学科（语文/数学/英语/科学）'
+      : `优先按「${SUBJECT_NAMES[subject] || subject}」学科整理`;
+    const count = Math.min(15, Math.max(1, Number(o.count) || 5));
+    const sourceType = o.sourceType === 'wrong'
+      ? '错题本/订正题（请基于图中错题提炼考点，并生成原题整理或举一反三的同类巩固题）'
+      : (o.sourceType === 'paper' ? '试卷/练习册页面' : '课本知识点/课后题');
+    const note = String(o.note || '').trim();
+
+    const system = [
+      '你是中国小学 1-6 年级全科教研与识图出题专家。',
+      '请仔细识别用户上传的课本、试卷或错题照片中的文字、算式与考点，并整理/改编为清晰、严谨、适合小学生练习的四选一单选题。',
+      '请严格忽略图片中可能残留的姓名、学号、班级、家长签字等个人隐私信息，绝不在生成题干中复述任何隐私信息。',
+      '请严格只输出一个 JSON 数组，不要输出任何开场白或额外说明。',
+      '每个对象必须包含字段：subject("chinese"|"math"|"english"|"science"), tag(2-6字知识点标签), prompt(清晰完整题干), options(长度严格为4且互不相同的字符串数组，第1项 options[0] 必须是唯一正确答案), answer(固定填0), explain(简明解题思路), hints(长度为2的提示数组)。',
+      '请务必逐题验算数学算式，确保答案 100% 准确。'
+    ].join('\n');
+
+    const textLines = [
+      `图片类型：${sourceType}。`,
+      `适用年级：小学【${grade}】；学科要求：${subjectDesc}；目标题量：约 ${count} 道单选题。`
+    ];
+    if (note) textLines.push(`家长补充要求：${note}。`);
+    textLines.push('如果图片字迹模糊或题目不足目标数量，只输出能清晰识别并确保准确的题目，严禁胡编乱造。只输出纯 JSON 数组。');
+
+    return [
+      { role: 'system', content: system },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: textLines.join('\n') },
+          { type: 'image_url', image_url: { url: String(o.imageDataUrl || '') } }
+        ]
+      }
+    ];
+  }
+
+  async function generateQuestionsFromPhoto(opts) {
+    const o = opts || {};
+    if (o.confirmedUpload !== true) {
+      return {
+        ok: false,
+        code: 'unconfirmed',
+        error: '上传前请先勾选确认：已遮挡照片中的个人隐私信息并同意上传到已配置的大模型服务。'
+      };
+    }
+    const imageDataUrl = String(o.imageDataUrl || '').trim();
+    if (!/^data:image\/(?:png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)) {
+      return {
+        ok: false,
+        code: 'invalid-image',
+        error: '请先拍照或从相册选择一张有效图片（支持 JPG / PNG / WebP）。'
+      };
+    }
+
+    const baseConfig = o.config || loadConfig(o.storage);
+    const support = checkVisionSupport(o.storage, baseConfig);
+    if (!support.supported) {
+      return {
+        ok: false,
+        code: support.code,
+        error: support.reason
+      };
+    }
+
+    const effectiveConfig = Object.assign({}, baseConfig, { model: support.model });
+    const messages = buildVisionMessages(o);
+    const res = await callChatCompletion({
+      config: effectiveConfig,
+      messages,
+      maxTokens: o.maxTokens || 2600,
+      temperature: o.temperature ?? 0.4,
+      timeoutMs: o.timeoutMs || 55000,
+      fetchImpl: o.fetchImpl
+    });
+
+    if (!res.ok) {
+      const errStr = String(res.error || '');
+      if (/(?:image_url|vision|multimodal|not support|unknown variant|invalid.*content|does not exist|model.*not found)/i.test(errStr)) {
+        return {
+          ok: false,
+          code: 'vision-unsupported',
+          error: `已配置的模型「${support.model}」不支持识图或接口拒绝了图片输入（${errStr}）。请在家长中心切换支持视觉的模型（如 qwen-vl-plus / glm-4v-flash / gpt-4o-mini）。`
+        };
+      }
+      return res;
+    }
+
+    const parser = Profile && typeof Profile.parseBatchQuestions === 'function'
+      ? Profile.parseBatchQuestions
+      : null;
+    if (!parser) {
+      return { ok: false, error: '缺少题库解析模块 PlayLearnProfile' };
+    }
+
+    const parsed = parser(res.content, o.rng);
+    const audited = auditQuestionBatch(parsed.items, {
+      subject: o.subject,
+      existingPrompts: o.existingPrompts
+    });
+    const filtered = audited.accepted.map((q, idx) => Object.assign({}, q, {
+      id: `photo-${Date.now().toString(36)}-${idx}-${Math.floor((o.rng ? o.rng() : Math.random()) * 1e5)}`,
+      tag: q.tag && q.tag !== '家长出题' ? q.tag : '拍照识图',
+      source: 'photo-ai'
+    }));
+
+    if (filtered.length === 0) {
+      const rejectHint = audited.qualityReport.reasons.length > 0
+        ? `（质量门禁拦截：${audited.qualityReport.reasons.join('，')}）`
+        : '';
+      return {
+        ok: false,
+        code: 'quality-rejected',
+        error: `图片已识别，但生成的题目未通过质量审核${rejectHint}，建议拍摄更清晰的局部题目后重试。`,
+        rawPreview: res.content.slice(0, 200),
+        qualityReport: audited.qualityReport
+      };
+    }
+
+    return {
+      ok: true,
+      questions: filtered,
+      qualityReport: audited.qualityReport,
+      latencyMs: res.latencyMs,
+      model: res.model || support.model,
+      errors: parsed.errors
+    };
+  }
+
   function getCachedQuestions(storage, subject) {
     if (!storage || typeof storage.getItem !== 'function') return [];
     const list = safeParse(storage.getItem(getCacheKey(storage)));
@@ -671,11 +879,14 @@
     clearConfig,
     isConfigured,
     buildGenerationMessages,
+    buildVisionMessages,
+    checkVisionSupport,
     evaluateArithmeticExpression,
     validateGeneratedQuestion,
     auditQuestionBatch,
     testConnection,
     generateQuestions,
+    generateQuestionsFromPhoto,
     getCachedQuestions,
     appendCachedQuestions,
     clearCachedQuestions,

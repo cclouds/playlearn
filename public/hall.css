@@ -198,6 +198,18 @@ dialog::backdrop{background:#14183380}
 .badge-body strong{font-size:14px}
 .badge-body small{font-size:12px;color:#51607a;font-weight:500}
 .badge-prog{font-size:11px;font-weight:800;color:#16766b}
+.world-featured-card{border-color:#6651ce;background:linear-gradient(135deg,#fffef8,#f3eeff)}
+.photo-privacy-box{padding:10px 12px;border-radius:12px;border:2px solid #d98c00;background:#fff8e1;margin-bottom:10px}
+.photo-status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.photo-pick-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.photo-upload-label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.photo-preview-wrap{display:grid;gap:6px;padding:10px;border:2px dashed #8a94a6;border-radius:14px;background:#faf8f2;justify-items:center}
+#photo-preview-canvas{max-width:100%;height:auto;border-radius:10px;border:2px solid #202b4c;background:#fff;touch-action:none}
+#photo-preview-canvas.is-masking{cursor:crosshair;box-shadow:0 0 0 3px #d98c00}
+.photo-edit-card{display:grid;gap:6px;padding:10px;border:2px solid #202b4c;border-radius:12px;background:#fff}
+.photo-edit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.photo-edit-card input,.photo-edit-card select{padding:6px 8px;border:1.5px solid #cbd2df;border-radius:8px;font-size:13px;width:100%}
+.diff-pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;background:#ede7ff;color:#4a35a8;margin-left:6px}
 .print-only{display:none}
 
 @media(max-width:700px){header small{display:none}header b{font-size:21px}header{gap:10px;flex-wrap:wrap}.hall-actions{gap:6px}button{font-size:13px;padding:5px 11px}section{grid-template-columns:1fr;gap:24px;margin:22px 0}header,main{width:90%}section div{padding:18px}h1{margin-top:0}p{font-size:15px}h2{font-size:25px}.subject-grid,.form-row,.pack-grid,.badge-grid,.mission-grid,.footprint-grid,.weekly-metrics{grid-template-columns:1fr}}

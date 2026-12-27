@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="我的学习小岛">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>我的学习小岛 · PlayLearn</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-group">
+    <a class="top-link" href="../../">← 大厅</a>
+    <strong style="font-size:17px">🏝️ 我的学习小岛</strong>
+    <span class="top-link" id="profile-chip">🧢 小队长</span>
+  </div>
+  <div class="topbar-group">
+    <span class="coin-pill" id="coin-balance">🪙 0 金币</span>
+    <button type="button" class="top-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="island-stage" aria-label="我的学习小岛全景">
+    <div class="stage-hud">
+      <span class="hud-chip" id="hud-prosperity">✨ 小岛繁荣度 25</span>
+      <span class="hud-chip" id="hud-counts">🏡 建筑 1/6 · 🐾 宠物 0/5</span>
+    </div>
+    <div class="island-land"></div>
+    <div id="island-canvas-items"></div>
+  </section>
+
+  <section class="action-bar">
+    <div>
+      <strong>🎯 跨游戏答题自动赚金币</strong>
+      <div style="font-size:12px;color:#51607a">在玩学园任意游戏首次答题都会自动存入金币，也可以直接在这里答题！</div>
+    </div>
+    <div class="topbar-group">
+      <select id="quiz-subject-select" class="top-btn" aria-label="选择答题学科">
+        <option value="all">随机四科</option>
+        <option value="chinese">语文</option>
+        <option value="math">数学</option>
+        <option value="english">英语</option>
+        <option value="science">科学</option>
+      </select>
+      <button type="button" class="primary-btn" id="btn-earn-coins">🪙 答题赚金币</button>
+    </div>
+  </section>
+
+  <div id="island-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn is-active" data-tab="buildings">🏡 建设建筑</button>
+    <button type="button" class="tab-btn" data-tab="pets">🐾 领养与喂宠</button>
+    <button type="button" class="tab-btn" data-tab="decorations">🌈 小岛装扮</button>
+  </div>
+
+  <section class="grid" id="panel-buildings"></section>
+  <section class="grid" id="panel-pets" hidden></section>
+  <section class="grid" id="panel-decorations" hidden></section>
+</main>
+
+<dialog id="quiz-dialog" aria-labelledby="quiz-meta">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <strong id="quiz-meta">答题赚金币</strong>
+    <button type="button" class="top-btn" id="quiz-close-btn">✕ 关闭</button>
+  </div>
+  <p id="quiz-prompt" style="font-size:18px;font-weight:900;margin:8px 0"></p>
+  <div class="quiz-opts" id="quiz-options"></div>
+  <p id="quiz-feedback" style="font-size:14px;font-weight:800;min-height:22px"></p>
+  <button type="button" class="primary-btn" id="quiz-next-btn" hidden>下一题继续赚金币 →</button>
+</dialog>
+
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade1-starter.js"></script>
+<script src="../../shared/packs/grade2-bridge.js"></script>
+<script src="../../shared/packs/grade4-preview.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/packs/poetry-idiom.js"></script>
+<script src="../../shared/packs/math-thinking.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

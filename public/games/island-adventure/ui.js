@@ -470,16 +470,21 @@
     } else {
       wrongList.innerHTML = st.wrongPool.map(w => {
         const s = Data.SUBJECTS[w.subject];
-        const left = Math.max(0, w.after - (st.learning[w.role].count || 0));
-        let schedule = '下次遇到这科时复习';
-        if (Date.now() < w.tomorrow) {
-          if (w.rightStreak) schedule = '明天起复习';
-          else if (left) schedule = '再做 ' + left + ' 题或明天复习';
+        const stage = Number.isInteger(w.reviewStage) ? w.reviewStage : (w.rightStreak || 0);
+        const left = Math.max(0, (w.after || 0) - (st.learning[w.role].count || 0));
+        let schedule = '到期可复习';
+        if (w.tomorrow && Date.now() < w.tomorrow) {
+          if (stage > 0) {
+            const remainDays = Math.max(1, Math.ceil((w.tomorrow - Date.now()) / (24 * 60 * 60 * 1000)));
+            schedule = `${remainDays} 天后间隔复查`;
+          } else if (left) {
+            schedule = '再做 ' + left + ' 题或明天复习';
+          }
         }
         return `
           <div class="wrong-item">
             <b>${w.role === 'child' ? '孩子' : '家长'} · ${s.icon} [${escapeHtml(w.tag || s.name)}]</b> ${escapeHtml(w.prompt)}
-            <div>${schedule} · 独立答对 ${w.rightStreak}/2 · 答错 ${w.wrongCount} 次</div>
+            <div>${schedule} · 记忆阶段 ${stage}/5（1/3/7/14/30天） · 答错 ${w.wrongCount} 次</div>
             <details><summary>查看答案和解析</summary>${escapeHtml(w.options[w.answer])} · ${escapeHtml(w.explain)}</details>
           </div>
         `;

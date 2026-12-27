@@ -15,6 +15,8 @@
     spiritAutochess: 'playlearn-autochess-save-v1',
     meteorQuiz: 'playlearn-meteor-save-v1',
     wordDuel: 'playlearn-word-duel-v2-save',
+    wordDictation: 'playlearn-dictation-save-v1',
+    tugOfWar: 'playlearn-tug-of-war-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1',
     profilesMeta: 'playlearn-profiles-meta-v1'
@@ -24,7 +26,9 @@
     ['islandAdventure', STORAGE_KEYS.islandAdventure, '精灵岛冒险'],
     ['spiritAutochess', STORAGE_KEYS.spiritAutochess, '精灵自走棋'],
     ['meteorQuiz', STORAGE_KEYS.meteorQuiz, '知识流星雨'],
-    ['wordDuel', STORAGE_KEYS.wordDuel, '单词大战']
+    ['wordDuel', STORAGE_KEYS.wordDuel, '单词大战'],
+    ['wordDictation', STORAGE_KEYS.wordDictation, '单词听写训练'],
+    ['tugOfWar', STORAGE_KEYS.tugOfWar, '亲子知识拔河']
   ];
 
   function isPlainObject(value) {
@@ -98,6 +102,8 @@
         spiritAutochess: null,
         meteorQuiz: null,
         wordDuel: null,
+        wordDictation: null,
+        tugOfWar: null,
         customQuestions: [],
         profile: null,
         profilesMeta: null,
@@ -141,6 +147,8 @@
       spiritAutochess: defaultSaves.spiritAutochess,
       meteorQuiz: defaultSaves.meteorQuiz,
       wordDuel: defaultSaves.wordDuel,
+      wordDictation: defaultSaves.wordDictation,
+      tugOfWar: defaultSaves.tugOfWar,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null,
       profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -184,17 +192,35 @@
       wordDuelSummary = best > 0 ? `已通关第 ${best}/5 关` : '已开启战绩';
     }
 
+    let dictationSummary = '暂无记录';
+    if (saves.wordDictation) {
+      const m = Number(saves.wordDictation.totalMastered) || 0;
+      const bs = Number(saves.wordDictation.bestStreak) || 0;
+      dictationSummary = `已掌握 ${m} 词 · 最佳 ${bs} 连对`;
+    }
+
+    let tugSummary = '暂无记录';
+    if (saves.tugOfWar) {
+      const matches = Number(saves.tugOfWar.matches) || 0;
+      const p1w = Number(saves.tugOfWar.p1Wins) || 0;
+      tugSummary = `共 ${matches} 场 · 蓝方胜 ${p1w} 场`;
+    }
+
     return {
       hasBlockAcademy: Boolean(saves.blockAcademy),
       hasIslandAdventure: Boolean(saves.islandAdventure),
       hasSpiritAutochess: Boolean(saves.spiritAutochess),
       hasMeteorQuiz: Boolean(saves.meteorQuiz),
       hasWordDuel: Boolean(saves.wordDuel),
+      hasWordDictation: Boolean(saves.wordDictation),
+      hasTugOfWar: Boolean(saves.tugOfWar),
       blockSummary,
       islandSummary,
       autochessSummary,
       meteorSummary,
-      wordDuelSummary
+      wordDuelSummary,
+      dictationSummary,
+      tugSummary
     };
   }
 
@@ -214,14 +240,18 @@
           islandAdventure: data.islandAdventure,
           spiritAutochess: data.spiritAutochess,
           meteorQuiz: data.meteorQuiz,
-          wordDuel: data.wordDuel
+          wordDuel: data.wordDuel,
+          wordDictation: data.wordDictation,
+          tugOfWar: data.tugOfWar
         }
       : (data.profileSaves[activeId] || {
           blockAcademy: null,
           islandAdventure: null,
           spiritAutochess: null,
           meteorQuiz: null,
-          wordDuel: null
+          wordDuel: null,
+          wordDictation: null,
+          tugOfWar: null
         });
 
     let customQuestionCount = 0;
@@ -347,6 +377,8 @@
         spiritAutochess: defaultSaves.spiritAutochess,
         meteorQuiz: defaultSaves.meteorQuiz,
         wordDuel: defaultSaves.wordDuel,
+        wordDictation: defaultSaves.wordDictation,
+        tugOfWar: defaultSaves.tugOfWar,
         customQuestions: mergedCustom,
         profile,
         profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -491,7 +523,9 @@
         islandAdventure: false,
         spiritAutochess: false,
         meteorQuiz: false,
-        wordDuel: false
+        wordDuel: false,
+        wordDictation: false,
+        tugOfWar: false
       };
 
       for (const [field, baseKey] of GAME_FIELDS) {
@@ -543,6 +577,8 @@
         restoredAutochess: restoredFlags.spiritAutochess,
         restoredMeteor: restoredFlags.meteorQuiz,
         restoredWordDuel: restoredFlags.wordDuel,
+        restoredWordDictation: restoredFlags.wordDictation,
+        restoredTugOfWar: restoredFlags.tugOfWar,
         restoredProfiles,
         addedQuestions: data.customQuestions.length,
         totalQuestions: data.customQuestions.length

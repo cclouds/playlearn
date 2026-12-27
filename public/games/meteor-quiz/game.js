@@ -134,13 +134,26 @@
         const duePool = Profile && this.storage && typeof Profile.getDueWrongPool === 'function'
           ? Profile.getDueWrongPool(this.storage)
           : wrongPool;
-        const activePool = duePool.length > 0 ? duePool : wrongPool;
+        // 若本局开始时存在到期错题，全部复习推进后即结算胜利（未到期题不强刷跳级）
+        if (this.state.wrongRunHadDue && duePool.length === 0) {
+          this.state.meteor = null;
+          return null;
+        }
+        const practicedSet = this.state.earlyPracticedIds || (this.state.earlyPracticedIds = new Set());
+        const activePool = duePool.length > 0
+          ? duePool
+          : wrongPool.filter(w => !practicedSet.has(w.id));
+        if (activePool.length === 0) {
+          this.state.meteor = null;
+          return null;
+        }
         const lastId = this.state.recentQuestionIds[this.state.recentQuestionIds.length - 1];
         const candidates = activePool.length > 1
           ? activePool.filter(w => w.id !== lastId)
           : activePool;
         const chosen = candidates[Math.floor(this.rng() * candidates.length)] || activePool[0];
-        q = Questions.shuffleOptions(Object.assign({}, chosen, { isWrongReview: true }), this.rng);
+        if (duePool.length === 0) practicedSet.add(chosen.id);
+        q = Questions.shuffleOptions(Object.assign({}, chosen, { isWrongReview: true, isEarlyPractice: duePool.length === 0 }), this.rng);
       } else {
         const subject = filter === 'all'
           ? SUBJECTS[Math.floor(this.rng() * SUBJECTS.length)]
@@ -191,6 +204,10 @@
       }
       this.state = createIdleState(this.record);
       this.state.phase = 'playing';
+      if (this.record.preferredSubject === 'wrong' && Profile && this.storage && typeof Profile.getDueWrongPool === 'function') {
+        this.state.wrongRunHadDue = Profile.getDueWrongPool(this.storage).length > 0;
+        this.state.earlyPracticedIds = new Set();
+      }
       this.drawNextMeteor();
       return this.state;
     }

@@ -66,8 +66,17 @@ test('wrong answer enters wrongPool and clears after 2 correct answers', () => {
   const review = engine.state.encounter.question;
   assert.equal(review.id, q.id);
   engine.submitAnswer(review.answer);
-  assert.equal(engine.state.wrongPool[0].rightStreak, 1);
+  assert.equal(engine.state.wrongPool[0].reviewStage, 1);
+  assert.equal(engine.state.wrongPool[0].intervalDays, 1);
   assert.notEqual(engine.drawQuestion('chinese').id, q.id);
+  // 依次到期完成 3/7/14/30 天复查及毕业
+  for (const expectedDays of [3, 7, 14, 30]) {
+    engine.state.wrongPool[0].tomorrow = Date.now() - 1;
+    engine.startEncounter({ subject: 'chinese', kind: 'rocket', hp: 1, rewardCoins: 0 });
+    assert.equal(engine.state.encounter.question.id, q.id);
+    engine.submitAnswer(engine.state.encounter.question.answer);
+    assert.equal(engine.state.wrongPool[0].intervalDays, expectedDays);
+  }
   engine.state.wrongPool[0].tomorrow = Date.now() - 1;
   engine.startEncounter({ subject: 'chinese', kind: 'rocket', hp: 1, rewardCoins: 0 });
   assert.equal(engine.state.encounter.question.id, q.id);

@@ -26,6 +26,10 @@
     'spirit-autochess': '精灵自走棋',
     'meteor-quiz': '知识流星雨',
     'word-duel': '单词大战',
+    'word-dictation': '单词听写训练',
+    'my-island': '我的学习小岛',
+    'tug-of-war': '亲子知识拔河',
+    'adventure-world': '学习冒险大世界',
     shared: '跨游戏'
   };
 
@@ -181,6 +185,10 @@
     if (meteorEl) meteorEl.textContent = summary.meteorSummary;
     const wdEl = document.getElementById('sum-wordduel');
     if (wdEl) wdEl.textContent = summary.wordDuelSummary;
+    const dictEl = document.getElementById('sum-dictation');
+    if (dictEl) dictEl.textContent = summary.dictationSummary || '暂无记录';
+    const tugEl = document.getElementById('sum-tug');
+    if (tugEl) tugEl.textContent = summary.tugSummary || '暂无记录';
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 
@@ -301,15 +309,19 @@
     }
 
     const statsEl = document.getElementById('subject-stats-list');
+    const diffMap = typeof Profile.getAdaptiveDifficulty === 'function'
+      ? Profile.getAdaptiveDifficulty(storage)
+      : {};
     statsEl.innerHTML = summary.subjects.map(s => {
       const rateText = s.firstTryRate === null
         ? '暂未作答'
         : `首对 ${s.firstTryRate}% (${s.firstTryCorrect}/${s.firstTryTotal}) · 有效 ${s.effectiveTotal}题`;
       const width = s.firstTryRate === null ? 0 : s.firstTryRate;
+      const diffLabel = diffMap[s.id] ? diffMap[s.id].label : '常规';
       return `
         <div class="subject-card">
           <div class="subject-card-head">
-            <span>${escapeHtml(s.label)}</span>
+            <span>${escapeHtml(s.label)}<em class="diff-pill">动态难度：${escapeHtml(diffLabel)}</em></span>
             <span>${escapeHtml(rateText)}</span>
           </div>
           <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
@@ -393,12 +405,13 @@
         const subjectLabel = Profile.SUBJECT_LABELS[w.subject] || w.subject;
         const sourceLabel = GAME_LABELS[w.sourceGame] || '跨游戏';
         const correctOpt = w.options && w.options[w.answer] ? w.options[w.answer] : '';
-        const isDue = (Number(w.nextReviewAt) || 0) <= nowMs;
-        const reviewBadge = isDue ? '⏰ 待复习' : '📅 明天间隔复习';
+        const srs = typeof Profile.formatSrsStatus === 'function'
+          ? Profile.formatSrsStatus(w, nowMs)
+          : { stage: w.reviewStage || 0, totalStages: 5, badge: (Number(w.nextReviewAt) || 0) <= nowMs ? '⏰ 待复习' : '📅 间隔复习中' };
         return `
           <div class="list-card">
             <div class="list-card-head">
-              <span class="list-card-meta">${escapeHtml(subjectLabel)} · ${escapeHtml(w.tag || '巩固')} · 来自${escapeHtml(sourceLabel)} · 错 ${w.wrongCount} 次 · 连对 ${w.rightStreak || 0}/2 · ${reviewBadge}</span>
+              <span class="list-card-meta">${escapeHtml(subjectLabel)} · ${escapeHtml(w.tag || '巩固')} · 来自${escapeHtml(sourceLabel)} · 错 ${w.wrongCount} 次 · 记忆第 ${srs.stage}/${srs.totalStages} 阶 · ${escapeHtml(srs.badge)}</span>
               <button type="button" class="mini-btn" data-master-id="${escapeHtml(w.id)}">已掌握</button>
             </div>
             <div class="list-card-prompt">${escapeHtml(w.prompt)}</div>
@@ -474,6 +487,8 @@
     document.getElementById('panel-packs').hidden = tabName !== 'packs';
     document.getElementById('panel-wrong').hidden = tabName !== 'wrong';
     document.getElementById('panel-questions').hidden = tabName !== 'questions';
+    const photoPanel = document.getElementById('panel-photo');
+    if (photoPanel) photoPanel.hidden = tabName !== 'photo';
   }
 
   function buildPrintSheet() {
@@ -595,6 +610,8 @@
   });
 
   document.getElementById('open-parent-btn').addEventListener('click', () => openParentCenter('overview'));
+  const openPhotoBtn = document.getElementById('open-photo-btn');
+  if (openPhotoBtn) openPhotoBtn.addEventListener('click', () => openParentCenter('photo'));
   document.getElementById('study-strip').addEventListener('click', () => openParentCenter('overview'));
   document.getElementById('close-parent-btn').addEventListener('click', () => parentDialog.close());
 
@@ -808,12 +825,14 @@
     const providerEl = document.getElementById('ai-provider');
     const urlEl = document.getElementById('ai-base-url');
     const modelEl = document.getElementById('ai-model');
+    const visionModelEl = document.getElementById('ai-vision-model');
     const keyEl = document.getElementById('ai-api-key');
     const autoEl = document.getElementById('ai-auto-refill');
     const badgeEl = document.getElementById('ai-cache-badge');
     if (providerEl) providerEl.value = cfg.provider;
     if (urlEl) urlEl.value = cfg.baseUrl;
     if (modelEl) modelEl.value = cfg.model;
+    if (visionModelEl) visionModelEl.value = cfg.visionModel || '';
     if (keyEl) keyEl.value = cfg.apiKey;
     if (autoEl) autoEl.checked = cfg.autoRefill;
     if (badgeEl) {
@@ -823,13 +842,23 @@
         ? `已连接 ${cfg.model} · 缓存 ${cached} 题`
         : `未配置 API · 缓存 ${cached} 题`;
     }
+    const photoStatusPill = document.getElementById('photo-vision-status');
+    if (photoStatusPill && typeof AIEngine.checkVisionSupport === 'function') {
+      const vs = AIEngine.checkVisionSupport(storage, cfg);
+      photoStatusPill.textContent = vs.supported ? `✅ ${vs.reason}` : `⚠️ ${vs.code === 'vision-unsupported' ? '当前模型不支持识图' : '未配置识图模型'}`;
+    }
+    const photoGradeEl = document.getElementById('photo-grade');
+    const aiGradeEl = document.getElementById('ai-grade');
+    if (photoGradeEl && aiGradeEl) photoGradeEl.value = aiGradeEl.value;
   }
 
   function readAiFormConfig() {
+    const visionEl = document.getElementById('ai-vision-model');
     return {
       provider: document.getElementById('ai-provider').value,
       baseUrl: document.getElementById('ai-base-url').value.trim(),
       model: document.getElementById('ai-model').value.trim(),
+      visionModel: visionEl ? visionEl.value.trim() : '',
       apiKey: document.getElementById('ai-api-key').value.trim(),
       autoRefill: document.getElementById('ai-auto-refill').checked
     };
@@ -841,6 +870,8 @@
     if (preset && preset.id !== 'custom') {
       document.getElementById('ai-base-url').value = preset.baseUrl;
       document.getElementById('ai-model').value = preset.model;
+      const visionEl = document.getElementById('ai-vision-model');
+      if (visionEl) visionEl.value = preset.visionModel || '';
       setStatus(aiConfigStatusEl, `已切换预设：${preset.name}（${preset.note}）`, false);
     }
   });
@@ -1147,6 +1178,8 @@
           if (res.restoredAutochess) parts.push('精灵自走棋');
           if (res.restoredMeteor) parts.push('知识流星雨');
           if (res.restoredWordDuel) parts.push('单词大战');
+          if (res.restoredWordDictation) parts.push('单词听写训练');
+          if (res.restoredTugOfWar) parts.push('亲子知识拔河');
           if (res.restoredProfiles > 1) parts.push(`${res.restoredProfiles} 个小玩家档案`);
           parts.push(res.totalQuestions + ' 道自定义题');
           setStatus(backupStatusEl, '恢复成功：已导入 ' + parts.join('、') + '。', false);
@@ -1228,6 +1261,336 @@
     deferredInstallPrompt = null;
     if (installBtn) installBtn.hidden = true;
   });
+
+  // ==================== V3.5 拍照生成题库（本地预览 + 隐私涂抹遮挡 + 明确确认上传 + 审核编辑入库） ====================
+  const photoStatusEl = document.getElementById('photo-status');
+  const photoCanvas = document.getElementById('photo-preview-canvas');
+  const photoPreviewWrap = document.getElementById('photo-preview-wrap');
+  const photoPreviewMeta = document.getElementById('photo-preview-meta');
+  const photoPrivacyConfirm = document.getElementById('photo-privacy-confirm');
+  const photoGenerateBtn = document.getElementById('photo-generate-btn');
+  const photoMaskToggle = document.getElementById('photo-mask-toggle');
+  const photoMaskReset = document.getElementById('photo-mask-reset');
+  const photoClearBtn = document.getElementById('photo-clear-btn');
+  const photoReviewPanel = document.getElementById('photo-review-panel');
+  const photoReviewList = document.getElementById('photo-review-list');
+  const photoReviewSummary = document.getElementById('photo-review-summary');
+  const photoPackNameInput = document.getElementById('photo-pack-name');
+
+  let photoLoadedImage = null;
+  let photoHasImage = false;
+  let photoMaskingEnabled = false;
+  let photoDrawing = false;
+  let pendingPhotoReview = null;
+
+  function syncPhotoActionState() {
+    if (photoMaskToggle) photoMaskToggle.disabled = !photoHasImage;
+    if (photoMaskReset) photoMaskReset.disabled = !photoHasImage;
+    if (photoClearBtn) photoClearBtn.disabled = !photoHasImage;
+    if (photoGenerateBtn) {
+      photoGenerateBtn.disabled = !(photoHasImage && photoPrivacyConfirm && photoPrivacyConfirm.checked);
+    }
+  }
+
+  function drawPhotoToCanvas(img) {
+    if (!photoCanvas || !img) return;
+    const maxEdge = 1024;
+    let w = img.naturalWidth || img.width || 640;
+    let h = img.naturalHeight || img.height || 400;
+    if (w > maxEdge || h > maxEdge) {
+      const scale = maxEdge / Math.max(w, h);
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+    }
+    photoCanvas.width = w;
+    photoCanvas.height = h;
+    const ctx = photoCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    if (photoPreviewWrap) photoPreviewWrap.hidden = false;
+    if (photoPreviewMeta) {
+      photoPreviewMeta.textContent = `本地预览尺寸：${w}×${h}px · 尚未上传（仅保存在浏览器内存中）`;
+    }
+  }
+
+  function loadPhotoFile(file) {
+    if (!file) return;
+    if (!/^image\//i.test(file.type || '') && !/\.(png|jpe?g|webp)$/i.test(file.name || '')) {
+      setStatus(photoStatusEl, '请选择有效的图片文件（JPG / PNG / WebP）。', true);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        photoLoadedImage = img;
+        photoHasImage = true;
+        photoMaskingEnabled = false;
+        if (photoCanvas) photoCanvas.classList.remove('is-masking');
+        if (photoMaskToggle) photoMaskToggle.textContent = '🖍️ 开启涂抹遮挡隐私';
+        drawPhotoToCanvas(img);
+        // 每次载入新照片都强制重置隐私确认勾选，确保必须明确确认后才上传
+        if (photoPrivacyConfirm) photoPrivacyConfirm.checked = false;
+        syncPhotoActionState();
+        setStatus(photoStatusEl, '✅ 已完成本地预览（尚未上传）。请确认已遮挡姓名/学号等个人隐私，勾选下方确认后再点击上传识别。', false);
+      };
+      img.onerror = () => setStatus(photoStatusEl, '图片加载失败，请重新拍摄或换一张图片。', true);
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => setStatus(photoStatusEl, '读取图片失败，请重试。', true);
+    reader.readAsDataURL(file);
+  }
+
+  const photoCameraInput = document.getElementById('photo-camera-input');
+  const photoAlbumInput = document.getElementById('photo-album-input');
+  if (photoCameraInput) {
+    photoCameraInput.addEventListener('change', e => {
+      loadPhotoFile(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    });
+  }
+  if (photoAlbumInput) {
+    photoAlbumInput.addEventListener('change', e => {
+      loadPhotoFile(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    });
+  }
+
+  if (photoCanvas) {
+    const paintMask = e => {
+      if (!photoMaskingEnabled || !photoDrawing) return;
+      const rect = photoCanvas.getBoundingClientRect();
+      const scaleX = photoCanvas.width / Math.max(1, rect.width);
+      const scaleY = photoCanvas.height / Math.max(1, rect.height);
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+      const ctx = photoCanvas.getContext('2d');
+      ctx.fillStyle = '#202b4c';
+      const brush = Math.max(18, Math.round(photoCanvas.width * 0.04));
+      ctx.fillRect(x - brush / 2, y - brush / 2, brush, brush);
+    };
+    photoCanvas.addEventListener('pointerdown', e => {
+      if (!photoMaskingEnabled) return;
+      photoDrawing = true;
+      photoCanvas.setPointerCapture && photoCanvas.setPointerCapture(e.pointerId);
+      paintMask(e);
+    });
+    photoCanvas.addEventListener('pointermove', paintMask);
+    photoCanvas.addEventListener('pointerup', () => { photoDrawing = false; });
+    photoCanvas.addEventListener('pointercancel', () => { photoDrawing = false; });
+  }
+
+  if (photoMaskToggle) {
+    photoMaskToggle.addEventListener('click', () => {
+      photoMaskingEnabled = !photoMaskingEnabled;
+      if (photoCanvas) photoCanvas.classList.toggle('is-masking', photoMaskingEnabled);
+      photoMaskToggle.textContent = photoMaskingEnabled ? '✅ 涂抹中（手指/鼠标涂黑隐私）' : '🖍️ 开启涂抹遮挡隐私';
+    });
+  }
+  if (photoMaskReset) {
+    photoMaskReset.addEventListener('click', () => {
+      if (photoLoadedImage) drawPhotoToCanvas(photoLoadedImage);
+    });
+  }
+  if (photoClearBtn) {
+    photoClearBtn.addEventListener('click', () => {
+      photoLoadedImage = null;
+      photoHasImage = false;
+      photoMaskingEnabled = false;
+      if (photoPreviewWrap) photoPreviewWrap.hidden = true;
+      if (photoPrivacyConfirm) photoPrivacyConfirm.checked = false;
+      syncPhotoActionState();
+      setStatus(photoStatusEl, '已清除本地预览图片。', false);
+    });
+  }
+  if (photoPrivacyConfirm) {
+    photoPrivacyConfirm.addEventListener('change', syncPhotoActionState);
+  }
+  const photoGotoCfgBtn = document.getElementById('photo-goto-config-btn');
+  if (photoGotoCfgBtn) {
+    photoGotoCfgBtn.addEventListener('click', () => {
+      switchTab('questions');
+      const details = document.getElementById('ai-config-details');
+      if (details) details.open = true;
+      setStatus(parentStatusEl, '请在此配置支持识图的大模型（如通义千问 qwen-vl-plus / 智谱 glm-4v-flash / OpenAI gpt-4o-mini / Ollama qwen2.5vl:7b），保存后切回「📸 拍照出题」。', false);
+    });
+  }
+
+  function renderPhotoReviewPanel() {
+    if (!photoReviewPanel || !photoReviewList || !photoReviewSummary) return;
+    if (!pendingPhotoReview || pendingPhotoReview.questions.length === 0) {
+      photoReviewPanel.hidden = true;
+      return;
+    }
+    const qr = pendingPhotoReview.qualityReport || {};
+    const rejectText = qr.rejectedCount > 0
+      ? ` · 质量门禁自动拦截 ${qr.rejectedCount} 题`
+      : ' · 全部通过自动验算';
+    photoReviewSummary.textContent = `🛡️ 待审核 ${pendingPhotoReview.questions.length} 题（可直接修改题干与选项后再入库）${rejectText}`;
+    photoReviewList.innerHTML = pendingPhotoReview.questions.map((q, idx) => `
+      <div class="photo-edit-card" data-photo-idx="${idx}">
+        <div class="list-card-head">
+          <strong>第 ${idx + 1} 题</strong>
+          <button type="button" class="mini-btn" data-drop-photo-idx="${idx}">✕ 剔除</button>
+        </div>
+        <div class="photo-edit-grid">
+          <select data-photo-field="subject" aria-label="学科">
+            <option value="chinese"${q.subject === 'chinese' ? ' selected' : ''}>语文</option>
+            <option value="math"${q.subject === 'math' ? ' selected' : ''}>数学</option>
+            <option value="english"${q.subject === 'english' ? ' selected' : ''}>英语</option>
+            <option value="science"${q.subject === 'science' ? ' selected' : ''}>科学</option>
+          </select>
+          <input type="text" data-photo-field="tag" value="${escapeHtml(q.tag || '拍照识图')}" placeholder="知识点标签">
+        </div>
+        <input type="text" data-photo-field="prompt" value="${escapeHtml(q.prompt)}" placeholder="题干">
+        <div class="photo-edit-grid">
+          ${(q.options || ['', '', '', '']).slice(0, 4).map((opt, oi) =>
+            `<input type="text" data-photo-opt="${oi}" value="${escapeHtml(opt)}" placeholder="选项 ${oi + 1}${oi === q.answer ? '（正确答案）' : ''}">`
+          ).join('')}
+        </div>
+        <div class="photo-edit-grid">
+          <select data-photo-field="answer" aria-label="正确答案">
+            ${[0, 1, 2, 3].map(oi => `<option value="${oi}"${q.answer === oi ? ' selected' : ''}>正确答案：选项 ${oi + 1}</option>`).join('')}
+          </select>
+          <input type="text" data-photo-field="explain" value="${escapeHtml(q.explain || '')}" placeholder="解题解析">
+        </div>
+      </div>
+    `).join('');
+    photoReviewPanel.hidden = false;
+  }
+
+  function readEditedPhotoQuestions() {
+    if (!photoReviewList || !pendingPhotoReview) return [];
+    const cards = Array.from(photoReviewList.querySelectorAll('.photo-edit-card'));
+    return cards.map(card => {
+      const subject = card.querySelector('[data-photo-field="subject"]').value;
+      const tag = card.querySelector('[data-photo-field="tag"]').value.trim() || '拍照识图';
+      const prompt = card.querySelector('[data-photo-field="prompt"]').value.trim();
+      const options = [0, 1, 2, 3].map(i => card.querySelector(`[data-photo-opt="${i}"]`).value.trim());
+      const answer = Number(card.querySelector('[data-photo-field="answer"]').value) || 0;
+      const explain = card.querySelector('[data-photo-field="explain"]').value.trim() || '拍照识图巩固题，答对真棒！';
+      return { subject, tag, prompt, options, answer, explain };
+    });
+  }
+
+  if (photoReviewList) {
+    photoReviewList.addEventListener('click', e => {
+      const dropBtn = e.target.closest('[data-drop-photo-idx]');
+      if (!dropBtn || !pendingPhotoReview) return;
+      const edited = readEditedPhotoQuestions();
+      const idx = Number(dropBtn.dataset.dropPhotoIdx);
+      if (idx >= 0 && idx < edited.length) {
+        edited.splice(idx, 1);
+        pendingPhotoReview.questions = edited;
+        renderPhotoReviewPanel();
+      }
+    });
+  }
+
+  if (photoGenerateBtn) {
+    photoGenerateBtn.addEventListener('click', async () => {
+      if (!AIEngine || typeof AIEngine.generateQuestionsFromPhoto !== 'function') return;
+      if (!photoHasImage || !photoCanvas) {
+        setStatus(photoStatusEl, '请先拍照或从相册选择图片。', true);
+        return;
+      }
+      if (!photoPrivacyConfirm || !photoPrivacyConfirm.checked) {
+        setStatus(photoStatusEl, '请先勾选隐私确认框后再上传识别。', true);
+        return;
+      }
+      const cfg = AIEngine.loadConfig(storage);
+      const support = AIEngine.checkVisionSupport(storage, cfg);
+      if (!support.supported) {
+        setStatus(photoStatusEl, `⚠️ ${support.reason}`, true);
+        return;
+      }
+
+      photoGenerateBtn.disabled = true;
+      photoGenerateBtn.textContent = '🔍 识图与质量校验中…';
+      setStatus(photoStatusEl, `正在上传至已配置模型「${support.model}」识别并生成练习题…`, false);
+
+      const imageDataUrl = photoCanvas.toDataURL('image/jpeg', 0.86);
+      const sourceType = document.getElementById('photo-source-type').value;
+      const grade = document.getElementById('photo-grade').value;
+      const subject = document.getElementById('photo-subject').value;
+      const count = Number(document.getElementById('photo-count').value) || 5;
+      const note = document.getElementById('photo-note').value.trim();
+
+      const res = await AIEngine.generateQuestionsFromPhoto({
+        storage,
+        config: cfg,
+        imageDataUrl,
+        confirmedUpload: true,
+        sourceType,
+        grade,
+        subject,
+        count,
+        note,
+        existingPrompts: Profile.getCustomQuestions(storage).slice(-20).map(q => q.prompt)
+      });
+
+      photoGenerateBtn.textContent = '🚀 确认上传并识图生成题目';
+      syncPhotoActionState();
+
+      if (!res.ok) {
+        setStatus(photoStatusEl, `❌ 识图生成失败：${res.error}`, true);
+        return;
+      }
+
+      const typeLabel = sourceType === 'wrong' ? '拍照错题' : (sourceType === 'paper' ? '拍照试卷' : '拍照课本');
+      pendingPhotoReview = {
+        questions: res.questions.slice(),
+        qualityReport: res.qualityReport
+      };
+      if (photoPackNameInput) {
+        photoPackNameInput.value = `${typeLabel}·${grade}`.slice(0, 24);
+      }
+      renderPhotoReviewPanel();
+      setStatus(photoStatusEl, `🎉 已识别并生成 ${res.questions.length} 道题（模型：${res.model}），请在下方核对编辑后点击「✅ 确认入库并启用」。`, false);
+    });
+  }
+
+  const photoSaveBtn = document.getElementById('photo-save-btn');
+  if (photoSaveBtn) {
+    photoSaveBtn.addEventListener('click', () => {
+      if (!pendingPhotoReview) return;
+      const edited = readEditedPhotoQuestions();
+      const audited = AIEngine && typeof AIEngine.auditQuestionBatch === 'function'
+        ? AIEngine.auditQuestionBatch(edited, {})
+        : { accepted: edited, rejected: [] };
+      if (audited.accepted.length === 0) {
+        const reason = audited.rejected && audited.rejected[0] ? audited.rejected[0].reason : '题目格式不完整';
+        setStatus(photoStatusEl, `入库校验未通过：${reason}，请修正后重试。`, true);
+        return;
+      }
+      const packName = (photoPackNameInput && photoPackNameInput.value.trim()) || '拍照生成题库';
+      const created = Profile.createCustomPack(storage, {
+        name: packName,
+        desc: '拍照识图审核入库',
+        questions: audited.accepted
+      });
+      if (!created.ok) {
+        setStatus(photoStatusEl, `入库失败：${created.error}`, true);
+        return;
+      }
+      pendingPhotoReview = null;
+      renderPhotoReviewPanel();
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('victory');
+      renderParentCenter();
+      refreshHallStrip();
+      const skipNote = audited.rejected.length > 0 ? `（跳过 ${audited.rejected.length} 道不合规题）` : '';
+      setStatus(photoStatusEl, `✅ 已成功入库并启用「${created.pack.name}」（共 ${created.count} 题）${skipNote}！全站游戏即可抽到！`, false);
+    });
+  }
+
+  const photoCancelBtn = document.getElementById('photo-cancel-btn');
+  if (photoCancelBtn) {
+    photoCancelBtn.addEventListener('click', () => {
+      pendingPhotoReview = null;
+      renderPhotoReviewPanel();
+      setStatus(photoStatusEl, '已取消本次拍照题目入库。', false);
+    });
+  }
 
   // 初始化大厅玩家按钮、年级条与状态条
   renderProfileButton();

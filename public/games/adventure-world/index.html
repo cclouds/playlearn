@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="学习冒险大世界">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>学习冒险大世界 · PlayLearn 4.0</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-group">
+    <a class="top-link" href="../../">← 返回大厅</a>
+    <strong style="font-size:17px">🌍 学习冒险大世界</strong>
+  </div>
+  <div class="topbar-group">
+    <a class="top-link" href="../my-island/">🏝️ 我的学习小岛</a>
+    <a class="top-link" href="../word-dictation/">🎧 单词听写</a>
+    <button type="button" class="top-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero-banner" aria-label="冒险角色成长面板">
+    <div class="hero-main">
+      <div class="hero-avatar" id="hero-avatar">🧭</div>
+      <div style="flex:1">
+        <strong id="hero-name" style="font-size:18px">🧢 小队长 · 星光探险家</strong>
+        <div id="hero-rank" style="font-size:13px;color:#51607a;margin-top:2px">Lv.1 见习小探险家</div>
+        <div class="xp-bar"><div class="xp-fill" id="hero-xp-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="attr-grid">
+      <div class="attr-box"><small>📖 文学力</small><strong id="attr-chinese">10</strong></div>
+      <div class="attr-box"><small>🔢 算术力</small><strong id="attr-math">10</strong></div>
+      <div class="attr-box"><small>🔤 词汇力</small><strong id="attr-english">10</strong></div>
+      <div class="attr-box"><small>🔬 探索力</small><strong id="attr-science">10</strong></div>
+    </div>
+  </section>
+
+  <div class="toast" id="world-toast" role="status" aria-live="polite" hidden></div>
+
+  <section class="map-card" aria-label="五大游戏统一冒险地图">
+    <div class="map-head">
+      <div>
+        <strong style="font-size:17px">🗺️ 五大知识王国探索地图</strong>
+        <span class="top-link" id="map-progress-pill" style="margin-left:8px">已通关 0/10 关</span>
+      </div>
+      <button type="button" class="primary-btn" id="btn-grand-chest" style="padding:7px 14px;font-size:13px">🔒 5 区总宝箱</button>
+    </div>
+
+    <div class="world-canvas" id="world-canvas">
+      <svg class="world-svg" id="world-paths-svg" aria-hidden="true"></svg>
+      <div id="world-nodes-layer"></div>
+    </div>
+
+    <div class="detail-panel" id="node-detail-panel">
+      <div style="flex:1;min-width:240px">
+        <strong id="detail-title" style="font-size:16px">选择一个地图关卡</strong>
+        <p id="detail-desc" style="margin:4px 0 0;font-size:13px;color:#51607a">点击上方任意解锁区域，进入原游戏完成真实答题挑战，返回即自动结算星级与奖励！</p>
+      </div>
+      <button type="button" class="primary-btn" id="btn-launch-node">⚔️ 出发挑战 →</button>
+    </div>
+  </section>
+
+  <section class="sub-grid">
+    <div class="panel-card">
+      <strong style="font-size:16px">🎭 角色职业养成</strong>
+      <div class="class-grid" id="hero-class-list"></div>
+    </div>
+    <div class="panel-card">
+      <strong style="font-size:16px">🎒 冒险装备槽（最多装备 3 件）</strong>
+      <div class="gear-grid" id="hero-gear-list"></div>
+    </div>
+  </section>
+
+  <section class="panel-card">
+    <strong style="font-size:15px">🏕️ 冒险大本营快捷直达（原有 5 款游戏及拓展训练）</strong>
+    <div class="camp-links">
+      <a class="top-link" href="../block-academy/">🏰 方块学园</a>
+      <a class="top-link" href="../island-adventure/">🏝️ 精灵岛冒险</a>
+      <a class="top-link" href="../spirit-autochess/">♟️ 精灵自走棋</a>
+      <a class="top-link" href="../meteor-quiz/">☄️ 知识流星雨</a>
+      <a class="top-link" href="../word-duel/">⚔️ 单词大战</a>
+      <a class="top-link" href="../word-dictation/">🎧 单词听写训练</a>
+      <a class="top-link" href="../my-island/">🏡 我的学习小岛</a>
+      <a class="top-link" href="../tug-of-war/">🤼 亲子知识拔河</a>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

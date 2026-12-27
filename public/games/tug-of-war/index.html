@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="亲子知识拔河">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>亲子知识拔河 · PlayLearn</title>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-group">
+    <a class="top-link" href="../../">← 大厅</a>
+    <strong style="font-size:17px">⚔️ 亲子知识拔河</strong>
+    <span class="top-link" id="profile-chip">🧢 小队长</span>
+  </div>
+  <div class="topbar-group">
+    <button type="button" class="top-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main class="setup-wrap" id="setup-view">
+  <section class="card">
+    <div>
+      <h1 style="margin:0 0 6px;font-size:22px">⚔️ iPad 面对面双人知识拔河</h1>
+      <p style="margin:0;font-size:14px;color:#51607a">双方独立选择不同年级题库公平较量！双人触控独立响应互不打断，连对越快拉力越猛。</p>
+      <p id="record-summary" style="margin:6px 0 0;font-size:13px;font-weight:800;color:#16766b"></p>
+    </div>
+
+    <div class="dual-config">
+      <div class="side-box is-p1">
+        <strong>🔵 蓝方年级（小队长）</strong>
+        <div class="grade-pills">
+          <button type="button" class="g-pill" data-p1-grade="1">一年级</button>
+          <button type="button" class="g-pill" data-p1-grade="2">二年级</button>
+          <button type="button" class="g-pill" data-p1-grade="3">三年级</button>
+          <button type="button" class="g-pill" data-p1-grade="4">四年级</button>
+          <button type="button" class="g-pill" data-p1-grade="5">五年级</button>
+          <button type="button" class="g-pill" data-p1-grade="6">六年级</button>
+        </div>
+      </div>
+      <div class="side-box is-p2">
+        <strong>🔴 红方年级（家长/伙伴）</strong>
+        <div class="grade-pills">
+          <button type="button" class="g-pill" data-p2-grade="1">一年级</button>
+          <button type="button" class="g-pill" data-p2-grade="2">二年级</button>
+          <button type="button" class="g-pill" data-p2-grade="3">三年级</button>
+          <button type="button" class="g-pill" data-p2-grade="4">四年级</button>
+          <button type="button" class="g-pill" data-p2-grade="5">五年级</button>
+          <button type="button" class="g-pill" data-p2-grade="6">六年级</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <strong style="display:block;margin-bottom:6px">选择学科</strong>
+      <div class="pill-row">
+        <button type="button" class="pill is-active" data-subject="all">🌈 四科综合</button>
+        <button type="button" class="pill" data-subject="chinese">📖 语文</button>
+        <button type="button" class="pill" data-subject="math">🔢 数学</button>
+        <button type="button" class="pill" data-subject="english">🔤 英语</button>
+        <button type="button" class="pill" data-subject="science">🔬 科学</button>
+      </div>
+    </div>
+
+    <div>
+      <strong style="display:block;margin-bottom:6px">屏幕摆放方式</strong>
+      <div class="pill-row">
+        <button type="button" class="pill is-active" data-layout="face-to-face">🔄 iPad 面对面（红方翻转 180°）</button>
+        <button type="button" class="pill" data-layout="side-by-side">🖥️ 左右并排横屏</button>
+      </div>
+    </div>
+
+    <button type="button" class="primary-btn" id="btn-start-match">🚩 开始拔河对决！</button>
+  </section>
+</main>
+
+<section class="arena" id="arena-view" hidden>
+  <!-- 红方（上方，面对面模式 180° 旋转） -->
+  <div class="fighter-panel is-p2" id="panel-p2" aria-label="红方答题区">
+    <div class="fighter-head">
+      <span id="p2-title">🔴 红方 · 六年级题库</span>
+      <span class="grade-tag" id="p2-subject">数学</span>
+      <span id="p2-stats">✅ 0 · 🔥 连击 0</span>
+    </div>
+    <div class="q-prompt" id="p2-prompt">准备出题…</div>
+    <div class="opt-grid" id="p2-options"></div>
+    <div class="feedback-strip" id="p2-feedback"></div>
+  </div>
+
+  <!-- 中央拔河绳赛道 -->
+  <div class="rope-stage" aria-label="拔河进度">
+    <div class="rope-hud">
+      <span>🔵 蓝方阵地</span>
+      <span id="rope-lead">⚖️ 势均力敌</span>
+      <span id="rope-timer">⏱️ 90s</span>
+      <div class="topbar-group">
+        <button type="button" class="top-btn" id="btn-flip-layout">🔄 切换布局</button>
+        <button type="button" class="top-btn" id="btn-pause">⏸ 暂停</button>
+        <button type="button" class="top-btn" id="btn-quit">退出</button>
+      </div>
+      <span>🔴 红方阵地</span>
+    </div>
+    <div class="rope-track">
+      <div class="rope-center-mark"></div>
+      <div class="rope-line"></div>
+      <div class="rope-knot" id="rope-knot">🎀</div>
+    </div>
+  </div>
+
+  <!-- 蓝方（下方） -->
+  <div class="fighter-panel is-p1" id="panel-p1" aria-label="蓝方答题区">
+    <div class="fighter-head">
+      <span id="p1-title">🔵 蓝方 · 三年级题库</span>
+      <span class="grade-tag" id="p1-subject">语文</span>
+      <span id="p1-stats">✅ 0 · 🔥 连击 0</span>
+    </div>
+    <div class="q-prompt" id="p1-prompt">准备出题…</div>
+    <div class="opt-grid" id="p1-options"></div>
+    <div class="feedback-strip" id="p1-feedback"></div>
+  </div>
+</section>
+
+<section class="card over-card" id="over-view" hidden>
+  <h2 id="over-title" style="margin:0">🏆 对决结束！</h2>
+  <p id="over-detail" style="margin:0;color:#51607a;font-weight:700"></p>
+  <div class="pill-row" style="justify-content:center">
+    <button type="button" class="primary-btn" id="btn-rematch">🔥 再来一局</button>
+    <button type="button" class="top-btn" id="btn-back-setup">⚙️ 调整年级</button>
+    <a class="top-btn" href="../../">返回大厅</a>
+  </div>
+</section>
+
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade1-starter.js"></script>
+<script src="../../shared/packs/grade2-bridge.js"></script>
+<script src="../../shared/packs/grade4-preview.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/packs/poetry-idiom.js"></script>
+<script src="../../shared/packs/math-thinking.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

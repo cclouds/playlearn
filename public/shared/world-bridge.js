@@ -1,0 +1,106 @@
+/* PlayLearn V4.0 · 冒险大世界游戏内返回桥接条（仅在从冒险地图进入时展示实时目标与返回按钮） */
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const Profile = window.PlayLearnProfile;
+  const storage = window.localStorage;
+  if (!Profile || !storage) return;
+
+  const params = new URLSearchParams(window.location.search);
+  const fromWorld = params.get('from') === 'world';
+  const worldNodeId = params.get('worldNode') || '';
+  if (!fromWorld && !worldNodeId) return;
+
+  function readExpeditionState() {
+    const profile = Profile.loadProfile(storage);
+    const aw = profile.adventureWorld || {};
+    const exp = aw.activeExpedition;
+    if (!exp || (worldNodeId && exp.nodeId !== worldNodeId)) {
+      return {
+        nodeTitle: worldNodeId || '冒险关卡',
+        regionName: '冒险大世界',
+        done: false,
+        current: 0,
+        target: 1
+      };
+    }
+    const gs = profile.gameStats && profile.gameStats[exp.gameId]
+      ? profile.gameStats[exp.gameId]
+      : { correct: 0 };
+    const totalCorrect = Number(gs.correct) || 0;
+    const delta = Math.max(0, totalCorrect - (Number(exp.startCorrect) || 0));
+    const targetDelta = Number(exp.expeditionDelta) || 1;
+    const targetTotal = Number(exp.targetCorrect) || 1;
+    const done = delta >= targetDelta || totalCorrect >= targetTotal;
+    return {
+      nodeTitle: exp.nodeTitle || exp.nodeId,
+      regionName: exp.regionName || '冒险大世界',
+      done,
+      current: Math.min(targetDelta, delta),
+      target: targetDelta
+    };
+  }
+
+  function mountBanner() {
+    if (document.getElementById('pl-world-bridge')) return;
+    const style = document.createElement('style');
+    style.textContent = `
+      .pl-world-bridge{
+        position:sticky;top:0;z-index:999;
+        display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+        padding:8px 14px;
+        background:linear-gradient(90deg,#3d2b8a,#16766b);
+        color:#fff;font:800 13px/1.3 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+        border-bottom:2px solid #202b4c;
+      }
+      .pl-world-bridge.is-done{background:linear-gradient(90deg,#16766b,#2eb872)}
+      .pl-world-bridge-back{
+        padding:5px 12px;border-radius:999px;border:2px solid #202b4c;
+        background:#ffce53;color:#202b4c;text-decoration:none;font-weight:900;font-size:12px;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const bar = document.createElement('div');
+    bar.id = 'pl-world-bridge';
+    bar.className = 'pl-world-bridge';
+    bar.innerHTML = `
+      <span id="pl-world-bridge-text">🌍 冒险任务加载中…</span>
+      <a class="pl-world-bridge-back" id="pl-world-bridge-back" href="../adventure-world/?returned=1&node=${encodeURIComponent(worldNodeId)}">🗺️ 返回冒险大世界</a>
+    `;
+    document.body.prepend(bar);
+
+    function refresh() {
+      const st = readExpeditionState();
+      const textEl = document.getElementById('pl-world-bridge-text');
+      const backEl = document.getElementById('pl-world-bridge-back');
+      bar.classList.toggle('is-done', st.done);
+      if (textEl) {
+        textEl.textContent = st.done
+          ? `✅ 冒险目标达成！【${st.regionName} · ${st.nodeTitle}】返回地图即可领取星级与装备奖励！`
+          : `🌍 冒险出征中：【${st.regionName} · ${st.nodeTitle}】本轮答对进度 ${st.current}/${st.target}`;
+      }
+      if (backEl) {
+        backEl.textContent = st.done ? '🏆 返回大世界领奖 →' : '🗺️ 返回冒险大世界';
+      }
+    }
+
+    // 拦截本页 Profile.recordAnswer 实时刷新横幅
+    const origRecord = Profile.recordAnswer;
+    if (typeof origRecord === 'function') {
+      Profile.recordAnswer = function () {
+        const res = origRecord.apply(this, arguments);
+        try { refresh(); } catch (_) {}
+        return res;
+      };
+    }
+
+    refresh();
+    setInterval(refresh, 1500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountBanner);
+  } else {
+    mountBanner();
+  }
+})();

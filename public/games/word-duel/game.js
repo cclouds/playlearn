@@ -261,8 +261,9 @@
       if (side === 'p1' && Profile && this.storage && typeof Profile.getDueWrongPool === 'function' && this.rng() < 0.25) {
         const dueWrong = Profile.getDueWrongPool(this.storage, 'english');
         for (const item of dueWrong) {
-          if (!item.id || !item.id.startsWith('wd-')) continue;
-          const m = pool.find(w => item.id.startsWith(`wd-${w.word}-`) && !avoid.has(w.word));
+          const itemWord = item.word || (item.id && item.id.startsWith('wd-') ? item.id.split('-')[1] : '');
+          if (!itemWord) continue;
+          const m = pool.find(w => w.word.toLowerCase() === itemWord.toLowerCase() && !avoid.has(w.word));
           if (m) {
             target = m;
             break;
@@ -364,6 +365,10 @@
             id: q.id,
             subject: 'english',
             tag: q.tag,
+            word: q.word,
+            zh: q.zh,
+            speakText: q.word,
+            spellAnswer: q.word,
             prompt: q.qType === 'zh2en'
               ? `「${q.zh}」对应的英文单词是？`
               : `单词 "${q.word}" 的中文意思是什么？`,

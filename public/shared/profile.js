@@ -19,7 +19,9 @@
     'playlearn-island-save-v1',
     'playlearn-autochess-save-v1',
     'playlearn-meteor-save-v1',
-    'playlearn-word-duel-v2-save'
+    'playlearn-word-duel-v2-save',
+    'playlearn-dictation-save-v1',
+    'playlearn-tug-of-war-v1'
   ];
   const AI_CACHE_BASE_KEY = 'playlearn-ai-cache-v1';
   const STORAGE_WRITE_ERROR = '浏览器本地存储写入失败（空间不足或受限），请清理空间或导出备份后重试';
@@ -60,7 +62,66 @@
     return `${y}-${m}-${day}`;
   }
 
-  const REVIEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const REVIEW_INTERVAL_MS = DAY_MS;
+  const SRS_INTERVAL_DAYS = [1, 3, 7, 14, 30];
+  const DIFFICULTY_LABELS = ['基础', '常规', '挑战'];
+
+  function createEmptyDifficultyState() {
+    return {
+      chinese: { level: 1, recent: [], streak: 0, missStreak: 0 },
+      math: { level: 1, recent: [], streak: 0, missStreak: 0 },
+      english: { level: 1, recent: [], streak: 0, missStreak: 0 },
+      science: { level: 1, recent: [], streak: 0, missStreak: 0 }
+    };
+  }
+
+  function createEmptyIslandHome() {
+    return {
+      coins: 30,
+      totalCoinsEarned: 30,
+      buildings: { cottage: 1 },
+      pets: [],
+      decorations: [],
+      claimedRewards: {},
+      bootstrapped: true
+    };
+  }
+
+  function createEmptyAdventureWorld() {
+    return {
+      heroName: '',
+      heroClass: 'explorer',
+      equippedGear: [],
+      unlockedGear: [],
+      completedNodes: {},
+      claimedChests: [],
+      activeExpedition: null
+    };
+  }
+
+  function formatSrsStatus(item, now) {
+    const nowMs = now instanceof Date ? now.getTime() : (typeof now === 'number' ? now : Date.now());
+    const stage = Math.max(0, Math.min(SRS_INTERVAL_DAYS.length, Number(item && item.reviewStage) || 0));
+    const nextAt = Number(item && item.nextReviewAt) || 0;
+    const isDue = nextAt <= nowMs;
+    const nextIntervalDays = stage < SRS_INTERVAL_DAYS.length ? SRS_INTERVAL_DAYS[stage] : null;
+    const remainDays = isDue ? 0 : Math.max(1, Math.ceil((nextAt - nowMs) / DAY_MS));
+    let badge;
+    if (isDue) {
+      badge = stage === 0 ? '⏰ 待首次复习' : `⏰ 到期复习（第 ${stage}/${SRS_INTERVAL_DAYS.length} 阶）`;
+    } else {
+      badge = `📅 ${remainDays} 天后复查（${SRS_INTERVAL_DAYS[Math.max(0, stage - 1)]}天间隔）`;
+    }
+    return {
+      stage,
+      totalStages: SRS_INTERVAL_DAYS.length,
+      isDue,
+      remainDays,
+      nextIntervalDays,
+      badge
+    };
+  }
 
   function createEmptySubjectStat() {
     return {
@@ -275,6 +336,9 @@
       gamesPlayed: [],
       gameStats: {},
       growth: { xp: 0, stars: 0, claimedMissions: {} },
+      adaptiveDifficulty: createEmptyDifficultyState(),
+      islandHome: createEmptyIslandHome(),
+      adventureWorld: createEmptyAdventureWorld(),
       dailyPlan: null,
       totalWrongCleared: 0,
       stats: createEmptyStats(),
@@ -322,16 +386,26 @@
     const base = normalizeQuestion(w);
     if (!base) return null;
     const rightStreak = Math.max(0, Number(w.rightStreak) || 0);
-    const reviewStage = Number.isInteger(w.reviewStage) ? Math.max(0, w.reviewStage) : rightStreak;
+    const rawStage = Number.isInteger(w.reviewStage) ? w.reviewStage : rightStreak;
+    const reviewStage = Math.max(0, Math.min(SRS_INTERVAL_DAYS.length, rawStage));
     const updatedAt = Number(w.updatedAt) || Date.now();
     // 旧数据没有 nextReviewAt 时默认设为 0（立即到期复习，不丢任何历史错题）
     const nextReviewAt = Number.isFinite(Number(w.nextReviewAt)) ? Number(w.nextReviewAt) : 0;
     const lastReviewedAt = Number.isFinite(Number(w.lastReviewedAt)) ? Number(w.lastReviewedAt) : updatedAt;
+    const intervalDays = Number.isFinite(Number(w.intervalDays))
+      ? Math.max(0, Number(w.intervalDays))
+      : (reviewStage > 0 ? SRS_INTERVAL_DAYS[reviewStage - 1] : 0);
+    const extra = {};
+    if (typeof w.word === 'string' && w.word.trim()) extra.word = w.word.trim();
+    if (typeof w.zh === 'string' && w.zh.trim()) extra.zh = w.zh.trim();
+    if (typeof w.spellAnswer === 'string' && w.spellAnswer.trim()) extra.spellAnswer = w.spellAnswer.trim();
     return {
       ...base,
+      ...extra,
       wrongCount: Math.max(1, Number(w.wrongCount) || 1),
       rightStreak,
       reviewStage,
+      intervalDays,
       nextReviewAt,
       lastReviewedAt,
       sourceGame: typeof w.sourceGame === 'string' ? w.sourceGame : (fallbackGame || 'shared'),
@@ -613,6 +687,95 @@
 
     if (isPlainObject(raw.dailyPlan) && raw.dailyPlan.date === today && Array.isArray(raw.dailyPlan.tasks)) {
       profile.dailyPlan = raw.dailyPlan;
+    }
+
+    if (isPlainObject(raw.adaptiveDifficulty)) {
+      for (const s of SUBJECTS) {
+        const d = raw.adaptiveDifficulty[s];
+        if (isPlainObject(d)) {
+          const lvl = Number.isInteger(d.level) ? Math.max(0, Math.min(2, d.level)) : 1;
+          profile.adaptiveDifficulty[s] = {
+            level: lvl,
+            recent: Array.isArray(d.recent) ? d.recent.slice(-6).map(Boolean) : [],
+            streak: Math.max(0, Number(d.streak) || 0),
+            missStreak: Math.max(0, Number(d.missStreak) || 0)
+          };
+        }
+      }
+    }
+
+    if (isPlainObject(raw.islandHome)) {
+      const ih = raw.islandHome;
+      const buildings = {};
+      if (isPlainObject(ih.buildings)) {
+        for (const [bid, lvl] of Object.entries(ih.buildings)) {
+          const n = Math.max(0, Math.floor(Number(lvl) || 0));
+          if (bid && n > 0) buildings[bid] = n;
+        }
+      }
+      if (!buildings.cottage) buildings.cottage = 1;
+      const pets = Array.isArray(ih.pets)
+        ? ih.pets.filter(p => isPlainObject(p) && typeof p.id === 'string' && p.id.trim()).map(p => ({
+            id: p.id.trim(),
+            name: String(p.name || p.id).trim().slice(0, 16),
+            level: Math.max(1, Math.floor(Number(p.level) || 1)),
+            exp: Math.max(0, Math.floor(Number(p.exp) || 0)),
+            mood: Math.max(0, Math.min(100, Math.floor(Number(p.mood ?? 80) || 80))),
+            fedToday: typeof p.fedToday === 'string' ? p.fedToday : '',
+            adoptedAt: Number(p.adoptedAt) || Date.now()
+          }))
+        : [];
+      const claimedRewards = {};
+      if (isPlainObject(ih.claimedRewards)) {
+        const keys = Object.keys(ih.claimedRewards).slice(-200);
+        for (const k of keys) {
+          if (ih.claimedRewards[k]) claimedRewards[k] = true;
+        }
+      }
+      profile.islandHome = {
+        coins: Math.max(0, Math.floor(Number(ih.coins) || 0)),
+        totalCoinsEarned: Math.max(0, Math.floor(Number(ih.totalCoinsEarned ?? ih.coins) || 0)),
+        buildings,
+        pets,
+        decorations: Array.isArray(ih.decorations) ? Array.from(new Set(ih.decorations.map(String))) : [],
+        claimedRewards,
+        bootstrapped: true
+      };
+    } else {
+      const legacyBonus = Math.min(300, sumCorrect(profile) * 5);
+      profile.islandHome = {
+        coins: 30 + legacyBonus,
+        totalCoinsEarned: 30 + legacyBonus,
+        buildings: { cottage: 1 },
+        pets: [],
+        decorations: [],
+        claimedRewards: {},
+        bootstrapped: true
+      };
+    }
+
+    if (isPlainObject(raw.adventureWorld)) {
+      const aw = raw.adventureWorld;
+      const completedNodes = {};
+      if (isPlainObject(aw.completedNodes)) {
+        for (const [nid, info] of Object.entries(aw.completedNodes)) {
+          if (!nid || !isPlainObject(info)) continue;
+          completedNodes[nid] = {
+            stars: Math.max(1, Math.min(3, Math.floor(Number(info.stars) || 1))),
+            completedAt: Number(info.completedAt) || Date.now(),
+            bestScore: Math.max(0, Number(info.bestScore) || 0)
+          };
+        }
+      }
+      profile.adventureWorld = {
+        heroName: String(aw.heroName || '').trim().slice(0, 12),
+        heroClass: String(aw.heroClass || 'explorer').trim() || 'explorer',
+        equippedGear: Array.isArray(aw.equippedGear) ? Array.from(new Set(aw.equippedGear.map(String))) : [],
+        unlockedGear: Array.isArray(aw.unlockedGear) ? Array.from(new Set(aw.unlockedGear.map(String))) : [],
+        completedNodes,
+        claimedChests: Array.isArray(aw.claimedChests) ? Array.from(new Set(aw.claimedChests.map(String))) : [],
+        activeExpedition: isPlainObject(aw.activeExpedition) ? aw.activeExpedition : null
+      };
     }
 
     return profile;
@@ -921,7 +1084,17 @@
       profile.growth = bootstrapGrowthFromLegacy(profile);
     }
 
+    if (!isPlainObject(profile.islandHome)) {
+      profile.islandHome = createEmptyIslandHome();
+    }
+    if (!isPlainObject(profile.adaptiveDifficulty)) {
+      profile.adaptiveDifficulty = createEmptyDifficultyState();
+    }
+
     let earnedXp = 0;
+    let earnedCoins = 0;
+    const rewardId = typeof opts.rewardId === 'string' && opts.rewardId.trim() ? opts.rewardId.trim() : null;
+    const rewardAlreadyClaimed = Boolean(rewardId && profile.islandHome.claimedRewards && profile.islandHome.claimedRewards[rewardId]);
     if (isFirstAttempt) {
       profile.stats[subject].total += 1;
       profile.stats[subject].firstTryTotal += 1;
@@ -942,8 +1115,14 @@
         dayLog.subjects[subject].correct += 1;
         dayLog.subjects[subject].firstTryCorrect += 1;
         earnedXp += isEffective ? 10 : 6;
+        if (!rewardAlreadyClaimed) earnedCoins += isEffective ? 15 : 10;
       } else {
         earnedXp += 3;
+        if (!rewardAlreadyClaimed) earnedCoins += 3;
+      }
+      if (rewardId && !rewardAlreadyClaimed) {
+        profile.islandHome.claimedRewards = profile.islandHome.claimedRewards || {};
+        profile.islandHome.claimedRewards[rewardId] = true;
       }
 
       if (isEffective) {
@@ -957,11 +1136,36 @@
         }
       }
 
+      // 动态难度调整（按学科首次有效作答连对/连错平滑升降 0=基础 / 1=常规 / 2=挑战）
+      const diff = profile.adaptiveDifficulty[subject] || { level: 1, recent: [], streak: 0, missStreak: 0 };
+      diff.recent = (Array.isArray(diff.recent) ? diff.recent : []).concat(Boolean(isCorrect && isEffective)).slice(-6);
+      if (isCorrect && isEffective) {
+        diff.streak = (diff.streak || 0) + 1;
+        diff.missStreak = 0;
+        if (diff.level < 2 && (diff.streak >= 3 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length >= 4))) {
+          diff.level += 1;
+          diff.streak = 0;
+        }
+      } else if (!isCorrect) {
+        diff.streak = 0;
+        diff.missStreak = (diff.missStreak || 0) + 1;
+        if (diff.level > 0 && (diff.missStreak >= 2 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length <= 1))) {
+          diff.level -= 1;
+          diff.missStreak = 0;
+        }
+      }
+      profile.adaptiveDifficulty[subject] = diff;
+
       if (profile.dailyProgress.total >= profile.dailyGoal && !profile.checkInDates.includes(today)) {
         profile.checkInDates.push(today);
         profile.checkInDates = Array.from(new Set(profile.checkInDates)).sort().slice(-90);
         earnedXp += 30;
         profile.growth.stars = (profile.growth.stars || 0) + 1;
+        const ckKey = `checkin:${today}`;
+        if (!profile.islandHome.claimedRewards[ckKey]) {
+          profile.islandHome.claimedRewards[ckKey] = true;
+          earnedCoins += 30;
+        }
       }
 
       if (game && game !== 'shared') {
@@ -1026,59 +1230,134 @@
       }
     }
 
-    // 4. 跨游戏共享错题本（间隔复习：第 1 次独立答对安排 24 小时后间隔复查，第 2 次答对彻底移出）
+    // 4. V3.4 智能间隔复习系统（1、3、7、14、30 天间隔；未到期重复作答不跳级；答错回退并立即到期；兼容旧错题）
     const idx = profile.wrongPool.findIndex(item => item.id === q.id);
+    let srsEvent = null;
     if (isCorrect) {
       if (idx >= 0 && isEffective) {
-        dayLog.wrongReviewed = (dayLog.wrongReviewed || 0) + 1;
-        profile.wrongPool[idx].rightStreak = (profile.wrongPool[idx].rightStreak || 0) + 1;
-        profile.wrongPool[idx].reviewStage = profile.wrongPool[idx].rightStreak;
-        profile.wrongPool[idx].lastReviewedAt = nowMs;
-        profile.wrongPool[idx].updatedAt = nowMs;
-        if (profile.wrongPool[idx].rightStreak >= 2) {
-          profile.wrongPool.splice(idx, 1);
-          profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
-          dayLog.wrongCleared = (dayLog.wrongCleared || 0) + 1;
-          earnedXp += 15;
+        const item = profile.wrongPool[idx];
+        const dueAt = Number(item.nextReviewAt) || 0;
+        const isDue = dueAt <= nowMs;
+        item.lastReviewedAt = nowMs;
+        item.updatedAt = nowMs;
+        if (!isDue) {
+          // 未到期重复作答：允许巩固，但绝不跳级或提前移出
+          srsEvent = { type: 'early-practice', stage: item.reviewStage, nextReviewAt: dueAt };
         } else {
-          profile.wrongPool[idx].nextReviewAt = nowMs + REVIEW_INTERVAL_MS;
-          earnedXp += 5;
+          dayLog.wrongReviewed = (dayLog.wrongReviewed || 0) + 1;
+          const nextStage = Math.max(0, Number(item.reviewStage) || 0) + 1;
+          item.reviewStage = nextStage;
+          item.rightStreak = (item.rightStreak || 0) + 1;
+          if (nextStage > SRS_INTERVAL_DAYS.length) {
+            profile.wrongPool.splice(idx, 1);
+            profile.totalWrongCleared = (profile.totalWrongCleared || 0) + 1;
+            dayLog.wrongCleared = (dayLog.wrongCleared || 0) + 1;
+            earnedXp += 25;
+            if (!rewardAlreadyClaimed) earnedCoins += 15;
+            srsEvent = { type: 'mastered', stage: nextStage };
+          } else {
+            const days = SRS_INTERVAL_DAYS[nextStage - 1];
+            item.intervalDays = days;
+            item.nextReviewAt = nowMs + days * DAY_MS;
+            earnedXp += 8;
+            if (!rewardAlreadyClaimed) earnedCoins += 5;
+            srsEvent = { type: 'advanced', stage: nextStage, intervalDays: days, nextReviewAt: item.nextReviewAt };
+          }
         }
       }
     } else if (isFirstAttempt || idx < 0) {
       if (idx >= 0) {
-        profile.wrongPool[idx].wrongCount += 1;
-        profile.wrongPool[idx].rightStreak = 0;
-        profile.wrongPool[idx].reviewStage = 0;
-        profile.wrongPool[idx].nextReviewAt = nowMs;
-        profile.wrongPool[idx].lastReviewedAt = nowMs;
-        profile.wrongPool[idx].sourceGame = game;
-        profile.wrongPool[idx].updatedAt = nowMs;
+        const item = profile.wrongPool[idx];
+        const prevStage = Math.max(0, Number(item.reviewStage) || 0);
+        const regressedStage = Math.max(0, prevStage - 1);
+        item.wrongCount += 1;
+        item.rightStreak = 0;
+        item.reviewStage = regressedStage;
+        item.intervalDays = 0;
+        item.nextReviewAt = nowMs;
+        item.lastReviewedAt = nowMs;
+        item.sourceGame = game;
+        item.updatedAt = nowMs;
+        srsEvent = { type: 'regressed', prevStage, stage: regressedStage };
       } else {
         const entry = normalizeWrongItem({
           ...q,
           wrongCount: 1,
           rightStreak: 0,
           reviewStage: 0,
+          intervalDays: 0,
           nextReviewAt: nowMs,
           lastReviewedAt: nowMs,
           sourceGame: game,
           updatedAt: nowMs
         }, game);
         if (entry) profile.wrongPool.push(entry);
+        srsEvent = { type: 'enrolled', stage: 0 };
       }
     }
 
-    // 5. 跨游戏成长 XP 与个性化每日任务奖励自动结算
+    // 5. 跨游戏成长 XP、学习小岛金币与个性化每日任务奖励自动结算
     profile.growth.xp = (profile.growth.xp || 0) + earnedXp;
     const settledPlan = evaluateAndSettleDailyTasks(profile, now);
     profile.dailyPlan = settledPlan.planRecord;
+    const totalCoinsAdded = earnedCoins + (settledPlan.missionCoinsAwarded || 0);
+    if (totalCoinsAdded > 0) {
+      profile.islandHome.coins = (profile.islandHome.coins || 0) + totalCoinsAdded;
+      profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + totalCoinsAdded;
+    }
 
     const saveRes = saveProfile(storage, profile);
     profile._saveOk = saveRes.ok;
     profile._saveError = saveRes.error || null;
     profile._earnedXp = earnedXp + settledPlan.missionXpAwarded;
+    profile._earnedCoins = totalCoinsAdded;
+    profile._srsEvent = srsEvent;
     return profile;
+  }
+
+  function getAdaptiveDifficulty(storage, subject, now) {
+    const profile = loadProfile(storage, now);
+    const ad = profile.adaptiveDifficulty || createEmptyDifficultyState();
+    const toInfo = s => {
+      const entry = ad[s] || { level: 1, recent: [], streak: 0, missStreak: 0 };
+      const level = Math.max(0, Math.min(2, Number.isInteger(entry.level) ? entry.level : 1));
+      const recent = Array.isArray(entry.recent) ? entry.recent : [];
+      const recentAccuracy = recent.length > 0
+        ? Math.round((recent.filter(Boolean).length / recent.length) * 100)
+        : null;
+      return {
+        subject: s,
+        level,
+        label: DIFFICULTY_LABELS[level] || '常规',
+        streak: entry.streak || 0,
+        missStreak: entry.missStreak || 0,
+        recentAccuracy
+      };
+    };
+    if (subject && SUBJECTS.includes(subject)) return toInfo(subject);
+    const all = {};
+    for (const s of SUBJECTS) all[s] = toInfo(s);
+    return all;
+  }
+
+  function grantIslandCoins(storage, amount, rewardKey, now) {
+    const coins = Math.max(0, Math.floor(Number(amount) || 0));
+    if (!storage || coins <= 0) return { ok: false, added: 0 };
+    const profile = loadProfile(storage, now);
+    profile.islandHome = profile.islandHome || createEmptyIslandHome();
+    profile.islandHome.claimedRewards = profile.islandHome.claimedRewards || {};
+    if (rewardKey) {
+      const k = String(rewardKey).trim();
+      if (profile.islandHome.claimedRewards[k]) {
+        return { ok: true, duplicate: true, added: 0, coins: profile.islandHome.coins };
+      }
+      profile.islandHome.claimedRewards[k] = true;
+    }
+    profile.islandHome.coins += coins;
+    profile.islandHome.totalCoinsEarned += coins;
+    const saved = saveProfile(storage, profile);
+    if (!saved.ok) return { ok: false, error: saved.error, added: 0 };
+    return { ok: true, duplicate: false, added: coins, coins: profile.islandHome.coins };
   }
 
   function getWrongPool(storage, subject, now) {
@@ -1990,6 +2269,7 @@
 
     let missionXpAwarded = 0;
     let missionStarsAwarded = 0;
+    let missionCoinsAwarded = 0;
     const tasks = blueprints.map(bp => {
       const current = computeTaskProgress(bp, profile, today);
       const clamped = Math.min(bp.target, Math.max(0, current));
@@ -1998,6 +2278,7 @@
         claimed.tasks.push(bp.id);
         missionXpAwarded += bp.xpReward || 35;
         missionStarsAwarded += bp.starReward || 1;
+        missionCoinsAwarded += bp.coinReward || 25;
       }
       return Object.assign({}, bp, {
         current: clamped,
@@ -2011,6 +2292,7 @@
       claimed.allDoneBonus = true;
       missionXpAwarded += 50;
       missionStarsAwarded += 2;
+      missionCoinsAwarded += 50;
     }
 
     if (missionXpAwarded > 0) {
@@ -2037,6 +2319,7 @@
       bonusClaimed: claimed.allDoneBonus,
       missionXpAwarded,
       missionStarsAwarded,
+      missionCoinsAwarded,
       planRecord: { date: today, tasks: blueprints }
     };
   }
@@ -2046,8 +2329,13 @@
     const profile = loadProfile(storage, todayDate);
     const hadPlan = isPlainObject(profile.dailyPlan) && profile.dailyPlan.date === formatDateKey(todayDate);
     const result = evaluateAndSettleDailyTasks(profile, todayDate);
-    if (!hadPlan || result.missionXpAwarded > 0) {
+    if (!hadPlan || result.missionXpAwarded > 0 || result.missionCoinsAwarded > 0) {
       profile.dailyPlan = result.planRecord;
+      if (result.missionCoinsAwarded > 0) {
+        profile.islandHome = profile.islandHome || createEmptyIslandHome();
+        profile.islandHome.coins = (profile.islandHome.coins || 0) + result.missionCoinsAwarded;
+        profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + result.missionCoinsAwarded;
+      }
       if (storage && typeof storage.setItem === 'function') {
         saveProfile(storage, profile);
       }
@@ -2112,7 +2400,12 @@
     ALL_GAMES,
     GROWTH_RANKS,
     ACHIEVEMENTS,
+    SRS_INTERVAL_DAYS,
+    DIFFICULTY_LABELS,
+    formatSrsStatus,
     createEmptyProfile,
+    createEmptyIslandHome,
+    createEmptyAdventureWorld,
     getActiveProfileId,
     getScopedStorageKey,
     getLastSaveError,
@@ -2127,6 +2420,8 @@
     loadProfile,
     saveProfile,
     recordAnswer,
+    getAdaptiveDifficulty,
+    grantIslandCoins,
     getWrongPool,
     getDueWrongPool,
     markWrongMastered,

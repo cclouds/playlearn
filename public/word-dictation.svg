@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e3f2ff"/>
+      <stop offset="100%" stop-color="#d8f7ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="180" rx="18" fill="url(#bg)"/>
+  <circle cx="62" cy="48" r="26" fill="#fff4c4" opacity=".85"/>
+  <circle cx="272" cy="144" r="34" fill="#d9d0ff" opacity=".6"/>
+  <!-- Headphones -->
+  <path d="M98 92 C98 46, 222 46, 222 92" fill="none" stroke="#202b4c" stroke-width="10" stroke-linecap="round"/>
+  <path d="M104 90 C104 52, 216 52, 216 90" fill="none" stroke="#6651ce" stroke-width="4" stroke-linecap="round"/>
+  <rect x="82" y="82" width="24" height="44" rx="10" fill="#ff9f43" stroke="#202b4c" stroke-width="4"/>
+  <rect x="214" y="82" width="24" height="44" rx="10" fill="#ff9f43" stroke="#202b4c" stroke-width="4"/>
+  <!-- Sound waves -->
+  <path d="M138 78 Q160 64 182 78" fill="none" stroke="#16766b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M146 90 Q160 81 174 90" fill="none" stroke="#6651ce" stroke-width="4" stroke-linecap="round"/>
+  <!-- Letter tiles -->
+  <g transform="translate(88 122)">
+    <rect x="0" y="0" width="26" height="30" rx="7" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+    <text x="13" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="900" fill="#6651ce">A</text>
+    <rect x="30" y="0" width="26" height="30" rx="7" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+    <text x="43" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="900" fill="#202b4c">P</text>
+    <rect x="60" y="0" width="26" height="30" rx="7" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+    <text x="73" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="900" fill="#202b4c">P</text>
+    <rect x="90" y="0" width="26" height="30" rx="7" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+    <text x="103" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="900" fill="#16766b">L</text>
+    <rect x="120" y="0" width="26" height="30" rx="7" fill="#ffce53" stroke="#202b4c" stroke-width="3"/>
+    <text x="133" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="900" fill="#202b4c">E</text>
+  </g>
+</svg>

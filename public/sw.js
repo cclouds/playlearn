@@ -1,5 +1,5 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 离线回退缓存） */
-const CACHE_NAME = 'playlearn-cache-v3.0';
+const CACHE_NAME = 'playlearn-cache-v4.0';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,10 @@ const PRECACHE_ASSETS = [
   './autochess.svg',
   './meteor.svg',
   './word-duel.svg',
+  './word-dictation.svg',
+  './my-island.svg',
+  './tug-of-war.svg',
+  './adventure-world.svg',
   './manifest.webmanifest',
   './shared/touch-pwa.css',
   './shared/questions.js',
@@ -22,6 +26,7 @@ const PRECACHE_ASSETS = [
   './shared/backup.js',
   './shared/audio.js',
   './shared/quiz-ui.js',
+  './shared/world-bridge.js',
   './shared/packs/grade1-starter.js',
   './shared/packs/grade2-bridge.js',
   './shared/packs/grade4-preview.js',
@@ -60,7 +65,27 @@ const PRECACHE_ASSETS = [
   './games/word-duel/style.css',
   './games/word-duel/words.js',
   './games/word-duel/game.js',
-  './games/word-duel/ui.js'
+  './games/word-duel/ui.js',
+  './games/word-dictation/',
+  './games/word-dictation/index.html',
+  './games/word-dictation/style.css',
+  './games/word-dictation/game.js',
+  './games/word-dictation/ui.js',
+  './games/my-island/',
+  './games/my-island/index.html',
+  './games/my-island/style.css',
+  './games/my-island/game.js',
+  './games/my-island/ui.js',
+  './games/tug-of-war/',
+  './games/tug-of-war/index.html',
+  './games/tug-of-war/style.css',
+  './games/tug-of-war/game.js',
+  './games/tug-of-war/ui.js',
+  './games/adventure-world/',
+  './games/adventure-world/index.html',
+  './games/adventure-world/style.css',
+  './games/adventure-world/game.js',
+  './games/adventure-world/ui.js'
 ];
 
 self.addEventListener('install', event => {

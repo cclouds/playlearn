@@ -14,11 +14,11 @@ function createMemoryStorage(initial) {
   };
 }
 
-test('V2.11: spaced repetition schedules wrong question for +24h after 1st correct review and clears on 2nd', () => {
+test('V3.4: spaced repetition schedules 1/3/7/14/30-day reviews, blocks early stage jump, and regresses on failure', () => {
   const storage = createMemoryStorage();
+  const DAY = 24 * 60 * 60 * 1000;
   const t0 = new Date('2026-12-27T10:00:00.000Z');
-  const t1h = new Date('2026-12-27T11:00:00.000Z');
-  const t25h = new Date('2026-12-28T11:00:00.000Z');
+  const t1h = new Date(t0.getTime() + 60 * 60 * 1000);
   const q = {
     id: 'sr-math-1',
     subject: 'math',
@@ -29,16 +29,22 @@ test('V2.11: spaced repetition schedules wrong question for +24h after 1st corre
     explain: '29 = 4×7 + 1'
   };
 
-  // 答错后立即进入到期复习队列
+  // 答错后立即进入到期复习队列（stage 0）
   Profile.recordAnswer(storage, { question: q, isCorrect: false, game: 'meteor-quiz', now: t0 });
   assert.equal(Profile.getDueWrongPool(storage, 'math', t0).length, 1);
 
-  // 第 1 次独立答对：仍在 wrongPool，但进入 24 小时后间隔复习（1 小时后不重复打扰）
+  // 第 1 次到期独立答对：进入第 1 阶（+1 天）
   Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'meteor-quiz', now: t0 });
   assert.equal(Profile.getWrongPool(storage, 'math', t1h).length, 1);
+  assert.equal(Profile.getWrongPool(storage, 'math', t1h)[0].reviewStage, 1);
   assert.equal(Profile.getDueWrongPool(storage, 'math', t1h).length, 0);
   assert.equal(Profile.getSummary(storage, t1h).dueWrongCount, 0);
   assert.equal(Profile.getSummary(storage, t1h).scheduledWrongCount, 1);
+
+  // 未到期重复作答不应跳级或移出
+  Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'meteor-quiz', now: t1h });
+  assert.equal(Profile.getWrongPool(storage, 'math', t1h).length, 1);
+  assert.equal(Profile.getWrongPool(storage, 'math', t1h)[0].reviewStage, 1);
 
   // pickQuestion 在未到期时不会强行抽出该错题
   const pickedEarly = Questions.pickQuestion('math', {
@@ -48,19 +54,28 @@ test('V2.11: spaced repetition schedules wrong question for +24h after 1st corre
   });
   assert.notEqual(pickedEarly.id, 'sr-math-1');
 
-  // 25 小时后重新到期，pickQuestion 优先抽中复习
-  assert.equal(Profile.getDueWrongPool(storage, 'math', t25h).length, 1);
-  const pickedDue = Questions.pickQuestion('math', {
-    rng: () => 0,
-    wrongQueue: Profile.getWrongPool(storage, 'math', t25h),
-    now: t25h
-  });
-  assert.equal(pickedDue.id, 'sr-math-1');
-  assert.equal(pickedDue.isWrongReview, true);
+  // 依次走完 1d -> 3d -> 7d -> 14d -> 30d 间隔复习
+  let cursor = new Date(t0.getTime() + DAY + 1000);
+  const expectedDays = [3, 7, 14, 30];
+  for (let i = 0; i < expectedDays.length; i++) {
+    assert.equal(Profile.getDueWrongPool(storage, 'math', cursor).length, 1);
+    const pickedDue = Questions.pickQuestion('math', {
+      rng: () => 0,
+      wrongQueue: Profile.getWrongPool(storage, 'math', cursor),
+      now: cursor
+    });
+    assert.equal(pickedDue.id, 'sr-math-1');
+    assert.equal(pickedDue.isWrongReview, true);
+    Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'meteor-quiz', now: cursor });
+    const item = Profile.getWrongPool(storage, 'math', cursor)[0];
+    assert.equal(item.reviewStage, i + 2);
+    assert.equal(item.intervalDays, expectedDays[i]);
+    cursor = new Date(item.nextReviewAt + 1000);
+  }
 
-  // 第 2 次独立答对：彻底移出错题本
-  Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'meteor-quiz', now: t25h });
-  assert.equal(Profile.getWrongPool(storage, 'math', t25h).length, 0);
+  // 30 天间隔到期后独立答对：彻底毕业移出错题本
+  Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'meteor-quiz', now: cursor });
+  assert.equal(Profile.getWrongPool(storage, 'math', cursor).length, 0);
 });
 
 test('V2.11: Word Duel same-question retry does not inflate daily count, first-try accuracy, or clear wrongPool', () => {
