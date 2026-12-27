@@ -1,0 +1,511 @@
+/* PlayLearn V4.1 · 精灵捕捉与进化引擎（60只原创精灵 / 答题捕捉 / 知识点进化 / 属性克制 / 技能培养 / 亲子对战） */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    const Profile = require('../../shared/profile.js');
+    const Questions = require('../../shared/questions.js');
+    const Sprites = require('../../shared/sprites-60.js');
+    module.exports = factory(Profile, Questions, Sprites);
+  } else {
+    const api = factory(root.PlayLearnProfile, root.PlayLearnQuestions, root.PlayLearnSprites60);
+    root.SpriteDexEngine = api.SpriteDexEngine;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Profile, Questions, Sprites) {
+  const TRAIN_COST = 15;
+
+  function ensureCodex(profile) {
+    if (!profile.spriteCodex || typeof profile.spriteCodex !== 'object') {
+      profile.spriteCodex = Profile.createEmptySpriteCodex();
+    }
+    if (!profile.spriteCodex.owned || typeof profile.spriteCodex.owned !== 'object') {
+      profile.spriteCodex.owned = {};
+    }
+    return profile.spriteCodex;
+  }
+
+  class SpriteDexEngine {
+    constructor(opts) {
+      const o = opts || {};
+      this.rng = o.rng || Math.random;
+      this.storage = o.storage !== undefined
+        ? o.storage
+        : (typeof localStorage !== 'undefined' ? localStorage : null);
+      this.activeEncounter = null;
+      this.activeBattle = null;
+      this.recentQuestionIds = [];
+      this.seq = 0;
+    }
+
+    syncFromLegacyIsland(now) {
+      if (!this.storage || typeof this.storage.getItem !== 'function') return 0;
+      const saveKey = Profile.getScopedStorageKey(this.storage, 'playlearn-island-save-v1');
+      let raw = null;
+      try { raw = JSON.parse(this.storage.getItem(saveKey) || 'null'); } catch (_) {}
+      if (!raw || !Array.isArray(raw.team) || raw.team.length === 0) return 0;
+
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      let imported = 0;
+      for (const m of raw.team) {
+        const mappedId = m && Sprites.LEGACY_ISLAND_MAP[m.id];
+        if (mappedId && !codex.owned[mappedId]) {
+          codex.owned[mappedId] = {
+            id: mappedId,
+            level: Math.max(1, Number(m.level) || 1),
+            exp: Number(m.exp) || 0,
+            stage: Number(m.level) >= 3 ? 2 : 1,
+            skillLevel: 1,
+            bond: 25,
+            capturedAt: (now instanceof Date ? now : new Date()).getTime()
+          };
+          imported += 1;
+        }
+      }
+      if (imported > 0) {
+        codex.captures = Math.max(codex.captures || 0, Object.keys(codex.owned).length);
+        if (!codex.activePartnerId) {
+          codex.activePartnerId = Object.keys(codex.owned)[0] || null;
+        }
+        Profile.saveProfile(this.storage, profile);
+      }
+      return imported;
+    }
+
+    drawQuestion(subject, now) {
+      const enabledPacks = Profile.getEnabledPacks(this.storage, now);
+      const customQuestions = Profile.getCustomQuestions(this.storage, null, now);
+      const wrongQueue = Profile.getDueWrongPool(this.storage, subject, now);
+      const q = Questions.pickQuestion(subject, {
+        rng: this.rng,
+        storage: this.storage,
+        enabledPacks,
+        customQuestions,
+        wrongQueue,
+        recentIds: this.recentQuestionIds,
+        now
+      });
+      this.recentQuestionIds.push(q.id);
+      if (this.recentQuestionIds.length > 40) this.recentQuestionIds.shift();
+      return q;
+    }
+
+    getState(filterOpts, now) {
+      this.syncFromLegacyIsland(now);
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const opts = filterOpts || {};
+      const ownedMap = codex.owned;
+
+      const entries = Sprites.SPRITES.map(def => {
+        const owned = ownedMap[def.id] || null;
+        const stage = owned ? owned.stage : 1;
+        const stageInfo = Sprites.getStageDisplay(def, stage);
+        const power = owned ? Sprites.getSpritePower(def, owned) : def.basePower;
+        const evo = owned ? Sprites.checkEvolutionEligibility(def, owned, profile) : { canEvolve: false, reason: '捕捉后可培养进化' };
+        return {
+          ...def,
+          owned: Boolean(owned),
+          ownedEntry: owned ? { ...owned } : null,
+          displayName: stageInfo.name,
+          displayEmoji: stageInfo.emoji,
+          power,
+          evo,
+          isPartner: codex.activePartnerId === def.id
+        };
+      });
+
+      const filtered = entries.filter(e => {
+        if (opts.subject && opts.subject !== 'all' && e.subject !== opts.subject) return false;
+        if (opts.rarity && opts.rarity !== 'all' && e.rarity !== opts.rarity) return false;
+        if (opts.onlyOwned && !e.owned) return false;
+        return true;
+      });
+
+      const ownedList = entries.filter(e => e.owned);
+      const byRarity = { common: 0, rare: 0, epic: 0, legendary: 0 };
+      const totalByRarity = { common: 0, rare: 0, epic: 0, legendary: 0 };
+      for (const e of entries) {
+        totalByRarity[e.rarity] += 1;
+        if (e.owned) byRarity[e.rarity] += 1;
+      }
+
+      const activePartner = codex.activePartnerId ? entries.find(e => e.id === codex.activePartnerId) || null : null;
+
+      return {
+        totalCount: Sprites.SPRITES.length,
+        ownedCount: ownedList.length,
+        completionPct: Math.round((ownedList.length / Sprites.SPRITES.length) * 100),
+        byRarity,
+        totalByRarity,
+        coins: profile.islandHome ? profile.islandHome.coins : 0,
+        battlesWon: codex.battlesWon || 0,
+        parentBattles: codex.parentBattles || 0,
+        activePartner,
+        entries: filtered,
+        allEntries: entries,
+        ownedList,
+        encounter: this.activeEncounter,
+        battle: this.activeBattle
+      };
+    }
+
+    startEncounter(subject, now, preferredSpriteId) {
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const subjects = ['chinese', 'math', 'english', 'science'];
+      const chosenSubject = subjects.includes(subject)
+        ? subject
+        : subjects[Math.floor(this.rng() * subjects.length)];
+
+      let sprite = preferredSpriteId ? Sprites.getSpriteById(preferredSpriteId) : null;
+      if (!sprite || sprite.subject !== chosenSubject) {
+        const pool = Sprites.SPRITES.filter(s => s.subject === chosenSubject);
+        // 优先出现未拥有的精灵，同时根据真实学科掌握度解锁高稀有度遭遇概率（无付费抽卡）
+        const mastery = Sprites.getSubjectMasteryCount(profile, chosenSubject);
+        const unowned = pool.filter(s => !codex.owned[s.id]);
+        const candidates = unowned.length > 0 ? unowned : pool;
+        const roll = this.rng();
+        let targetRarity = 'common';
+        if (mastery >= 8 && roll > 0.85) targetRarity = 'legendary';
+        else if (mastery >= 4 && roll > 0.6) targetRarity = 'epic';
+        else if (roll > 0.35) targetRarity = 'rare';
+        const tierList = candidates.filter(s => s.rarity === targetRarity);
+        const pickFrom = tierList.length > 0 ? tierList : candidates;
+        sprite = pickFrom[Math.floor(this.rng() * pickFrom.length)] || pool[0];
+      }
+
+      const q = this.drawQuestion(sprite.subject, now);
+      this.seq += 1;
+      this.activeEncounter = {
+        id: `enc-${Date.now()}-${this.seq}`,
+        sprite,
+        hitsNeeded: sprite.captureHits,
+        hitsDone: 0,
+        attempts: 0,
+        captured: false,
+        question: q,
+        rewardId: `sprite-capture:${Date.now()}:${this.seq}:${q.id}`,
+        resolvedQuestion: false
+      };
+      return { ok: true, encounter: this.activeEncounter };
+    }
+
+    submitCaptureAnswer(optionIndex, now) {
+      const enc = this.activeEncounter;
+      if (!enc || enc.captured) {
+        return { ok: false, reason: '请先探索并遇见野生精灵！' };
+      }
+      if (enc.resolvedQuestion) {
+        return { ok: false, duplicate: true, reason: '本题已结算，请继续下一题或重新探索！' };
+      }
+      const q = enc.question;
+      enc.resolvedQuestion = true;
+      enc.attempts += 1;
+      const correct = optionIndex === q.answer;
+      const profileRes = Profile.recordAnswer(this.storage, {
+        question: q,
+        isCorrect: correct,
+        isFirstAttempt: true,
+        rewardId: enc.rewardId,
+        game: 'sprite-dex',
+        now
+      });
+
+      if (!correct) {
+        // 答错可换一题继续挑战，精灵不会惩罚性消失，鼓励儿童坚持思考
+        const nextQ = this.drawQuestion(enc.sprite.subject, now);
+        this.seq += 1;
+        enc.question = nextQ;
+        enc.rewardId = `sprite-capture:${Date.now()}:${this.seq}:${nextQ.id}`;
+        enc.resolvedQuestion = false;
+        return {
+          ok: true,
+          correct: false,
+          captured: false,
+          explain: q.explain,
+          hitsDone: enc.hitsDone,
+          hitsNeeded: enc.hitsNeeded,
+          nextQuestion: nextQ
+        };
+      }
+
+      enc.hitsDone += 1;
+      if (enc.hitsDone < enc.hitsNeeded) {
+        const nextQ = this.drawQuestion(enc.sprite.subject, now);
+        this.seq += 1;
+        enc.question = nextQ;
+        enc.rewardId = `sprite-capture:${Date.now()}:${this.seq}:${nextQ.id}`;
+        enc.resolvedQuestion = false;
+        return {
+          ok: true,
+          correct: true,
+          captured: false,
+          explain: q.explain,
+          hitsDone: enc.hitsDone,
+          hitsNeeded: enc.hitsNeeded,
+          nextQuestion: nextQ
+        };
+      }
+
+      // 捕捉成功！写入图鉴并自动给经验
+      enc.captured = true;
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const sp = enc.sprite;
+      const existing = codex.owned[sp.id];
+      let isNew = false;
+      if (!existing) {
+        isNew = true;
+        codex.owned[sp.id] = {
+          id: sp.id,
+          level: 1,
+          exp: 20,
+          stage: 1,
+          skillLevel: 1,
+          bond: 20,
+          capturedAt: (now instanceof Date ? now : new Date()).getTime()
+        };
+        codex.captures = (codex.captures || 0) + 1;
+        if (!codex.activePartnerId) codex.activePartnerId = sp.id;
+      } else {
+        existing.exp += 35;
+        existing.bond = Math.min(100, (existing.bond || 20) + 10);
+        while (existing.exp >= existing.level * 40 && existing.level < 20) {
+          existing.exp -= existing.level * 40;
+          existing.level += 1;
+        }
+      }
+
+      // 首次捕捉幂等奖励
+      const capRewardKey = `sprite-first-capture:${sp.id}`;
+      let bonusCoins = 0;
+      if (isNew && !profile.islandHome.claimedRewards[capRewardKey]) {
+        profile.islandHome.claimedRewards[capRewardKey] = true;
+        profile.islandHome.coins = (profile.islandHome.coins || 0) + sp.rewardCoins;
+        profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + sp.rewardCoins;
+        profile.growth.xp = (profile.growth.xp || 0) + sp.rewardXp;
+        bonusCoins = sp.rewardCoins;
+      }
+      const saved = Profile.saveProfile(this.storage, profile);
+      if (!saved.ok) return { ok: false, reason: saved.error };
+
+      return {
+        ok: true,
+        correct: true,
+        captured: true,
+        isNew,
+        sprite: sp,
+        ownedEntry: { ...codex.owned[sp.id] },
+        bonusCoins,
+        earnedCoins: (profileRes && profileRes.coinsEarned ? profileRes.coinsEarned : 0) + bonusCoins,
+        explain: q.explain
+      };
+    }
+
+    setPartner(spriteId, now) {
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      if (!codex.owned[spriteId]) {
+        return { ok: false, reason: '请先答题捕捉这只精灵，再设为跟随伙伴！' };
+      }
+      codex.activePartnerId = spriteId;
+      const saved = Profile.saveProfile(this.storage, profile);
+      if (!saved.ok) return { ok: false, reason: saved.error };
+      return { ok: true, activePartnerId: spriteId };
+    }
+
+    trainSkill(spriteId, now) {
+      const def = Sprites.getSpriteById(spriteId);
+      if (!def) return { ok: false, reason: '精灵不存在' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const owned = codex.owned[spriteId];
+      if (!owned) return { ok: false, reason: '尚未捕捉该精灵' };
+      const cost = TRAIN_COST * owned.skillLevel;
+      if ((profile.islandHome.coins || 0) < cost) {
+        return { ok: false, reason: `培养技能需要 ${cost} 金币（当前 ${profile.islandHome.coins || 0} 金币），快去答题赚金币吧！` };
+      }
+      profile.islandHome.coins -= cost;
+      owned.exp += 45;
+      owned.bond = Math.min(100, (owned.bond || 20) + 12);
+      if (owned.skillLevel < 5) owned.skillLevel += 1;
+      let leveledUp = false;
+      while (owned.exp >= owned.level * 40 && owned.level < 20) {
+        owned.exp -= owned.level * 40;
+        owned.level += 1;
+        leveledUp = true;
+      }
+      const saved = Profile.saveProfile(this.storage, profile);
+      if (!saved.ok) return { ok: false, reason: saved.error };
+      return {
+        ok: true,
+        ownedEntry: { ...owned },
+        leveledUp,
+        coinsLeft: profile.islandHome.coins,
+        power: Sprites.getSpritePower(def, owned)
+      };
+    }
+
+    evolveSprite(spriteId, now) {
+      const def = Sprites.getSpriteById(spriteId);
+      if (!def) return { ok: false, reason: '精灵不存在' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const owned = codex.owned[spriteId];
+      if (!owned) return { ok: false, reason: '尚未捕捉该精灵' };
+      const check = Sprites.checkEvolutionEligibility(def, owned, profile);
+      if (!check.canEvolve) {
+        return { ok: false, reason: check.reason, check };
+      }
+      owned.stage = check.nextStage;
+      owned.bond = Math.min(100, (owned.bond || 20) + 20);
+      profile.growth.xp = (profile.growth.xp || 0) + 40;
+      const saved = Profile.saveProfile(this.storage, profile);
+      if (!saved.ok) return { ok: false, reason: saved.error };
+      return {
+        ok: true,
+        stage: owned.stage,
+        newName: check.nextName,
+        newEmoji: check.nextEmoji,
+        power: Sprites.getSpritePower(def, owned)
+      };
+    }
+
+    // 亲子精灵对战（孩子派出图鉴精灵 vs 家长选择精灵，结合答题 + 属性克制 + 技能能量）
+    startParentChildBattle({ childSpriteId, parentSpriteId, mode = 'parent-child', now } = {}) {
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const ownedIds = Object.keys(codex.owned);
+      const cId = childSpriteId && codex.owned[childSpriteId]
+        ? childSpriteId
+        : (codex.activePartnerId || ownedIds[0] || 'sp-ch-01');
+      const cDef = Sprites.getSpriteById(cId) || Sprites.SPRITES[0];
+      const cOwned = codex.owned[cDef.id] || { id: cDef.id, level: 1, exp: 0, stage: 1, skillLevel: 1, bond: 20 };
+
+      const pDef = (parentSpriteId && Sprites.getSpriteById(parentSpriteId))
+        || Sprites.SPRITES.find(s => s.subject !== cDef.subject && s.rarity === 'rare')
+        || Sprites.SPRITES[15];
+      const pOwned = { id: pDef.id, level: Math.max(1, cOwned.level), exp: 0, stage: cOwned.stage, skillLevel: cOwned.skillLevel, bond: 30 };
+
+      const cPower = Sprites.getSpritePower(cDef, cOwned);
+      const pPower = Sprites.getSpritePower(pDef, pOwned);
+      const cEff = Sprites.getTypeEffectiveness(cDef.subject, pDef.subject);
+      const pEff = Sprites.getTypeEffectiveness(pDef.subject, cDef.subject);
+
+      const q = this.drawQuestion(cDef.subject, now);
+      this.seq += 1;
+      this.activeBattle = {
+        id: `bat-${Date.now()}-${this.seq}`,
+        mode,
+        turn: 'child',
+        round: 1,
+        status: 'fighting',
+        winner: null,
+        child: {
+          sprite: cDef,
+          owned: { ...cOwned },
+          display: Sprites.getStageDisplay(cDef, cOwned.stage),
+          maxHp: 100 + cOwned.level * 12,
+          hp: 100 + cOwned.level * 12,
+          energy: 0,
+          power: cPower,
+          effectiveness: cEff
+        },
+        parent: {
+          sprite: pDef,
+          owned: { ...pOwned },
+          display: Sprites.getStageDisplay(pDef, pOwned.stage),
+          maxHp: 100 + pOwned.level * 12,
+          hp: 100 + pOwned.level * 12,
+          energy: 0,
+          power: pPower,
+          effectiveness: pEff
+        },
+        question: q,
+        rewardId: `sprite-battle:${Date.now()}:${this.seq}:${q.id}`,
+        log: [
+          `对战开始！孩子派出 ${Sprites.getStageDisplay(cDef, cOwned.stage).name}（${cEff.label}）迎战家长 ${Sprites.getStageDisplay(pDef, pOwned.stage).name}！`
+        ]
+      };
+      return { ok: true, battle: this.activeBattle };
+    }
+
+    submitBattleAction(optionIndex, useSkill, now) {
+      const b = this.activeBattle;
+      if (!b || b.status !== 'fighting') {
+        return { ok: false, reason: '当前没有进行中的精灵对战' };
+      }
+      const actorSide = b.turn;
+      const actor = b[actorSide];
+      const target = actorSide === 'child' ? b.parent : b.child;
+      const q = b.question;
+      const correct = optionIndex === q.answer;
+
+      // 仅孩子回合同步到学习档案，避免家长答题污染孩子学情
+      if (actorSide === 'child') {
+        Profile.recordAnswer(this.storage, {
+          question: q,
+          isCorrect: correct,
+          isFirstAttempt: true,
+          rewardId: b.rewardId,
+          game: 'sprite-dex',
+          now
+        });
+      }
+
+      let damage = 0;
+      let skillUsed = false;
+      if (correct) {
+        actor.energy = Math.min(100, actor.energy + 40);
+        let mult = actor.effectiveness.multiplier;
+        if (useSkill && actor.energy >= 80) {
+          actor.energy -= 80;
+          mult *= 1.45;
+          skillUsed = true;
+        }
+        damage = Math.max(14, Math.round((actor.power * 0.48) * mult));
+        target.hp = Math.max(0, target.hp - damage);
+        b.log.unshift(
+          `${actorSide === 'child' ? '孩子' : '家长'}答对！${actor.display.name}${skillUsed ? `释放绝招【${actor.sprite.skillName}】` : '发起攻击'}，造成 ${damage} 点伤害（${actor.effectiveness.label}）！`
+        );
+      } else {
+        b.log.unshift(`${actorSide === 'child' ? '孩子' : '家长'}答错啦，本回合攻击落空！（解析：${q.explain}）`);
+      }
+      b.log = b.log.slice(0, 8);
+
+      if (target.hp <= 0) {
+        b.status = 'ended';
+        b.winner = actorSide;
+        const profile = Profile.loadProfile(this.storage, now);
+        const codex = ensureCodex(profile);
+        codex.parentBattles = (codex.parentBattles || 0) + 1;
+        if (actorSide === 'child') {
+          codex.battlesWon = (codex.battlesWon || 0) + 1;
+          const owned = codex.owned[b.child.sprite.id];
+          if (owned) {
+            owned.exp += 35;
+            while (owned.exp >= owned.level * 40 && owned.level < 20) {
+              owned.exp -= owned.level * 40;
+              owned.level += 1;
+            }
+          }
+          profile.islandHome.coins = (profile.islandHome.coins || 0) + 20;
+          profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + 20;
+        }
+        Profile.saveProfile(this.storage, profile);
+        return { ok: true, correct, damage, skillUsed, winner: b.winner, explain: q.explain, battle: b };
+      }
+
+      // 切换回合
+      b.turn = actorSide === 'child' ? 'parent' : 'child';
+      if (b.turn === 'child') b.round += 1;
+      const nextSubj = b[b.turn].sprite.subject;
+      const nextQ = this.drawQuestion(nextSubj, now);
+      this.seq += 1;
+      b.question = nextQ;
+      b.rewardId = `sprite-battle:${Date.now()}:${this.seq}:${nextQ.id}`;
+      return { ok: true, correct, damage, skillUsed, winner: null, explain: q.explain, battle: b };
+    }
+  }
+
+  return { SpriteDexEngine, TRAIN_COST };
+});

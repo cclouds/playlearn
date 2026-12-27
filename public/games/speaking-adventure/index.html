@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e78c8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>AI 英语口语冒险 · PlayLearn V4.2</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>🗣️ AI 英语口语冒险 · 环球旅行闯关</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../word-dictation/">🎧 单词听写</a>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="privacy-box">
+      <strong>🔒 儿童语音隐私与透明评分说明</strong>
+      <div style="margin-top:4px">1. 默认采用<b>离线示范跟读 + 键盘练习</b>；仅当浏览器明确支持端侧强制本地识别（<code>processLocally=true</code>）且本地语言包可用时，才默认开放本机端侧语音转写。若浏览器不支持强制本地识别，未经家长下方单独授权，<b>绝不会调用可能把音频发往云端的浏览器语音识别</b>。</div>
+      <div>2. 我们<b>绝不把文字匹配冒充声学发音评分</b>：系统会清晰区分「端侧/联网语音转写匹配参考」与「纯文字句型练习」，PlayLearn 本身不保存也不上传任何音频录音。</div>
+      <div id="speech-cap-status" style="margin-top:6px;font-weight:800;color:#16766b">正在检测本浏览器端侧语音识别支持情况…</div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800;cursor:pointer">
+        <input type="checkbox" id="parent-cloud-speech-consent">
+        <span>🌐 家长单独授权（浏览器联网语音识别）：本浏览器不支持强制端侧识别时，允许使用浏览器内置语音识别（音频可能由浏览器厂商云端转写，与下方 AI 文本授权相互独立）</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:800;cursor:pointer">
+        <input type="checkbox" id="parent-voice-consent">
+        <span>🤖 家长单独授权（发送英文对话文本给大模型）：允许将语音转写后的英文文本发给家长中心已配置的大模型获取情景反馈（不上传音频，不随备份同步）</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <strong>🌍 环球旅行五大情景关卡（餐厅 / 超市 / 机场 / 校园 / 医院）</strong>
+      <span id="speaking-stats" style="font-size:13px;font-weight:800;color:#556280"></span>
+    </div>
+    <div class="scene-grid" id="scene-grid"></div>
+  </section>
+
+  <section class="card" id="scene-stage"></section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <strong>📖 词库基础跟读热身（复用 3,100+ 分级词库）</strong>
+      <div>
+        <button type="button" class="pill-btn" id="btn-next-word">🔀 换一个单词</button>
+        <button type="button" class="pill-btn primary" id="btn-speak-word">🔊 听示范朗读</button>
+      </div>
+    </div>
+    <div id="word-drill-box" style="margin-top:10px"></div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/ai-engine.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../word-duel/words.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

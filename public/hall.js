@@ -30,6 +30,15 @@
     'my-island': '我的学习小岛',
     'tug-of-war': '亲子知识拔河',
     'adventure-world': '学习冒险大世界',
+    'sprite-dex': '精灵捕捉与进化',
+    'math-td': '数学塔防',
+    'poetry-jianghu': '语文诗词江湖',
+    'weekly-challenge': '每周冒险挑战',
+    'speaking-adventure': 'AI 英语口语冒险',
+    'ai-coach': 'AI 私人学习教练',
+    'science-lab': '科学实验室',
+    'family-online': '家庭联机对战',
+    'open-world': '开放式学习世界',
     shared: '跨游戏'
   };
 
@@ -189,6 +198,16 @@
     if (dictEl) dictEl.textContent = summary.dictationSummary || '暂无记录';
     const tugEl = document.getElementById('sum-tug');
     if (tugEl) tugEl.textContent = summary.tugSummary || '暂无记录';
+    const mtdEl = document.getElementById('sum-mathtd');
+    if (mtdEl) mtdEl.textContent = summary.mathTdSummary || '暂无记录';
+    const pjEl = document.getElementById('sum-poetry');
+    if (pjEl) pjEl.textContent = summary.poetrySummary || '暂无记录';
+    const spkEl = document.getElementById('sum-speaking');
+    if (spkEl) spkEl.textContent = summary.speakingSummary || '暂无记录';
+    const sciEl = document.getElementById('sum-science');
+    if (sciEl) sciEl.textContent = summary.scienceSummary || '暂无记录';
+    const fonEl = document.getElementById('sum-family-online');
+    if (fonEl) fonEl.textContent = summary.familySummary || '暂无记录';
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 
@@ -1596,4 +1615,13 @@
   renderProfileButton();
   renderGradeBar();
   refreshHallStrip();
+
+  // V4.9：跨设备自动同步应用远端存档后，实时刷新大厅学情、成长与备份摘要
+  window.addEventListener('playlearn:sync-applied', () => {
+    renderProfileButton();
+    renderGradeBar();
+    refreshHallStrip();
+    if (backupDialog && backupDialog.open) refreshBackupSummary();
+    if (parentDialog && parentDialog.open) renderParentCenter();
+  });
 })();

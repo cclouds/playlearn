@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>科学实验室 · PlayLearn V4.7</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>🔬 科学实验室 · 电路 / 光学 / 物理 / 天文交互模拟</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../sprite-dex/">🐾 精灵图鉴</a>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <strong>🧪 动手做实验，点亮四大科学徽章！</strong>
+      <div class="badge-row" id="lab-badges" style="margin-top:0"></div>
+    </div>
+    <div id="lab-feedback" class="readout" style="margin-top:8px" hidden></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn is-active" data-lab="circuit">⚡ 电路搭建</button>
+    <button type="button" class="tab-btn" data-lab="optics">🌈 光学实验</button>
+    <button type="button" class="tab-btn" data-lab="physics">⚖️ 物理模拟</button>
+    <button type="button" class="tab-btn" data-lab="astronomy">🪐 天文探索</button>
+  </div>
+
+  <section class="card" id="lab-stage">
+    <div class="lab-layout">
+      <canvas class="lab-canvas" id="lab-canvas" width="600" height="320"></canvas>
+      <div class="controls" id="lab-controls"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

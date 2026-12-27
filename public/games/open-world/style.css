@@ -1,0 +1,23 @@
+:root{--ink:#202b4c;--card:#fff;--purple:#6651ce;--teal:#16766b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:linear-gradient(180deg,#e9f7ef,#edf4ff 55%,#f7f0ff);min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:rgba(255,255,255,.95);border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:30}
+.topbar h1{margin:0;font-size:19px;font-weight:900}
+.pill-btn{padding:8px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 13px/1 inherit;text-decoration:none;cursor:pointer}
+.pill-btn.primary{background:var(--purple);color:#fff}
+.pill-btn.gold{background:#ffce53}
+.pill-btn:disabled{opacity:.45;cursor:not-allowed}
+main{max-width:1140px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:14px;box-shadow:0 5px 0 rgba(32,43,76,.1);margin-bottom:14px}
+.world-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;align-items:start}
+.map-wrap{position:relative;width:100%;aspect-ratio:16/10;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#bde7a7;touch-action:manipulation}
+canvas#ow-canvas{width:100%;height:100%;display:block;cursor:pointer}
+.dpad{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.stats-row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:5px 10px;border-radius:10px;background:#f4f7ff;border:2px solid #d7e2f2;font:800 12px/1.2 inherit}
+.npc-card,.quest-card,.dung-card{border:2px solid var(--ink);border-radius:14px;padding:10px;background:#fafcff;margin-top:8px}
+.dung-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.opt-btn{padding:12px;border-radius:12px;border:2.5px solid var(--ink);background:#fff;font:800 14px/1.3 inherit;text-align:left;cursor:pointer;min-height:48px}
+.feedback{margin-top:8px;padding:8px 12px;border-radius:10px;background:#eef9f4;border:2px solid #75c6a3;font-weight:800;font-size:13px}
+@media (max-width:860px){.world-grid,.dung-grid,.opts{grid-template-columns:1fr}}

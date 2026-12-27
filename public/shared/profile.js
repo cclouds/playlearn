@@ -21,7 +21,12 @@
     'playlearn-meteor-save-v1',
     'playlearn-word-duel-v2-save',
     'playlearn-dictation-save-v1',
-    'playlearn-tug-of-war-v1'
+    'playlearn-tug-of-war-v1',
+    'playlearn-math-td-save-v1',
+    'playlearn-poetry-save-v1',
+    'playlearn-speaking-save-v1',
+    'playlearn-science-lab-v1',
+    'playlearn-family-online-v1'
   ];
   const AI_CACHE_BASE_KEY = 'playlearn-ai-cache-v1';
   const STORAGE_WRITE_ERROR = '浏览器本地存储写入失败（空间不足或受限），请清理空间或导出备份后重试';
@@ -97,6 +102,67 @@
       completedNodes: {},
       claimedChests: [],
       activeExpedition: null
+    };
+  }
+
+  function createEmptySpriteCodex() {
+    return {
+      owned: {},
+      activePartnerId: null,
+      battlesWon: 0,
+      captures: 0,
+      parentBattles: 0
+    };
+  }
+
+  function createEmptyWeeklyChallenge() {
+    return {
+      weekKey: '',
+      claimedTasks: {},
+      familyContributions: {},
+      familyClaimed: {},
+      unlockedOutfits: [],
+      equippedOutfit: null
+    };
+  }
+
+  function createEmptySpeakingProgress() {
+    return {
+      totalSessions: 0,
+      totalStars: 0,
+      scenesCleared: {},
+      parentVoiceUploadConsent: false,
+      parentCloudSpeechConsent: false,
+      recentScores: []
+    };
+  }
+
+  function createEmptyCoachState() {
+    return {
+      dailyPlanDate: '',
+      dailyPlan: null,
+      completedSteps: {},
+      socraticSessions: 0
+    };
+  }
+
+  function createEmptyScienceLab() {
+    return {
+      completedExperiments: {},
+      badges: [],
+      savedCircuits: []
+    };
+  }
+
+  function createEmptyOpenWorld() {
+    return {
+      playerPos: { x: 50, y: 52 },
+      discoveredZones: ['central-plaza'],
+      completedQuests: {},
+      npcTalked: [],
+      dungeonClears: {},
+      activeQuestId: 'quest-welcome',
+      claimedWorldRewards: {}
     };
   }
 
@@ -339,6 +405,12 @@
       adaptiveDifficulty: createEmptyDifficultyState(),
       islandHome: createEmptyIslandHome(),
       adventureWorld: createEmptyAdventureWorld(),
+      spriteCodex: createEmptySpriteCodex(),
+      weeklyChallenge: createEmptyWeeklyChallenge(),
+      speakingProgress: createEmptySpeakingProgress(),
+      coachState: createEmptyCoachState(),
+      scienceLab: createEmptyScienceLab(),
+      openWorld: createEmptyOpenWorld(),
       dailyPlan: null,
       totalWrongCleared: 0,
       stats: createEmptyStats(),
@@ -775,6 +847,112 @@
         completedNodes,
         claimedChests: Array.isArray(aw.claimedChests) ? Array.from(new Set(aw.claimedChests.map(String))) : [],
         activeExpedition: isPlainObject(aw.activeExpedition) ? aw.activeExpedition : null
+      };
+    }
+
+    if (isPlainObject(raw.spriteCodex)) {
+      const sc = raw.spriteCodex;
+      const owned = {};
+      if (isPlainObject(sc.owned)) {
+        for (const [sid, entry] of Object.entries(sc.owned)) {
+          if (!sid || !isPlainObject(entry)) continue;
+          owned[sid] = {
+            id: sid,
+            level: Math.max(1, Math.min(20, Math.floor(Number(entry.level) || 1))),
+            exp: Math.max(0, Math.floor(Number(entry.exp) || 0)),
+            stage: Math.max(1, Math.min(3, Math.floor(Number(entry.stage) || 1))),
+            skillLevel: Math.max(1, Math.min(5, Math.floor(Number(entry.skillLevel) || 1))),
+            bond: Math.max(0, Math.min(100, Math.floor(Number(entry.bond) || 10))),
+            capturedAt: Number(entry.capturedAt) || Date.now()
+          };
+        }
+      }
+      profile.spriteCodex = {
+        owned,
+        activePartnerId: typeof sc.activePartnerId === 'string' && owned[sc.activePartnerId] ? sc.activePartnerId : null,
+        battlesWon: Math.max(0, Math.floor(Number(sc.battlesWon) || 0)),
+        captures: Math.max(Object.keys(owned).length, Math.floor(Number(sc.captures) || 0)),
+        parentBattles: Math.max(0, Math.floor(Number(sc.parentBattles) || 0))
+      };
+    }
+
+    if (isPlainObject(raw.weeklyChallenge)) {
+      const wc = raw.weeklyChallenge;
+      const claimedTasks = isPlainObject(wc.claimedTasks) ? Object.assign({}, wc.claimedTasks) : {};
+      const familyContributions = isPlainObject(wc.familyContributions) ? Object.assign({}, wc.familyContributions) : {};
+      const familyClaimed = isPlainObject(wc.familyClaimed) ? Object.assign({}, wc.familyClaimed) : {};
+      const unlockedOutfits = Array.isArray(wc.unlockedOutfits) ? Array.from(new Set(wc.unlockedOutfits.map(String))) : [];
+      profile.weeklyChallenge = {
+        weekKey: typeof wc.weekKey === 'string' ? wc.weekKey : '',
+        claimedTasks,
+        familyContributions,
+        familyClaimed,
+        unlockedOutfits,
+        equippedOutfit: typeof wc.equippedOutfit === 'string' && unlockedOutfits.includes(wc.equippedOutfit) ? wc.equippedOutfit : null
+      };
+    }
+
+    if (isPlainObject(raw.speakingProgress)) {
+      const sp = raw.speakingProgress;
+      const scenesCleared = {};
+      if (isPlainObject(sp.scenesCleared)) {
+        for (const [scId, info] of Object.entries(sp.scenesCleared)) {
+          if (!scId || !isPlainObject(info)) continue;
+          scenesCleared[scId] = {
+            stars: Math.max(1, Math.min(3, Math.floor(Number(info.stars) || 1))),
+            bestScore: Math.max(0, Math.min(100, Math.floor(Number(info.bestScore) || 0))),
+            clears: Math.max(1, Math.floor(Number(info.clears) || 1))
+          };
+        }
+      }
+      profile.speakingProgress = {
+        totalSessions: Math.max(0, Math.floor(Number(sp.totalSessions) || 0)),
+        totalStars: Math.max(0, Math.floor(Number(sp.totalStars) || 0)),
+        scenesCleared,
+        parentVoiceUploadConsent: Boolean(sp.parentVoiceUploadConsent),
+        parentCloudSpeechConsent: Boolean(sp.parentCloudSpeechConsent),
+        recentScores: Array.isArray(sp.recentScores) ? sp.recentScores.slice(-20) : []
+      };
+    }
+
+    if (isPlainObject(raw.coachState)) {
+      const cs = raw.coachState;
+      profile.coachState = {
+        dailyPlanDate: typeof cs.dailyPlanDate === 'string' ? cs.dailyPlanDate : '',
+        dailyPlan: isPlainObject(cs.dailyPlan) ? cs.dailyPlan : null,
+        completedSteps: isPlainObject(cs.completedSteps) ? Object.assign({}, cs.completedSteps) : {},
+        socraticSessions: Math.max(0, Math.floor(Number(cs.socraticSessions) || 0))
+      };
+    }
+
+    if (isPlainObject(raw.scienceLab)) {
+      const sl = raw.scienceLab;
+      profile.scienceLab = {
+        completedExperiments: isPlainObject(sl.completedExperiments) ? Object.assign({}, sl.completedExperiments) : {},
+        badges: Array.isArray(sl.badges) ? Array.from(new Set(sl.badges.map(String))) : [],
+        savedCircuits: Array.isArray(sl.savedCircuits) ? sl.savedCircuits.slice(-10) : []
+      };
+    }
+
+    if (isPlainObject(raw.openWorld)) {
+      const ow = raw.openWorld;
+      const pos = isPlainObject(ow.playerPos)
+        ? {
+            x: Math.max(4, Math.min(96, Number(ow.playerPos.x) || 50)),
+            y: Math.max(4, Math.min(96, Number(ow.playerPos.y) || 52))
+          }
+        : { x: 50, y: 52 };
+      const discoveredZones = Array.isArray(ow.discoveredZones) && ow.discoveredZones.length > 0
+        ? Array.from(new Set(['central-plaza'].concat(ow.discoveredZones.map(String))))
+        : ['central-plaza'];
+      profile.openWorld = {
+        playerPos: pos,
+        discoveredZones,
+        completedQuests: isPlainObject(ow.completedQuests) ? Object.assign({}, ow.completedQuests) : {},
+        npcTalked: Array.isArray(ow.npcTalked) ? Array.from(new Set(ow.npcTalked.map(String))) : [],
+        dungeonClears: isPlainObject(ow.dungeonClears) ? Object.assign({}, ow.dungeonClears) : {},
+        activeQuestId: typeof ow.activeQuestId === 'string' ? ow.activeQuestId : 'quest-welcome',
+        claimedWorldRewards: isPlainObject(ow.claimedWorldRewards) ? Object.assign({}, ow.claimedWorldRewards) : {}
       };
     }
 
@@ -2406,6 +2584,12 @@
     createEmptyProfile,
     createEmptyIslandHome,
     createEmptyAdventureWorld,
+    createEmptySpriteCodex,
+    createEmptyWeeklyChallenge,
+    createEmptySpeakingProgress,
+    createEmptyCoachState,
+    createEmptyScienceLab,
+    createEmptyOpenWorld,
     getActiveProfileId,
     getScopedStorageKey,
     getLastSaveError,

@@ -1,0 +1,30 @@
+:root{--ink:#202b4c;--card:#fff;--purple:#6651ce;--teal:#16766b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:linear-gradient(180deg,#ebf8f2,#eef4ff);min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 14px;background:rgba(255,255,255,.95);border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:30}
+.topbar h1{margin:0;font-size:18px;font-weight:900}
+.pill-btn{padding:8px 12px;border-radius:999px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 13px/1 inherit;text-decoration:none;cursor:pointer}
+.pill-btn.primary{background:var(--purple);color:#fff}
+.pill-btn.teal{background:var(--teal);color:#fff}
+.pill-btn.gold{background:#ffce53}
+main{max-width:1120px;margin:0 auto;padding:12px;display:grid;grid-template-columns:1fr 310px;gap:14px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:12px;box-shadow:0 5px 0 rgba(32,43,76,.1)}
+.hud-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hud-chip{padding:6px 10px;border-radius:10px;border:2px solid #d7e2f2;background:#f5f8ff;font:800 13px/1.2 inherit}
+.board-wrap{position:relative;width:100%;aspect-ratio:9/6;background:#9bd67f;border:3px solid var(--ink);border-radius:14px;overflow:hidden;touch-action:manipulation}
+canvas#td-canvas{width:100%;height:100%;display:block;cursor:pointer}
+.tower-picker{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.tower-btn{padding:8px;border-radius:12px;border:2.5px solid var(--ink);background:#fff;font:800 12px/1.25 inherit;cursor:pointer;text-align:center}
+.tower-btn.is-active{background:#ffce53}
+.math-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.math-btn{padding:10px 8px;border-radius:12px;border:2.5px solid var(--ink);background:#fff;font:800 12px/1.25 inherit;cursor:pointer;text-align:left;min-height:56px}
+.math-btn:hover{background:#f2f6ff}
+.math-btn strong{display:block;font-size:13px}
+.math-btn small{color:#556280}
+.log-box{margin-top:10px;background:#f7f9ff;border:2px solid #d7e2f2;border-radius:12px;padding:8px;font-size:12px;max-height:150px;overflow:auto}
+dialog{border:3px solid var(--ink);border-radius:20px;padding:18px;max-width:520px;width:92vw;box-shadow:0 10px 30px rgba(32,43,76,.22)}
+dialog::backdrop{background:rgba(32,43,76,.5)}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.opt-btn{padding:14px;border-radius:14px;border:2.5px solid var(--ink);background:#fff;font:900 16px/1.2 inherit;cursor:pointer;min-height:54px}
+.opt-btn:hover{background:#eef4ff}
+@media (max-width:880px){main{grid-template-columns:1fr}.tower-picker{grid-template-columns:repeat(2,1fr)}}

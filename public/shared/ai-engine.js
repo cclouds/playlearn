@@ -885,6 +885,7 @@
     validateGeneratedQuestion,
     auditQuestionBatch,
     testConnection,
+    callChatCompletion,
     generateQuestions,
     generateQuestionsFromPhoto,
     getCachedQuestions,

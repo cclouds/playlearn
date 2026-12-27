@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16766b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>开放式学习世界 · PlayLearn V5.0</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>🗺️ 开放式学习世界 · PlayLearn V5.0 全域冒险</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../sprite-dex/">🐾 精灵图鉴</a>
+    <a class="pill-btn" href="../weekly-challenge/">🏆 每周挑战</a>
+    <a class="pill-btn" href="../family-online/">📡 家庭联机</a>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="stats-row" id="ow-integrated-hud"></div>
+    <div id="ow-feedback" class="feedback" hidden></div>
+  </section>
+
+  <section class="world-grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+        <strong>🌍 自由探索地图（点击地图任意处或按 WASD/方向键移动，靠近区域与 NPC 互动）</strong>
+      </div>
+      <div class="map-wrap">
+        <canvas id="ow-canvas" width="960" height="600" aria-label="PlayLearn V5.0 开放式学习世界地图"></canvas>
+      </div>
+      <div class="dpad">
+        <button type="button" class="pill-btn" data-step="0,-10">⬆️ 北</button>
+        <button type="button" class="pill-btn" data-step="0,10">⬇️ 南</button>
+        <button type="button" class="pill-btn" data-step="-10,0">⬅️ 西</button>
+        <button type="button" class="pill-btn" data-step="10,0">➡️ 东</button>
+        <span id="ow-near-zone" style="font-size:13px;font-weight:800;margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>💬 NPC 对话与剧情任务</strong>
+      <div id="ow-npc-panel"></div>
+      <h3 style="margin:12px 0 4px;font-size:15px">📜 世界剧情任务清单</h3>
+      <div id="ow-quest-list"></div>
+    </div>
+  </section>
+
+  <section class="card" id="dungeon-section">
+    <strong>🌌 星穹跨学科副本（融合语/数/英/科 + 精灵伙伴助战）</strong>
+    <div class="dung-grid" id="ow-dungeon-list"></div>
+    <div id="ow-dungeon-stage" style="margin-top:12px"></div>
+  </section>
+</main>
+
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade1-starter.js"></script>
+<script src="../../shared/packs/grade2-bridge.js"></script>
+<script src="../../shared/packs/grade4-preview.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/packs/poetry-idiom.js"></script>
+<script src="../../shared/packs/math-thinking.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/sprites-60.js"></script>
+<script src="../../shared/sprite-companion.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

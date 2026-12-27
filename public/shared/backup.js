@@ -17,6 +17,11 @@
     wordDuel: 'playlearn-word-duel-v2-save',
     wordDictation: 'playlearn-dictation-save-v1',
     tugOfWar: 'playlearn-tug-of-war-v1',
+    mathTd: 'playlearn-math-td-save-v1',
+    poetryJianghu: 'playlearn-poetry-save-v1',
+    speakingAdventure: 'playlearn-speaking-save-v1',
+    scienceLab: 'playlearn-science-lab-v1',
+    familyOnline: 'playlearn-family-online-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1',
     profilesMeta: 'playlearn-profiles-meta-v1'
@@ -28,7 +33,12 @@
     ['meteorQuiz', STORAGE_KEYS.meteorQuiz, '知识流星雨'],
     ['wordDuel', STORAGE_KEYS.wordDuel, '单词大战'],
     ['wordDictation', STORAGE_KEYS.wordDictation, '单词听写训练'],
-    ['tugOfWar', STORAGE_KEYS.tugOfWar, '亲子知识拔河']
+    ['tugOfWar', STORAGE_KEYS.tugOfWar, '亲子知识拔河'],
+    ['mathTd', STORAGE_KEYS.mathTd, '数学塔防'],
+    ['poetryJianghu', STORAGE_KEYS.poetryJianghu, '语文诗词江湖'],
+    ['speakingAdventure', STORAGE_KEYS.speakingAdventure, '英语口语冒险'],
+    ['scienceLab', STORAGE_KEYS.scienceLab, '科学实验室'],
+    ['familyOnline', STORAGE_KEYS.familyOnline, '家庭联机对战']
   ];
 
   function isPlainObject(value) {
@@ -104,6 +114,11 @@
         wordDuel: null,
         wordDictation: null,
         tugOfWar: null,
+        mathTd: null,
+        poetryJianghu: null,
+        speakingAdventure: null,
+        scienceLab: null,
+        familyOnline: null,
         customQuestions: [],
         profile: null,
         profilesMeta: null,
@@ -149,6 +164,11 @@
       wordDuel: defaultSaves.wordDuel,
       wordDictation: defaultSaves.wordDictation,
       tugOfWar: defaultSaves.tugOfWar,
+      mathTd: defaultSaves.mathTd,
+      poetryJianghu: defaultSaves.poetryJianghu,
+      speakingAdventure: defaultSaves.speakingAdventure,
+      scienceLab: defaultSaves.scienceLab,
+      familyOnline: defaultSaves.familyOnline,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null,
       profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -206,6 +226,38 @@
       tugSummary = `共 ${matches} 场 · 蓝方胜 ${p1w} 场`;
     }
 
+    let mathTdSummary = '暂无记录';
+    if (saves.mathTd) {
+      const bw = Number(saves.mathTd.bestWave) || 0;
+      const cl = Number(saves.mathTd.totalCleared) || 0;
+      mathTdSummary = `最高第 ${bw} 波 · 通关 ${cl} 次`;
+    }
+
+    let poetrySummary = '暂无记录';
+    if (saves.poetryJianghu) {
+      const sc = Number(saves.poetryJianghu.bestScore) || 0;
+      const clr = Number(saves.poetryJianghu.totalSolved) || 0;
+      poetrySummary = `最高 ${sc} 分 · 累计 ${clr} 关`;
+    }
+
+    let speakingSummary = '暂无记录';
+    if (saves.speakingAdventure) {
+      const cnt = Number(saves.speakingAdventure.sessions) || 0;
+      speakingSummary = `完成 ${cnt} 次口语冒险`;
+    }
+
+    let scienceSummary = '暂无记录';
+    if (saves.scienceLab) {
+      const done = Number(saves.scienceLab.completedCount) || 0;
+      scienceSummary = `完成 ${done} 项科学实验`;
+    }
+
+    let familySummary = '暂无记录';
+    if (saves.familyOnline) {
+      const m = Number(saves.familyOnline.matches) || 0;
+      familySummary = `参与 ${m} 场家庭联机`;
+    }
+
     return {
       hasBlockAcademy: Boolean(saves.blockAcademy),
       hasIslandAdventure: Boolean(saves.islandAdventure),
@@ -214,13 +266,23 @@
       hasWordDuel: Boolean(saves.wordDuel),
       hasWordDictation: Boolean(saves.wordDictation),
       hasTugOfWar: Boolean(saves.tugOfWar),
+      hasMathTd: Boolean(saves.mathTd),
+      hasPoetryJianghu: Boolean(saves.poetryJianghu),
+      hasSpeakingAdventure: Boolean(saves.speakingAdventure),
+      hasScienceLab: Boolean(saves.scienceLab),
+      hasFamilyOnline: Boolean(saves.familyOnline),
       blockSummary,
       islandSummary,
       autochessSummary,
       meteorSummary,
       wordDuelSummary,
       dictationSummary,
-      tugSummary
+      tugSummary,
+      mathTdSummary,
+      poetrySummary,
+      speakingSummary,
+      scienceSummary,
+      familySummary
     };
   }
 
@@ -242,7 +304,12 @@
           meteorQuiz: data.meteorQuiz,
           wordDuel: data.wordDuel,
           wordDictation: data.wordDictation,
-          tugOfWar: data.tugOfWar
+          tugOfWar: data.tugOfWar,
+          mathTd: data.mathTd,
+          poetryJianghu: data.poetryJianghu,
+          speakingAdventure: data.speakingAdventure,
+          scienceLab: data.scienceLab,
+          familyOnline: data.familyOnline
         }
       : (data.profileSaves[activeId] || {
           blockAcademy: null,
@@ -251,7 +318,12 @@
           meteorQuiz: null,
           wordDuel: null,
           wordDictation: null,
-          tugOfWar: null
+          tugOfWar: null,
+          mathTd: null,
+          poetryJianghu: null,
+          speakingAdventure: null,
+          scienceLab: null,
+          familyOnline: null
         });
 
     let customQuestionCount = 0;
@@ -379,6 +451,11 @@
         wordDuel: defaultSaves.wordDuel,
         wordDictation: defaultSaves.wordDictation,
         tugOfWar: defaultSaves.tugOfWar,
+        mathTd: defaultSaves.mathTd,
+        poetryJianghu: defaultSaves.poetryJianghu,
+        speakingAdventure: defaultSaves.speakingAdventure,
+        scienceLab: defaultSaves.scienceLab,
+        familyOnline: defaultSaves.familyOnline,
         customQuestions: mergedCustom,
         profile,
         profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -525,7 +602,12 @@
         meteorQuiz: false,
         wordDuel: false,
         wordDictation: false,
-        tugOfWar: false
+        tugOfWar: false,
+        mathTd: false,
+        poetryJianghu: false,
+        speakingAdventure: false,
+        scienceLab: false,
+        familyOnline: false
       };
 
       for (const [field, baseKey] of GAME_FIELDS) {
@@ -579,6 +661,11 @@
         restoredWordDuel: restoredFlags.wordDuel,
         restoredWordDictation: restoredFlags.wordDictation,
         restoredTugOfWar: restoredFlags.tugOfWar,
+        restoredMathTd: restoredFlags.mathTd,
+        restoredPoetryJianghu: restoredFlags.poetryJianghu,
+        restoredSpeakingAdventure: restoredFlags.speakingAdventure,
+        restoredScienceLab: restoredFlags.scienceLab,
+        restoredFamilyOnline: restoredFlags.familyOnline,
         restoredProfiles,
         addedQuestions: data.customQuestions.length,
         totalQuestions: data.customQuestions.length

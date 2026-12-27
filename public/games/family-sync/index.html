@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16766b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>多设备存档同步 · PlayLearn V4.9</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>☁️ 多设备存档同步 · 手机 / 电脑 / iPad 家庭同步</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../family-online/">📡 家庭联机对战</a>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="privacy-box">
+      <strong>🔒 家长授权与最小数据安全承诺</strong>
+      <div style="margin-top:4px">1. 多设备同步完全<b>可选</b>，通过您自托管的家庭同步服务完成；不配置时，GitHub Pages 纯静态与本地离线模式 100% 正常工作。</div>
+      <div>2. <b>严格家庭隔离</b>：家庭口令仅存加盐 scrypt 哈希，不同家庭空间无法互相访问。</div>
+      <div>3. <b>最少数据原则</b>：仅同步学习进度、错题与自定义题库，<b>绝不上传 AI API Key 或任何录音/音频数据</b>。</div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:800;cursor:pointer">
+        <input type="checkbox" id="sync-parent-consent">
+        <span>👪 家长已阅读并授权：允许本设备与家庭自托管服务器同步学习存档</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <strong>🔗 连接家庭同步空间</strong>
+    <div class="field-grid">
+      <input id="sync-server-url" type="url" placeholder="自托管服务地址（如 http://127.0.0.1:8790）">
+      <input id="sync-device-name" type="text" placeholder="本机名称（如 客厅 iPad / 爸爸手机）" value="本机设备">
+      <input id="sync-family-code" type="text" placeholder="家庭码（创建时可留空自动生成，加入时必填）" style="text-transform:uppercase">
+      <input id="sync-passcode" type="password" placeholder="家庭同步口令（至少 4 位，仅家庭内部使用）">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button type="button" class="pill-btn primary" id="btn-create-family">✨ 创建新家庭空间</button>
+      <button type="button" class="pill-btn teal" id="btn-join-family">🔑 加入已有家庭</button>
+      <label style="display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;margin-left:auto">
+        冲突处理策略
+        <select id="sync-strategy" style="padding:6px 8px;border-radius:10px;border:2px solid #202b4c;font:800 12px/1 inherit">
+          <option value="smart-merge">智能合并（推荐：保留双端进度）</option>
+          <option value="keep-remote">以远端家庭存档为准</option>
+          <option value="keep-local">以本机存档覆盖远端</option>
+        </select>
+      </label>
+    </div>
+    <div class="meta-row" id="sync-meta-row"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center">
+      <button type="button" class="pill-btn gold" id="btn-sync-now">🔄 立即双向同步</button>
+      <label style="font-weight:800;font-size:13px;cursor:pointer">
+        <input type="checkbox" id="sync-auto-toggle"> 联网恢复与切回页面时自动同步
+      </label>
+    </div>
+    <div id="sync-status" class="status-msg" hidden></div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

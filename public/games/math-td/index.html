@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16766b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>数学塔防 · PlayLearn V4.3</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>🏰 数学塔防 · 算术防线</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <button type="button" class="pill-btn teal" id="btn-wave">🚀 开始第 1 波</button>
+    <button type="button" class="pill-btn" id="btn-pause">⏸️ 暂停</button>
+    <button type="button" class="pill-btn" id="btn-reset">🔄 重开</button>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="hud-row" id="td-hud"></div>
+    <div class="board-wrap">
+      <canvas id="td-canvas" width="900" height="600" aria-label="数学塔防地图，点击草地建造防御塔"></canvas>
+    </div>
+    <div class="tower-picker" id="tower-picker"></div>
+    <div id="selected-tower-bar" style="margin-top:8px;font-size:13px;font-weight:800;color:#556280">👆 点击绿色草地建塔，点击已有防御塔可升级或拆除。</div>
+  </section>
+
+  <aside class="card">
+    <strong>🧠 暂停答题 · 六大数学充能</strong>
+    <p style="font-size:12px;color:#556280;margin:4px 0 8px">点击任意数学能力按钮会自动<b>暂停战场</b>，答对立即获得对应防线增益，零压力思考！</p>
+    <div class="math-grid" id="math-mode-grid"></div>
+    <div class="log-box" id="td-log"></div>
+  </aside>
+</main>
+
+<dialog id="td-quiz-dialog" aria-labelledby="td-quiz-title">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <strong id="td-quiz-title">⏸️ 战场已暂停 · 数学充能</strong>
+    <span id="td-quiz-reward" style="font-size:12px;font-weight:900;color:#16766b"></span>
+  </div>
+  <h3 id="td-quiz-prompt" style="margin:12px 0 6px;font-size:18px"></h3>
+  <div class="quiz-opts" id="td-quiz-opts"></div>
+</dialog>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

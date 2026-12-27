@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>家庭联机对战 · PlayLearn V4.6</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>📡 家庭联机对战 · 手机与 iPad 扫码组队</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../family-sync/">☁️ 多设备存档同步</a>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <strong>🔌 家庭局域网 / 自托管联机服务配置</strong>
+    <p style="font-size:13px;color:#5a6585;margin:4px 0 8px">跨手机、iPad 和电脑实时联机需连接家庭内网自托管服务（电脑运行 <code>npm run server -- --host 0.0.0.0</code> 即可，不依赖外部云端；纯静态离线模式下大厅其他单机玩法依然完整可用）。</p>
+    <div class="field-row">
+      <input id="hub-url" type="url" placeholder="联机服务地址（如 http://192.168.1.10:8790）" style="flex:1;min-width:240px">
+      <button type="button" class="pill-btn" id="btn-test-hub">🔌 检测连接</button>
+    </div>
+    <div id="hub-status" class="status-msg" hidden></div>
+  </section>
+
+  <section class="grid-2" id="lobby-setup">
+    <div class="card">
+      <strong>🏠 创建家庭联机房间（房主设备：如 iPad / 电脑）</strong>
+      <div class="field-row">
+        <input id="host-name" type="text" value="小队长" maxlength="12" placeholder="你的昵称">
+        <select id="host-mode" aria-label="对战模式">
+          <option value="buzzer">⚡ 多人抢答模式</option>
+          <option value="coop">🛡️ 全家合作闯关打 Boss</option>
+        </select>
+        <select id="host-subject" aria-label="学科">
+          <option value="all">全科混合</option>
+          <option value="chinese">语文</option>
+          <option value="math">数学</option>
+          <option value="english">英语</option>
+          <option value="science">科学</option>
+        </select>
+      </div>
+      <div style="margin-top:10px">
+        <button type="button" class="pill-btn primary" id="btn-create-room">✨ 创建房间并生成扫码二维码</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <strong>📱 加入家庭房间（手机 / 另一台 iPad）</strong>
+      <div class="field-row">
+        <input id="join-name" type="text" value="爸爸妈妈" maxlength="12" placeholder="你的昵称">
+        <input id="join-code" type="text" maxlength="8" placeholder="输入 6 位房间码" style="text-transform:uppercase;width:150px">
+      </div>
+      <div style="margin-top:10px">
+        <button type="button" class="pill-btn teal" id="btn-join-room">🚀 加入房间</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="room-stage" hidden></section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/qrcode-svg.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6651ce">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="style.css">
+<title>每周冒险挑战 · PlayLearn V4.8</title>
+</head>
+<body>
+<header class="topbar">
+  <h1>🏆 每周冒险挑战 · 主题任务与家庭协作</h1>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="pill-btn" href="../../">🏠 返回大厅</a>
+    <a class="pill-btn" href="../adventure-world/">🌍 冒险大世界</a>
+    <button type="button" class="pill-btn" id="btn-audio">🔊 音效</button>
+  </div>
+</header>
+
+<main>
+  <section class="card theme-hero" id="theme-hero"></section>
+  <div id="wc-feedback" class="feedback" hidden></div>
+
+  <section class="card">
+    <strong>🎯 本周主题冒险任务（由真实答题记录自动驱动，领奖幂等防重复）</strong>
+    <div class="task-grid" id="wc-tasks"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <strong>👪 家庭协作目标（汇总全家小玩家本周真实学习 + 家长协力答题）</strong>
+      <button type="button" class="pill-btn primary" id="btn-parent-coop">👪 家长答一题助力 (+2点)</button>
+    </div>
+    <div id="family-goal-box" style="margin-top:10px"></div>
+    <div id="parent-coop-box" style="margin-top:12px" hidden></div>
+  </section>
+
+  <section class="card">
+    <strong>👑 限定装扮衣橱（装备后将在个人档案与开放世界展示）</strong>
+    <div class="outfit-grid" id="wc-outfits"></div>
+  </section>
+</main>
+
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

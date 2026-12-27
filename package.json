@@ -1,7 +1,7 @@
 {
   "name": "playlearn",
-  "version": "4.0.0",
-  "description": "面向小学 1-6 年级家庭的开源亲子学习网页游戏大厅（零第三方运行依赖），包含学习冒险大世界、方块学园、精灵岛冒险、精灵自走棋、知识流星雨、单词大战、单词听写训练、我的学习小岛、亲子知识拔河与拍照生成题库。",
+  "version": "5.0.0",
+  "description": "面向小学 1-6 年级家庭的开源亲子学习网页游戏大厅（零第三方运行依赖），涵盖 V5.0 开放式学习世界、60 只精灵捕捉与进化、数学塔防、语文诗词江湖、AI 英语口语冒险、AI 私人学习教练、科学实验室、每周冒险挑战、家庭联机对战与多设备存档同步。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,6 +24,7 @@
   },
   "scripts": {
     "start": "python3 -m http.server 8787 --bind 127.0.0.1 --directory public",
+    "server": "node server/family-hub.cjs",
     "test": "node --test tests/*.test.cjs"
   }
 }
