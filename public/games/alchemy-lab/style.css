@@ -1,0 +1,142 @@
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #f3e8ff, #fffbef 65%);
+  color: var(--pl-ink);
+  font-family: var(--pl-font);
+}
+
+.alc-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 14px 76px;
+  display: grid;
+  gap: 12px;
+}
+
+.science-boundary {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #e2faf3;
+  border: 2px solid #16766b;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.badge-real,
+.badge-fantasy {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.badge-real { background: #dcfce7; color: #166534; border: 1.5px solid #166534; }
+.badge-fantasy { background: #f3e8ff; color: #6b21a8; border: 1.5px solid #6b21a8; }
+
+.alc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.alc-side {
+  display: grid;
+  gap: 12px;
+}
+
+.sec-h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.element-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 8px;
+}
+
+.el-btn {
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+
+.el-btn:hover { background: #fff4d2; transform: translateY(-1px); }
+.el-btn.is-fantasy { background: #faf5ff; border-color: #7c3aed; }
+
+.cauldron-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f8fafc, #ede9fe);
+  border: 2.5px solid #202b4c;
+}
+
+.slots-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.slot-box {
+  min-width: 155px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px dashed #6651ce;
+  background: #fff;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.result-card {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #fffdf5;
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 700;
+}
+
+.exp-list {
+  display: grid;
+  gap: 8px;
+}
+
+.exp-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #fffdf6;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.exp-card.is-done {
+  background: #e2faf3;
+  border-color: #16766b;
+}
+
+@media (max-width: 860px) {
+  .alc-grid {
+    grid-template-columns: 1fr;
+  }
+}

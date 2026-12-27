@@ -289,6 +289,65 @@
     render();
   }
 
+  function createQuestionTimer(opts) {
+    const o = opts || {};
+    const nowFn = typeof o.now === 'function' ? o.now : () => Date.now();
+    const trackVis = o.trackVisibility !== false && typeof document !== 'undefined' && typeof document.addEventListener === 'function';
+    let startedAt = nowFn();
+    let pausedAt = trackVis && document.hidden ? startedAt : null;
+    let pausedMs = 0;
+    let consumed = false;
+
+    function pause() {
+      if (consumed || pausedAt !== null) return;
+      pausedAt = nowFn();
+    }
+
+    function resume() {
+      if (consumed || pausedAt === null) return;
+      pausedMs += Math.max(0, nowFn() - pausedAt);
+      pausedAt = null;
+    }
+
+    function onVisChange() {
+      if (document.hidden) pause();
+      else resume();
+    }
+
+    if (trackVis) {
+      document.addEventListener('visibilitychange', onVisChange);
+    }
+
+    function dispose() {
+      if (trackVis) {
+        document.removeEventListener('visibilitychange', onVisChange);
+      }
+    }
+
+    function getElapsedMs() {
+      const now = nowFn();
+      const extraPaused = pausedAt !== null ? Math.max(0, now - pausedAt) : 0;
+      return Math.max(200, Math.round(now - startedAt - pausedMs - extraPaused));
+    }
+
+    function consumeFirstAttemptMs() {
+      if (consumed) return null;
+      const ms = getElapsedMs();
+      consumed = true;
+      dispose();
+      return ms;
+    }
+
+    return {
+      pause,
+      resume,
+      getElapsedMs,
+      consumeFirstAttemptMs,
+      dispose,
+      isConsumed: () => consumed
+    };
+  }
+
   function renderInteractiveInput(container, question, onSubmitIndex, onFallbackChoice) {
     if (!container || !question) return false;
     if (question.inputMode === 'numeric') {
@@ -308,6 +367,7 @@
 
   return {
     speak,
+    createQuestionTimer,
     resolveNumericOptionIndex,
     resolveTileOptionIndex,
     resolveSpellOptionIndex,

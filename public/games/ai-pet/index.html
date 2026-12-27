@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>AI 萌宠伙伴 · PlayLearn V6.3</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/polish-runtime.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">🦊 AI 萌宠伙伴 <small class="pl-pill pl-pill-purple">V6.3</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-pet-lv">Lv.1 · 幼崽期</span>
+    <span class="pl-pill pl-pill-mint" id="hud-coins">🪙 30</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="pet-shell">
+  <section class="pet-grid">
+    <!-- 左列：萌宠展示台 + 外观/名字/性格定制 + 精灵联动 -->
+    <div class="pet-col">
+      <div class="pl-card pet-stage-card">
+        <div class="stage-top">
+          <div>
+            <h1 id="pet-display-name" style="margin:0;font-size:21px">🦊 星芽</h1>
+            <small id="pet-form-meta" style="color:var(--pl-muted);font-weight:800"></small>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-pet-care">🍎 喂食互动</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-pet-cheer">🎉 击掌鼓励</button>
+          </div>
+        </div>
+
+        <canvas id="pet-canvas" width="480" height="260" aria-label="原创 AI 萌宠伙伴动态舞台"></canvas>
+
+        <div class="pet-stats-row" id="pet-stats-row"></div>
+        <div class="skill-chips" id="pet-skills"></div>
+      </div>
+
+      <div class="pl-card">
+        <h2 class="sec-h2">🎨 外观、名字、性格与已有精灵贯通</h2>
+        <div class="custom-form">
+          <label>萌宠名字
+            <input id="inp-pet-name" type="text" maxlength="16" class="pet-input" value="星芽">
+          </label>
+          <label>原创物种
+            <select id="sel-species" class="pet-input"></select>
+          </label>
+          <label>毛色主题
+            <select id="sel-color" class="pet-input"></select>
+          </label>
+          <label>配饰装扮
+            <select id="sel-accessory" class="pet-input"></select>
+          </label>
+          <label>萌宠性格
+            <select id="sel-personality" class="pet-input"></select>
+          </label>
+          <label>关联已有精灵 / 宠物
+            <select id="sel-linked-sprite" class="pet-input"></select>
+          </label>
+        </div>
+        <div style="margin-top:10px;display:flex;justify-content:flex-end">
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-save-pet">💾 保存伙伴设定</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右列：文字/语音离线+AI互动 + 隐私授权 + 基于真实进度的主动游戏推荐 -->
+    <div class="pet-col">
+      <div class="pl-card">
+        <div class="stage-top">
+          <h2 class="sec-h2" style="margin:0">💬 萌宠互动对话（默认 100% 离线本地）</h2>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-coral" id="btn-clear-chat">🗑️ 清除互动记录</button>
+        </div>
+
+        <div class="privacy-box">
+          <label class="consent-row">
+            <input type="checkbox" id="chk-ai-consent">
+            <span>【家长授权】允许调用家长中心已配置的外部 AI 接口对话（不发送姓名/密钥/音频）</span>
+          </label>
+          <label class="consent-row">
+            <input type="checkbox" id="chk-cloud-speech">
+            <span>【家长单独授权】当浏览器不支持端侧本地识别时，允许联网语音识别（默认强制端侧本地）</span>
+          </label>
+          <div class="privacy-note">🔒 隐私保护：互动记录仅保存在本机，绝不随多设备同步上传，也绝不同步 API 密钥与任何音频。</div>
+        </div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+        <div class="quick-prompts" id="quick-prompts">
+          <button type="button" class="pl-btn pl-btn-sm" data-quick="今天该玩什么好呢？">🎯 推荐今日玩法</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-quick="给我出个脑筋急转弯或小问答！">🧩 来个小问答</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-quick="我最近学习进步了吗？">📈 看看我的进步</button>
+        </div>
+
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" maxlength="120" class="pet-input" placeholder="和萌宠聊天、问学习建议，或点击右侧语音..." autocomplete="off">
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-voice" title="语音互动（优先端侧本地识别）">🎙️ 语音</button>
+          <button type="submit" class="pl-btn pl-btn-sm pl-btn-primary">发送</button>
+        </form>
+      </div>
+
+      <div class="pl-card">
+        <h2 class="sec-h2">🎯 基于你真实学情与错题的主动推荐</h2>
+        <div id="rec-list" class="rec-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/ai-engine.js"></script>
+<script src="../../shared/sprites-60.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/polish-runtime.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

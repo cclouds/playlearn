@@ -563,7 +563,7 @@
       return { ok: true };
     }
 
-    submitAnswer(optionIndex) {
+    submitAnswer(optionIndex, opts) {
       const enc = this.state.encounter;
       if (!enc || enc.resolved) return null;
       const p = this.getCurrentPlayer();
@@ -604,14 +604,19 @@
         if (!q.practiceOnly) {
           this.recordWrongPoolProgress(q, isCorrect, independent);
           if (Profile && this.storage) {
-            Profile.recordAnswer(this.storage, {
+            const payload = {
               question: q,
               isCorrect: Boolean(isCorrect && independent),
               isFirstAttempt: !enc.misses,
               usedHint: enc.eliminatedOptions.length > 0,
               assisted: Boolean(enc.childAssist),
               game: 'island-adventure'
-            });
+            };
+            // 仅记录孩子首次独立作答耗时；重试、使用提示、家长协作与家长回合绝不计入速度
+            if (learner.role === 'child' && independent && !enc.childAssist && opts && Number.isFinite(Number(opts.responseMs)) && Number(opts.responseMs) > 0) {
+              payload.responseMs = Number(opts.responseMs);
+            }
+            Profile.recordAnswer(this.storage, payload);
           }
         }
       }

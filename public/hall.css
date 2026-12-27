@@ -269,3 +269,73 @@ dialog::backdrop{background:#14183380}
   .print-opts{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;margin-left:14px}
   .print-answers{margin-top:18px;padding-top:10px;border-top:1px dashed #666;font-size:12px}
 }
+
+/* V6.9 我的作品展馆与成长阶位 */
+.works-showcase-hub {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 22px;
+  border: 2.5px solid #202b4c;
+  background: linear-gradient(135deg, #fffdf5, #f5f0ff);
+  box-shadow: 0 5px #202b4c;
+}
+.works-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.works-head strong {
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.works-head small {
+  color: #51607a;
+  font-size: 12px;
+  font-weight: 700;
+}
+.works-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.work-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #ffffff;
+  color: #202b4c;
+  text-decoration: none;
+  font-size: 12px;
+  box-shadow: 0 2px #202b4c;
+}
+.work-card:hover {
+  background: #fff4d2;
+  transform: translateY(-1px);
+}
+.work-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.work-card strong {
+  display: block;
+  font-size: 13px;
+}
+.work-card small {
+  color: #51607a;
+  font-weight: 700;
+}
+.work-empty {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 700;
+  color: #51607a;
+  padding: 8px 4px;
+}

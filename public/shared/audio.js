@@ -140,6 +140,66 @@
     cash(ctx) {
       playTone(ctx, 987.77, 0, 0.07, 'triangle', 0.13);
       playTone(ctx, 1318.51, 0.07, 0.18, 'triangle', 0.15);
+    },
+    hit(ctx) {
+      playTone(ctx, 190, 0, 0.08, 'sawtooth', 0.1, 85);
+      playTone(ctx, 120, 0.03, 0.07, 'square', 0.07, 60);
+    },
+    skill(ctx) {
+      playTone(ctx, 440, 0, 0.09, 'triangle', 0.12, 880);
+      playTone(ctx, 660, 0.06, 0.16, 'sine', 0.13, 1320);
+    },
+    heal(ctx) {
+      playTone(ctx, 523.25, 0, 0.1, 'sine', 0.11, 659.25);
+      playTone(ctx, 783.99, 0.09, 0.18, 'sine', 0.13, 1046.5);
+    },
+    launch(ctx) {
+      playTone(ctx, 130, 0, 0.25, 'sawtooth', 0.08, 360);
+      playTone(ctx, 220, 0.12, 0.28, 'triangle', 0.1, 620);
+    },
+    land(ctx) {
+      playTone(ctx, 280, 0, 0.11, 'sine', 0.12, 140);
+      playTone(ctx, 523.25, 0.1, 0.16, 'triangle', 0.12, 659.25);
+    },
+    splash(ctx) {
+      playTone(ctx, 460, 0, 0.09, 'sine', 0.1, 210);
+      playTone(ctx, 640, 0.05, 0.12, 'triangle', 0.08, 320);
+    },
+    bubble(ctx) {
+      playTone(ctx, 360, 0, 0.08, 'sine', 0.1, 760);
+    },
+    whistle(ctx) {
+      playTone(ctx, 1560, 0, 0.12, 'sine', 0.1, 1680);
+      playTone(ctx, 1640, 0.14, 0.16, 'sine', 0.1, 1500);
+    },
+    kick(ctx) {
+      playTone(ctx, 220, 0, 0.07, 'triangle', 0.14, 95);
+    },
+    goal(ctx) {
+      playTone(ctx, 523.25, 0, 0.09, 'triangle', 0.14);
+      playTone(ctx, 659.25, 0.08, 0.09, 'triangle', 0.14);
+      playTone(ctx, 1046.5, 0.16, 0.26, 'triangle', 0.16);
+    },
+    craft(ctx) {
+      playTone(ctx, 480, 0, 0.08, 'triangle', 0.11, 720);
+      playTone(ctx, 720, 0.07, 0.11, 'sine', 0.12, 1080);
+      playTone(ctx, 960, 0.15, 0.16, 'triangle', 0.12, 1240);
+    },
+    boss(ctx) {
+      playTone(ctx, 160, 0, 0.18, 'sawtooth', 0.1, 110);
+      playTone(ctx, 130, 0.16, 0.24, 'square', 0.09, 85);
+    },
+    chest(ctx) {
+      playTone(ctx, 587.33, 0, 0.08, 'triangle', 0.13);
+      playTone(ctx, 880, 0.08, 0.1, 'triangle', 0.14);
+      playTone(ctx, 1174.66, 0.16, 0.22, 'sine', 0.15);
+    },
+    warp(ctx) {
+      playTone(ctx, 330, 0, 0.14, 'sine', 0.11, 990);
+      playTone(ctx, 495, 0.08, 0.18, 'triangle', 0.1, 1320);
+    },
+    chime(ctx) {
+      playTone(ctx, 880, 0, 0.14, 'sine', 0.1, 1174.66);
     }
   };
 

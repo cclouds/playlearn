@@ -136,6 +136,7 @@
     constructor(opts) {
       const o = opts || {};
       this.rng = o.rng || Math.random;
+      this.now = typeof o.now === 'function' ? o.now : () => Date.now();
       this.storage = o.storage !== undefined
         ? o.storage
         : (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -202,12 +203,19 @@
     pause() {
       if (this.state.status !== 'playing') return { ok: false, reason: 'not-playing' };
       this.state.status = 'paused';
+      if (this.state.p1.question && this.state.p1.question.pausedAt === null) {
+        this.state.p1.question.pausedAt = this.now();
+      }
       return { ok: true, status: this.state.status };
     }
 
     resume() {
       if (this.state.status !== 'paused') return { ok: false, reason: 'not-paused' };
       this.state.status = 'playing';
+      if (this.state.p1.question && this.state.p1.question.pausedAt !== null) {
+        this.state.p1.question.pausedMs += Math.max(0, this.now() - this.state.p1.question.pausedAt);
+        this.state.p1.question.pausedAt = null;
+      }
       return { ok: true, status: this.state.status };
     }
 
@@ -270,8 +278,23 @@
           }
         }
       }
+      // 蓝方动态难度真实影响选词档位（0=基础偏低阶短词 / 1=常规 / 2=挑战偏高阶词）
+      let adaptiveLevel = 1;
+      if (side === 'p1' && Profile && this.storage && typeof Profile.getAdaptiveDifficulty === 'function') {
+        const ad = Profile.getAdaptiveDifficulty(this.storage, 'english');
+        if (ad && Number.isInteger(ad.level)) adaptiveLevel = ad.level;
+      }
+
       if (!target) {
-        target = candidates[randInt(0, candidates.length - 1, this.rng)];
+        let leveled = candidates;
+        if (side === 'p1' && adaptiveLevel === 0) {
+          const easier = candidates.filter(w => (w.tier || 1) <= 1 || String(w.word || '').length <= 5);
+          if (easier.length > 0) leveled = easier;
+        } else if (side === 'p1' && adaptiveLevel === 2) {
+          const harder = candidates.filter(w => (w.tier || 1) >= 3 || String(w.word || '').length >= 7);
+          if (harder.length > 0) leveled = harder;
+        }
+        target = leveled[randInt(0, leveled.length - 1, this.rng)];
       }
 
       fighter.recentWords.push(target.word);
@@ -284,7 +307,13 @@
         qType = stageInfo.qType;
       } else if (qType === 'mix') {
         const roll = this.rng();
-        qType = roll < 0.45 ? 'en2zh' : (roll < 0.72 ? 'zh2en' : (roll < 0.88 ? 'listen' : 'spell'));
+        if (side === 'p1' && adaptiveLevel === 2) {
+          qType = roll < 0.25 ? 'en2zh' : (roll < 0.58 ? 'zh2en' : (roll < 0.78 ? 'listen' : 'spell'));
+        } else if (side === 'p1' && adaptiveLevel === 0) {
+          qType = roll < 0.65 ? 'en2zh' : (roll < 0.85 ? 'listen' : 'zh2en');
+        } else {
+          qType = roll < 0.45 ? 'en2zh' : (roll < 0.72 ? 'zh2en' : (roll < 0.88 ? 'listen' : 'spell'));
+        }
       } else if (!['en2zh', 'zh2en', 'listen', 'spell'].includes(qType)) {
         qType = 'en2zh';
       }
@@ -332,11 +361,13 @@
         subline = `✍️ 拼写辨析：${buildSpellHint(target.word)}`;
       }
 
+      const shownAt = this.now();
       fighter.question = {
         id: `wd-${target.word}-${qType}`,
         subject: 'english',
         tag: `单词·${target.theme}`,
         qType,
+        adaptiveLevel,
         stageIndex: stageInfo ? stageInfo.stage : (qType === 'en2zh' ? 1 : qType === 'listen' ? 2 : qType === 'zh2en' ? 3 : 4),
         stageLabel: stageInfo
           ? stageInfo.label
@@ -352,15 +383,18 @@
         options: shuffled.map(p => p.text),
         answer,
         attempts: 0,
+        shownAt,
+        pausedMs: 0,
+        pausedAt: this.state.status === 'paused' ? shownAt : null,
         explain: `${target.word} = ${target.zh}（${target.theme}）`
       };
       return fighter.question;
     }
 
-    syncToProfile(q, isCorrect, isFirstAttempt) {
+    syncToProfile(q, isCorrect, isFirstAttempt, responseMs) {
       if (!Profile || !this.storage || !q) return;
       try {
-        Profile.recordAnswer(this.storage, {
+        const payload = {
           question: {
             id: q.id,
             subject: 'english',
@@ -379,7 +413,11 @@
           isCorrect,
           isFirstAttempt,
           game: 'word-duel'
-        });
+        };
+        if (isFirstAttempt && Number.isFinite(Number(responseMs)) && Number(responseMs) > 0) {
+          payload.responseMs = Math.max(200, Math.min(120000, Math.round(Number(responseMs))));
+        }
+        Profile.recordAnswer(this.storage, payload);
       } catch (_) {}
     }
 
@@ -397,7 +435,12 @@
       let damage = 0;
       let upgradedWeapon = null;
 
-      if (side === 'p1') this.syncToProfile(q, isCorrect, isFirstAttempt);
+      if (side === 'p1') {
+        const responseMs = isFirstAttempt
+          ? Math.max(200, Math.round(this.now() - (q.shownAt || this.now()) - (q.pausedMs || 0)))
+          : null;
+        this.syncToProfile(q, isCorrect, isFirstAttempt, responseMs);
+      }
 
       if (isCorrect) {
         attacker.correct += 1;

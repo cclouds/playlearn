@@ -1,0 +1,87 @@
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #bae6fd, #fffbef 65%);
+  color: var(--pl-ink);
+  font-family: var(--pl-font);
+}
+
+.ocean-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 14px 76px;
+  display: grid;
+  gap: 12px;
+}
+
+.ocean-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(270px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ocean-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+#dive-canvas,
+#aquarium-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+  border: 2.5px solid #202b4c;
+  background: #0c4a6e;
+}
+
+.tele-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.card-stack {
+  display: grid;
+  gap: 8px;
+  max-height: 390px;
+  overflow-y: auto;
+}
+
+.codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.oc-card {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #fffdf6;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.oc-card.is-found {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.oc-card.is-done {
+  background: #dcfce7;
+  border-color: #15803d;
+}
+
+@media (max-width: 860px) {
+  .ocean-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -34,12 +34,23 @@
     'aiStorybook',
     'musicAcademy',
     'littleShop',
-    'dreamCity'
+    'dreamCity',
+    'dungeon3d',
+    'spaceExplorer',
+    'aiPet',
+    'aiDiagnosis',
+    'civilizationHistory',
+    'alchemyLab',
+    'sportsMeet',
+    'oceanWorld',
+    'openWorld3d'
   ];
 
   const FORBIDDEN_KEYS = new Set([
     'apiKey', 'apikey', 'api_key', 'playlearn-ai-config-v1',
-    'audioBlob', 'recording', 'recordings', 'voiceData', 'rawAudio'
+    'audioBlob', 'recording', 'recordings', 'voiceData', 'rawAudio',
+    'petChatHistory', 'chatHistory', 'chatLogs', 'privateChat', 'privateMessages', 'voiceTranscripts',
+    'playlearn-ai-pet-chat-v1'
   ]);
 
   const TRACKED_STORAGE_PREFIXES = [
@@ -66,6 +77,15 @@
     'playlearn-music-academy-v1',
     'playlearn-little-shop-v1',
     'playlearn-dream-city-v1',
+    'playlearn-dungeon-3d-v1',
+    'playlearn-space-explorer-v1',
+    'playlearn-ai-pet-v1',
+    'playlearn-ai-diagnosis-v1',
+    'playlearn-civilization-history-v1',
+    'playlearn-alchemy-lab-v1',
+    'playlearn-sports-meet-v1',
+    'playlearn-ocean-world-v1',
+    'playlearn-open-world-3d-v1',
     'island-adventure-custom-questions-v1'
   ];
 
@@ -338,6 +358,88 @@
       const lScore = (Number(l.round) || 1) * 100 + (Number(l.gold) || 0);
       const rScore = (Number(r.round) || 1) * 100 + (Number(r.gold) || 0);
       return lScore >= rScore ? l : r;
+    }
+    if (field === 'dungeon3d') {
+      return Object.assign({}, r, l, {
+        bestFloor: maxNum(l.bestFloor, r.bestFloor),
+        bossesDefeated: maxNum(l.bossesDefeated, r.bossesDefeated),
+        monstersDefeated: maxNum(l.monstersDefeated, r.monstersDefeated),
+        chestsOpened: maxNum(l.chestsOpened, r.chestsOpened),
+        secretRoomsFound: maxNum(l.secretRoomsFound, r.secretRoomsFound)
+      });
+    }
+    if (field === 'spaceExplorer') {
+      return Object.assign({}, r, l, {
+        launches: maxNum(l.launches, r.launches),
+        maxAltitudeKm: maxNum(l.maxAltitudeKm, r.maxAltitudeKm),
+        lunarLandings: maxNum(l.lunarLandings, r.lunarLandings),
+        marsSols: maxNum(l.marsSols, r.marsSols),
+        exploredMoons: mergeArraysUnique(l.exploredMoons, r.exploredMoons),
+        badges: mergeArraysUnique(l.badges, r.badges)
+      });
+    }
+    if (field === 'aiPet') {
+      const mergedPet = Object.assign({}, r, l, {
+        level: maxNum(l.level, r.level),
+        exp: maxNum(l.exp, r.exp),
+        form: maxNum(l.form, r.form),
+        skills: mergeArraysUnique(l.skills, r.skills),
+        interactionsCount: maxNum(l.interactionsCount, r.interactionsCount),
+        parentAiChatConsent: Boolean(l.parentAiChatConsent),
+        parentCloudSpeechConsent: Boolean(l.parentCloudSpeechConsent)
+      });
+      delete mergedPet.chatHistory;
+      delete mergedPet.petChatHistory;
+      delete mergedPet.privateChat;
+      return mergedPet;
+    }
+    if (field === 'aiDiagnosis') {
+      return Object.assign({}, r, l, {
+        reportsGenerated: maxNum(l.reportsGenerated, r.reportsGenerated),
+        practiceCompleted: maxNum(l.practiceCompleted, r.practiceCompleted),
+        parentAiConsent: Boolean(l.parentAiConsent)
+      });
+    }
+    if (field === 'civilizationHistory') {
+      return Object.assign({}, r, l, {
+        eraIndex: maxNum(l.eraIndex, r.eraIndex),
+        unlockedTechs: mergeArraysUnique(l.unlockedTechs, r.unlockedTechs),
+        builtWonders: mergeArraysUnique(l.builtWonders, r.builtWonders),
+        artifacts: mergeArraysUnique(l.artifacts, r.artifacts)
+      });
+    }
+    if (field === 'alchemyLab') {
+      return Object.assign({}, r, l, {
+        discoveredElements: mergeArraysUnique(l.discoveredElements, r.discoveredElements),
+        discoveredRecipes: mergeArraysUnique(l.discoveredRecipes, r.discoveredRecipes),
+        experimentsCleared: mergeArraysUnique(l.experimentsCleared, r.experimentsCleared)
+      });
+    }
+    if (field === 'sportsMeet') {
+      return Object.assign({}, r, l, {
+        matchesPlayed: maxNum(l.matchesPlayed, r.matchesPlayed),
+        medals: mergeArraysUnique(l.medals, r.medals),
+        soccerBest: maxNum(l.soccerBest, r.soccerBest),
+        basketballBest: maxNum(l.basketballBest, r.basketballBest),
+        pingPongBest: maxNum(l.pingPongBest, r.pingPongBest),
+        relayBest: maxNum(l.relayBest, r.relayBest)
+      });
+    }
+    if (field === 'oceanWorld') {
+      return Object.assign({}, r, l, {
+        maxDepthM: maxNum(l.maxDepthM, r.maxDepthM),
+        discovered: mergeArraysUnique(l.discovered, r.discovered),
+        aquarium: mergeArraysUnique(l.aquarium, r.aquarium),
+        conservationCleared: mergeArraysUnique(l.conservationCleared, r.conservationCleared)
+      });
+    }
+    if (field === 'openWorld3d') {
+      return Object.assign({}, r, l, {
+        discoveredLandmarks: mergeArraysUnique(l.discoveredLandmarks, r.discoveredLandmarks),
+        npcTalked: mergeArraysUnique(l.npcTalked, r.npcTalked),
+        completedQuests: Object.assign({}, r.completedQuests || {}, l.completedQuests || {}),
+        claimedRewards: Object.assign({}, r.claimedRewards || {}, l.claimedRewards || {})
+      });
     }
     return l;
   }
@@ -625,6 +727,30 @@
       if ((!merged.dreamCity.decorations || merged.dreamCity.decorations.length === 0) && Array.isArray(remoteP.dreamCity.decorations)) {
         merged.dreamCity.decorations = cloneDeep(remoteP.dreamCity.decorations);
       }
+    }
+
+    if (remoteP.aiPet) {
+      merged.aiPet = merged.aiPet || {};
+      merged.aiPet.level = maxNum(merged.aiPet.level, remoteP.aiPet.level);
+      merged.aiPet.exp = maxNum(merged.aiPet.exp, remoteP.aiPet.exp);
+      merged.aiPet.form = maxNum(merged.aiPet.form, remoteP.aiPet.form);
+      merged.aiPet.skills = mergeArraysUnique(merged.aiPet.skills, remoteP.aiPet.skills);
+      merged.aiPet.interactionsCount = maxNum(merged.aiPet.interactionsCount, remoteP.aiPet.interactionsCount);
+      // 家长隐私授权保留本机状态，绝不静默同步开启
+      merged.aiPet.parentAiChatConsent = Boolean(localP.aiPet && localP.aiPet.parentAiChatConsent);
+      merged.aiPet.parentCloudSpeechConsent = Boolean(localP.aiPet && localP.aiPet.parentCloudSpeechConsent);
+    }
+
+    if (remoteP.openWorld3d) {
+      merged.openWorld3d = merged.openWorld3d || { discoveredLandmarks: ['central-star-plaza'], completedQuests: {}, npcTalked: [], claimedRewards: {} };
+      merged.openWorld3d.discoveredLandmarks = mergeArraysUnique(merged.openWorld3d.discoveredLandmarks, remoteP.openWorld3d.discoveredLandmarks);
+      merged.openWorld3d.npcTalked = mergeArraysUnique(merged.openWorld3d.npcTalked, remoteP.openWorld3d.npcTalked);
+      merged.openWorld3d.completedQuests = Object.assign({}, remoteP.openWorld3d.completedQuests || {}, merged.openWorld3d.completedQuests || {});
+      merged.openWorld3d.claimedRewards = Object.assign({}, remoteP.openWorld3d.claimedRewards || {}, merged.openWorld3d.claimedRewards || {});
+    }
+
+    if (isPlainObject(remoteP.onboardingDone)) {
+      merged.onboardingDone = Object.assign({}, remoteP.onboardingDone, merged.onboardingDone || {});
     }
 
     if (Array.isArray(remoteP.favorites)) {

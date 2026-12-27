@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4338ca">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>3D 开放学习世界 · PlayLearn V7.0</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/polish-runtime.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">🌐 3D 开放学习世界 <small class="pl-pill pl-pill-purple">V7.0</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-world-level">探索度 1/9 · 繁荣 Lv.1</span>
+    <span class="pl-pill pl-pill-mint" id="hud-coins">🪙 30</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="w3d-shell">
+  <div id="return-banner" class="return-banner" hidden></div>
+
+  <section class="w3d-grid">
+    <!-- 左：真实 3D 自由漫游视口（昼夜动态天气 + 摇杆/键盘 + 视角旋转 + 地标传送） -->
+    <div class="pl-card stage-card">
+      <div class="env-bar">
+        <div class="env-group">
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-time-cycle">🌅 切换昼夜</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-weather-cycle">☀️ 切换天气</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-cam-mode">🎥 视角:第三人称</button>
+        </div>
+        <span class="pl-pill" id="hud-env-status">☀️ 清晨 08:00 · 晴空</span>
+      </div>
+
+      <div class="w3d-canvas-wrap">
+        <canvas id="world3d-canvas" width="880" height="480" aria-label="PlayLearn V7.0 3D 开放学习世界自由漫游画布"></canvas>
+        <div id="w3d-joystick" class="w3d-joy-anchor" aria-label="触屏漫游摇杆"></div>
+        <div class="w3d-action-pad">
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-jump">⬆️ 跳跃 (空格)</button>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-mint" id="btn-talk">💬 对话/交互 (E)</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-rot-left">⟲ 左转视角</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-rot-right">⟳ 右转视角</button>
+        </div>
+      </div>
+
+      <div class="landmark-strip" id="landmark-strip"></div>
+    </div>
+
+    <!-- 右：当前附近地标（含 37 款全站新旧游戏直达传送门）+ NPC 跨游戏任务 -->
+    <aside class="w3d-side">
+      <div class="pl-card" id="nearby-landmark-card"></div>
+
+      <div class="pl-card">
+        <h2 class="side-h2">🧑‍🚀 世界 NPC 与跨游戏冒险任务</h2>
+        <div id="npc-dialogue-box" class="dialogue-box" hidden></div>
+        <div id="quest-list" class="quest-list"></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/sprites-60.js"></script>
+<script src="../../shared/sprite-companion.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/polish-runtime.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

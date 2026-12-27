@@ -627,7 +627,7 @@
       this.save();
     }
 
-    submitQuizAnswer(index) {
+    submitQuizAnswer(index, opts) {
       const s = this.state;
       if (!s.quiz) return null;
       const { kind, question: q } = s.quiz;
@@ -638,7 +638,11 @@
       stat.total++;
       this.updateWrongPool(q, correct);
       if (Profile && this.storage) {
-        Profile.recordAnswer(this.storage, { question: q, isCorrect: correct, game: 'block-academy' });
+        const payload = { question: q, isCorrect: correct, game: 'block-academy' };
+        if (opts && Number.isFinite(Number(opts.responseMs)) && Number(opts.responseMs) > 0) {
+          payload.responseMs = Number(opts.responseMs);
+        }
+        Profile.recordAnswer(this.storage, payload);
       }
       if (correct) {
         stat.correct++;

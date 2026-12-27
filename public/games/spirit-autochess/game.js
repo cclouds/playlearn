@@ -539,7 +539,7 @@
       this.state.quiz = null;
     }
 
-    submitQuizAnswer(optionIndex) {
+    submitQuizAnswer(optionIndex, opts) {
       if (!this.state.quiz) return null;
       const { rewardKind, question: q } = this.state.quiz;
       this.state.quiz = null;
@@ -547,11 +547,15 @@
 
       const correct = optionIndex === q.answer;
       if (Profile && this.storage) {
-        Profile.recordAnswer(this.storage, {
+        const payload = {
           question: q,
           isCorrect: correct,
           game: 'spirit-autochess'
-        });
+        };
+        if (opts && Number.isFinite(Number(opts.responseMs)) && Number(opts.responseMs) > 0) {
+          payload.responseMs = Number(opts.responseMs);
+        }
+        Profile.recordAnswer(this.storage, payload);
       }
 
       let rewardText = '';

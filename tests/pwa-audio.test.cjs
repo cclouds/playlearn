@@ -91,7 +91,16 @@ test('all HTML pages include iOS/iPadOS PWA metadata, touch icon, and touch-pwa 
     'games/ai-storybook/index.html',
     'games/music-academy/index.html',
     'games/little-shop/index.html',
-    'games/dream-city/index.html'
+    'games/dream-city/index.html',
+    'games/dungeon-3d/index.html',
+    'games/space-explorer/index.html',
+    'games/ai-pet/index.html',
+    'games/ai-diagnosis/index.html',
+    'games/civilization-history/index.html',
+    'games/alchemy-lab/index.html',
+    'games/sports-meet/index.html',
+    'games/ocean-world/index.html',
+    'games/open-world-3d/index.html'
   ];
   for (const rel of pages) {
     const html = fs.readFileSync(path.join(publicDir, rel), 'utf8');
@@ -191,12 +200,14 @@ test('Service Worker activate only deletes PlayLearn-prefixed old caches and pre
   const sw = createMockServiceWorkerHarness();
   sw.cacheStores.set('playlearn-cache-v4.0', new Map());
   sw.cacheStores.set('playlearn-cache-v5.0', new Map());
+  sw.cacheStores.set('playlearn-cache-v6.0', new Map());
   sw.cacheStores.set('other-app-cache-v1', new Map([['http://127.0.0.1:8787/other-app/', { body: 'other' }]]));
 
   await sw.runInstall();
   await sw.runActivate();
 
-  assert.equal(sw.cacheStores.has('playlearn-cache-v6.0'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v7.0'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v6.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v5.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v4.0'), false);
   assert.equal(sw.cacheStores.has('other-app-cache-v1'), true, 'must preserve non-PlayLearn same-origin caches');

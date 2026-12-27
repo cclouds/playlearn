@@ -9,10 +9,13 @@
   const fromMode = params.get('from') || '';
   const worldNodeId = params.get('worldNode') || '';
   const cityDistrict = params.get('district') || '';
+  const world3dZone = params.get('zone') || '';
+  const world3dQuest = params.get('quest') || '';
 
-  const isCity = fromMode === 'city' || Boolean(cityDistrict);
-  const isWorld = !isCity && (fromMode === 'world' || Boolean(worldNodeId));
-  if (!isWorld && !isCity) return;
+  const isWorld3d = fromMode === 'world3d' || Boolean(world3dZone);
+  const isCity = !isWorld3d && (fromMode === 'city' || Boolean(cityDistrict));
+  const isWorld = !isWorld3d && !isCity && (fromMode === 'world' || Boolean(worldNodeId));
+  if (!isWorld3d && !isWorld && !isCity) return;
 
   function readExpeditionState() {
     const profile = Profile.loadProfile(storage);
@@ -57,6 +60,7 @@
         border-bottom:2px solid #202b4c;
       }
       .pl-world-bridge.is-city{background:linear-gradient(90deg,#2557a7,#16766b)}
+      .pl-world-bridge.is-world3d{background:linear-gradient(90deg,#1d4ed8,#6d28d9)}
       .pl-world-bridge.is-done{background:linear-gradient(90deg,#16766b,#2eb872)}
       .pl-world-bridge-back{
         padding:5px 12px;border-radius:999px;border:2px solid #202b4c;
@@ -67,7 +71,18 @@
 
     const bar = document.createElement('div');
     bar.id = 'pl-world-bridge';
-    bar.className = 'pl-world-bridge' + (isCity ? ' is-city' : '');
+    bar.className = 'pl-world-bridge' + (isWorld3d ? ' is-world3d' : (isCity ? ' is-city' : ''));
+
+    if (isWorld3d) {
+      const zoneLabel = world3dZone || '星辰广场';
+      const returnUrl = `../open-world-3d/?returned=1&zone=${encodeURIComponent(world3dZone)}&quest=${encodeURIComponent(world3dQuest)}`;
+      bar.innerHTML = `
+        <span id="pl-world-bridge-text">🌐 来自《3D 开放学习世界》· 正在完成「${zoneLabel}」跨游戏历练，返回即可结算奖励！</span>
+        <a class="pl-world-bridge-back" id="pl-world-bridge-back" href="${returnUrl}">🌐 返回 3D 开放世界结算 →</a>
+      `;
+      document.body.prepend(bar);
+      return;
+    }
 
     if (isCity) {
       const districtLabel = cityDistrict || '梦想城区';

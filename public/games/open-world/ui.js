@@ -258,6 +258,34 @@
     else if (ev.key === 'ArrowRight' || ev.key === 'd' || ev.key === 'D') stepMove(cur.x + 8, cur.y);
   });
 
+  // V6.9 触屏虚拟摇杆平滑移动接入
+  if (window.PlayLearnPolish && window.PlayLearnPolish.VirtualJoystick && canvas.parentElement) {
+    const joyHost = document.createElement('div');
+    joyHost.id = 'ow-virtual-joystick';
+    joyHost.style.cssText = 'position:absolute;left:16px;bottom:16px;z-index:20;';
+    if (getComputedStyle(canvas.parentElement).position === 'static') {
+      canvas.parentElement.style.position = 'relative';
+    }
+    canvas.parentElement.appendChild(joyHost);
+    let joyTick = null;
+    const joy = new window.PlayLearnPolish.VirtualJoystick(joyHost, {
+      onChange(vec) {
+        if (vec.active && !joyTick) {
+          joyTick = setInterval(() => {
+            if (document.hidden) return;
+            const v = joy.getVector();
+            if (!v.active) return;
+            const cur = engine.getState().playerPos;
+            stepMove(cur.x + v.dx * 3.5, cur.y + v.dy * 3.5);
+          }, 90);
+        } else if (!vec.active && joyTick) {
+          clearInterval(joyTick);
+          joyTick = null;
+        }
+      }
+    });
+  }
+
   document.getElementById('btn-audio').addEventListener('click', () => {
     if (Audio) Audio.toggleMuted();
     document.getElementById('btn-audio').textContent = Audio && Audio.isMuted() ? '🔇 静音' : '🔊 音效';

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7c3aed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>魔法炼金实验室 · PlayLearn V6.5</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/polish-runtime.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">⚗️ 魔法炼金实验室 <small class="pl-pill pl-pill-purple">V6.5</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-recipes">📖 已发现 0/8 配方</span>
+    <span class="pl-pill pl-pill-mint" id="hud-coins">🪙 30</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="alc-shell">
+  <div class="science-boundary">
+    🧪 <strong>科学与幻想清晰区分声明</strong>：实验室每条配方都会明确标注 <span class="badge-real">真实化学/科学</span> 或 <span class="badge-fantasy">魔法幻想设定</span>。所有现实化学实验均在安全虚拟器皿中演示，请勿在无成人监护下模仿危险化学反应！
+  </div>
+
+  <section class="alc-grid">
+    <!-- 左：元素收集柜 + 炼金合成台 -->
+    <div class="pl-card">
+      <h2 class="sec-h2">🧫 元素与材料柜（点击放入合成坩埚）</h2>
+      <div id="element-grid" class="element-grid"></div>
+
+      <div class="cauldron-box">
+        <div class="slots-row">
+          <div class="slot-box" id="slot-a">槽位 A：点击元素放入</div>
+          <span style="font-size:22px;font-weight:900">+</span>
+          <div class="slot-box" id="slot-b">槽位 B：点击元素放入</div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="pl-btn pl-btn-primary" id="btn-combine">⚗️ 开始反应合成</button>
+          <button type="button" class="pl-btn" id="btn-clear-slots">🧹 清空坩埚</button>
+        </div>
+        <div id="combine-result" class="result-card" hidden></div>
+      </div>
+    </div>
+
+    <!-- 右：已发现图鉴（真实化学 vs 幻想） + 安全虚拟实验 -->
+    <aside class="alc-side">
+      <div class="pl-card">
+        <h2 class="sec-h2">🧪 安全虚拟科学实验台（4 项启蒙实验）</h2>
+        <div id="exp-list" class="exp-list"></div>
+      </div>
+
+      <div class="pl-card">
+        <h2 class="sec-h2">📖 配方手账（清晰区分科学 / 幻想）</h2>
+        <div id="recipe-book" class="exp-list"></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/polish-runtime.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

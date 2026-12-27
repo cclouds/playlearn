@@ -264,6 +264,9 @@
         </div>
       `;
 
+      if (!enc._timer && !enc.misses && window.PlayLearnQuizUI && window.PlayLearnQuizUI.createQuestionTimer) {
+        enc._timer = window.PlayLearnQuizUI.createQuestionTimer();
+      }
       if ($('btn-assist')) {
         $('btn-assist').addEventListener('click', () => {
           engine.toggleChildAssist();
@@ -280,7 +283,10 @@
       }
 
       const handleIslandAnswer = (optIdx) => {
-        const res = engine.submitAnswer(optIdx);
+        const responseMs = enc._timer && !enc.misses && !enc.eliminatedOptions.length && !enc.childAssist && engine.answerRole() === 'child'
+          ? enc._timer.consumeFirstAttemptMs()
+          : null;
+        const res = engine.submitAnswer(optIdx, { responseMs });
         if (window.PlayLearnAudio && res) {
           if (res.correct) {
             window.PlayLearnAudio.play(res.finished ? 'victory' : 'correct');

@@ -5,6 +5,7 @@
   const Profile = window.PlayLearnProfile;
   const Audio = window.PlayLearnAudio;
   const UI = window.PlayLearnUI;
+  const QuizUI = window.PlayLearnQuizUI;
   const storage = window.localStorage;
 
   if (!Engine || !Data) return;
@@ -52,6 +53,7 @@
   let speedMaxCombo = 0;
   let speedCorrect = 0;
   let speedProb = null;
+  let speedQuestionTimer = null;
   let speedTimerId = null;
 
   const speedInput = document.getElementById('speed-input');
@@ -74,8 +76,10 @@
   });
 
   function nextSpeedProblem() {
+    if (speedQuestionTimer) speedQuestionTimer.dispose();
     const grade = Number(document.getElementById('speed-grade').value) || 3;
-    speedProb = Data.generateMentalProblem(grade);
+    speedProb = game.generateAdaptiveProblem(grade);
+    speedQuestionTimer = QuizUI && QuizUI.createQuestionTimer ? QuizUI.createQuestionTimer() : null;
     document.getElementById('speed-expr').textContent = `${speedProb.expr} = ?`;
     speedInput.value = '';
     speedInput.focus();
@@ -83,6 +87,7 @@
 
   function endSpeedSession() {
     speedRunning = false;
+    if (speedQuestionTimer) { speedQuestionTimer.dispose(); speedQuestionTimer = null; }
     if (speedTimerId) { clearInterval(speedTimerId); speedTimerId = null; }
     const res = game.finishSpeedSession(speedScore, speedMaxCombo, speedCorrect);
     document.getElementById('speed-expr').textContent = `⏱️ 时间到！最终得分 ${speedScore} 分（答对 ${speedCorrect} 题）`;
@@ -105,6 +110,7 @@
     speedFb.textContent = '冲刺开始，全力答题！';
     nextSpeedProblem();
     speedTimerId = setInterval(() => {
+      if (document.hidden) return;
       speedTime -= 1;
       document.getElementById('speed-timer').textContent = `⏱️ ${speedTime}s`;
       if (speedTime <= 0) endSpeedSession();
@@ -114,7 +120,8 @@
   function submitSpeedAnswer() {
     if (!speedRunning || !speedProb) return;
     if (!speedInput.value.trim()) return;
-    const res = game.recordProblemAnswer(speedProb, speedInput.value, '极速心算');
+    const responseMs = speedQuestionTimer ? speedQuestionTimer.consumeFirstAttemptMs() : null;
+    const res = game.recordProblemAnswer(speedProb, speedInput.value, '极速心算', { responseMs });
     if (res.correct) {
       speedCombo += 1;
       speedCorrect += 1;
@@ -211,6 +218,7 @@
 
   // ========== 3. 每日挑战 ==========
   let dailyState = null;
+  let dailyQuestionTimer = null;
   const dailyInput = document.getElementById('daily-input');
   const dailyFb = document.getElementById('daily-fb');
 
@@ -222,7 +230,9 @@
 
   function showDailyQuestion() {
     if (!dailyState) return;
+    if (dailyQuestionTimer) dailyQuestionTimer.dispose();
     const q = dailyState.challenge.items[dailyState.idx];
+    dailyQuestionTimer = QuizUI && QuizUI.createQuestionTimer ? QuizUI.createQuestionTimer() : null;
     document.getElementById('daily-prog').textContent = `进度 ${dailyState.idx + 1}/10`;
     document.getElementById('daily-correct').textContent = `答对 ${dailyState.correct}`;
     document.getElementById('daily-expr').textContent = `${q.expr} = ?`;
@@ -246,7 +256,8 @@
     if (!dailyState) return;
     const q = dailyState.challenge.items[dailyState.idx];
     if (!q || !dailyInput.value.trim()) return;
-    const res = game.recordProblemAnswer(q, dailyInput.value, '每日口算挑战');
+    const responseMs = dailyQuestionTimer ? dailyQuestionTimer.consumeFirstAttemptMs() : null;
+    const res = game.recordProblemAnswer(q, dailyInput.value, '每日口算挑战', { responseMs });
     if (res.correct) {
       dailyState.correct += 1;
       if (Audio) Audio.play('correct');
@@ -285,13 +296,20 @@
   let pkChildScore = 0;
   let pkParentScore = 0;
   let pkChildProb = null;
+  let pkChildTimer = null;
   let pkParentProb = null;
 
   function drawPkSide(side) {
     const grade = Number(document.getElementById(side === 'c' ? 'pk-c-grade' : 'pk-p-grade').value) || 3;
-    const prob = Data.generateMentalProblem(grade);
+    const prob = side === 'c' ? game.generateAdaptiveProblem(grade) : Data.generateMentalProblem(grade);
     const opts = shuffleOpts(prob.answer);
-    if (side === 'c') pkChildProb = prob; else pkParentProb = prob;
+    if (side === 'c') {
+      if (pkChildTimer) pkChildTimer.dispose();
+      pkChildProb = prob;
+      pkChildTimer = QuizUI && QuizUI.createQuestionTimer ? QuizUI.createQuestionTimer() : null;
+    } else {
+      pkParentProb = prob;
+    }
     document.getElementById(`pk-${side}-expr`).textContent = `${prob.expr} = ?`;
     document.getElementById(`pk-${side}-opts`).innerHTML = opts.map(val =>
       `<button type="button" class="pk-opt-btn" data-pk-side="${side}" data-pk-val="${val}">${val}</button>`
@@ -319,10 +337,12 @@
     if (!prob) return;
     const ok = val === prob.answer;
     if (side === 'c') {
-      game.recordProblemAnswer(prob, val, '亲子口算PK');
+      const responseMs = pkChildTimer ? pkChildTimer.consumeFirstAttemptMs() : null;
+      game.recordProblemAnswer(prob, val, '亲子口算PK', { responseMs });
       if (ok) pkChildScore += 1;
       document.getElementById('pk-c-score').textContent = String(pkChildScore);
     } else {
+      // 家长对手侧绝不写入孩子学习档案或响应耗时
       if (ok) pkParentScore += 1;
       document.getElementById('pk-p-score').textContent = String(pkParentScore);
     }

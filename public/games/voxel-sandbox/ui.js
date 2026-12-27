@@ -619,10 +619,25 @@
   }
 
   refreshUI();
-  // Lightweight water shimmer animation (respects reduced motion)
+  // V6.9 按需重绘：切后台暂停、减弱动画时停帧、场景无水方块时跳过冗余重绘
+  let skippedRedraws = 0;
   setInterval(() => {
-    if (UI && UI.isReducedMotion && UI.isReducedMotion()) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      skippedRedraws += 1;
+      return;
+    }
+    if (UI && UI.isReducedMotion && UI.isReducedMotion()) {
+      skippedRedraws += 1;
+      return;
+    }
+    const work = game.getActiveWork();
+    const hasWater = work && Array.isArray(work.blocks) && work.blocks.some(b => b.type === 'water');
+    if (!hasWater) {
+      skippedRedraws += 1;
+      return;
+    }
     animTime += 0.16;
     drawScene();
-  }, 180);
+  }, 220);
+  window.__voxelPerfStats = () => ({ skippedRedraws });
 })();

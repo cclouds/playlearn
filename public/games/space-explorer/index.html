@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>太空探索计划 · PlayLearn V6.2</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/polish-runtime.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">🚀 太空探索计划 <small class="pl-pill pl-pill-purple">V6.2</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-badges">🏅 徽章 0</span>
+    <span class="pl-pill pl-pill-mint" id="hud-coins">🪙 30</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="space-shell">
+  <nav class="pl-tabs" id="space-tabs" role="tablist">
+    <button type="button" class="pl-tab is-active" data-tab="rocket">🚀 火箭组装与发射</button>
+    <button type="button" class="pl-tab" data-tab="lunar">🌕 月球减速着陆</button>
+    <button type="button" class="pl-tab" data-tab="mars">🔴 火星基地经营</button>
+    <button type="button" class="pl-tab" data-tab="solar">🪐 木星卫星与太阳系比例</button>
+  </nav>
+
+  <!-- 1. 火箭自由组合与发射模拟 -->
+  <section class="space-panel" id="panel-rocket">
+    <div class="space-grid">
+      <div class="pl-card">
+        <div class="panel-head">
+          <h2>🛠️ 火箭发射模拟台</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input id="rocket-name-input" type="text" maxlength="16" value="星航一号" class="space-input" aria-label="火箭名称">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-launch">🔥 点火发射</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-reset-launch">🔄 重置</button>
+          </div>
+        </div>
+        <canvas id="launch-canvas" width="760" height="400" aria-label="火箭发射物理轨迹模拟画布"></canvas>
+        <div class="telemetry-row" id="launch-telemetry"></div>
+      </div>
+
+      <aside class="pl-card">
+        <h3 class="side-title">🧩 自由组合火箭部件</h3>
+        <div id="part-selectors" class="part-groups"></div>
+        <div class="physics-box" id="rocket-physics-box"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 2. 月球低重力惯性减速着陆 -->
+  <section class="space-panel" id="panel-lunar" hidden>
+    <div class="space-grid">
+      <div class="pl-card">
+        <div class="panel-head">
+          <h2>🌕 月球减速软着陆（g = 1.62 m/s²）</h2>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-lunar-start">🚀 开始登月</button>
+        </div>
+        <canvas id="lunar-canvas" width="760" height="400" aria-label="月球着陆惯性与推进模拟画布"></canvas>
+        <div class="lunar-controls">
+          <button type="button" class="pl-btn" data-lunar-hold="left">⬅️ 左姿控 (A/←)</button>
+          <button type="button" class="pl-btn pl-btn-primary" data-lunar-hold="thrust">🔥 主引擎减速 (W/↑/空格)</button>
+          <button type="button" class="pl-btn" data-lunar-hold="right">➡️ 右姿控 (D/→)</button>
+        </div>
+      </div>
+      <aside class="pl-card">
+        <h3 class="side-title">📡 登月舱遥测与规则</h3>
+        <div id="lunar-telemetry" class="physics-box"></div>
+        <p class="hint-text">月球没有空气阻力，物体保持惯性运动！请合理控制主引擎点喷，在燃料耗尽前让着陆舱对准黄色着陆台，且着陆速度 |vy| ≤ 4.0 m/s、|vx| ≤ 3.0 m/s。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. 火星基地能源与资源管理 -->
+  <section class="space-panel" id="panel-mars" hidden>
+    <div class="space-grid">
+      <div class="pl-card">
+        <div class="panel-head">
+          <h2>🔴 火星基地资源统筹（第 <span id="mars-sol">1</span> 火星日）</h2>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-mars-next">☀️ 推进下一火星日</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-mars-reset">🔄 重建基地</button>
+          </div>
+        </div>
+        <div id="mars-status" class="mars-bars"></div>
+        <div id="mars-weather" class="weather-banner"></div>
+        <div id="mars-modules" class="module-grid"></div>
+      </div>
+      <aside class="pl-card">
+        <h3 class="side-title">📋 火星日志</h3>
+        <div id="mars-log" class="log-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. 木星卫星探险 + 太阳系天文挑战 + 星际距离时间比例 -->
+  <section class="space-panel" id="panel-solar" hidden>
+    <div class="solar-grid">
+      <div class="pl-card">
+        <h2>🪐 木星与伽利略卫星探测</h2>
+        <div id="jupiter-moons" class="moon-grid"></div>
+        <div id="moon-detail" class="physics-box" style="margin-top:10px"></div>
+      </div>
+
+      <div class="pl-card">
+        <h2>🔭 太阳系天文知识挑战</h2>
+        <div id="astro-quiz-box"></div>
+      </div>
+
+      <div class="pl-card" style="grid-column:1 / -1">
+        <div class="panel-head">
+          <h2>📏 星际距离与旅行时间比例尺</h2>
+          <label style="font-size:13px;font-weight:800">
+            出行速度：
+            <select id="scale-vehicle" class="space-input">
+              <option value="light">✨ 光速 (299,792 km/s)</option>
+              <option value="probe" selected>🛰️ 太阳系高速探测器 (50,000 km/h)</option>
+              <option value="jet">✈️ 民航客机 (900 km/h)</option>
+              <option value="rail">🚄 高铁 (300 km/h)</option>
+            </select>
+          </label>
+        </div>
+        <div id="distance-scale-list" class="scale-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/polish-runtime.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

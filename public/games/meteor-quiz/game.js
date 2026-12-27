@@ -51,6 +51,7 @@
     constructor(opts) {
       const options = opts || {};
       this.rng = options.rng || (() => Math.random());
+      this.now = typeof options.now === 'function' ? options.now : () => Date.now();
       this.storage = options.storage !== undefined
         ? options.storage
         : (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -181,12 +182,16 @@
       // 随着击碎数增多，流星下落速度略微加快（下限 11 秒）
       const fallTime = Math.max(11, METEOR_FALL_SECONDS - Math.floor(this.state.cleared / 6));
       this.meteorSeq = (this.meteorSeq || 0) + 1;
+      const shownAt = this.now();
       this.state.meteor = {
         uid: 'm-' + this.meteorSeq,
         question: q,
         fallTime,
         elapsed: 0,
-        progress: 0
+        progress: 0,
+        shownAt,
+        pausedMs: 0,
+        pausedAt: this.state.paused ? shownAt : null
       };
       return this.state.meteor;
     }
@@ -215,12 +220,19 @@
     pause() {
       if (this.state.phase !== 'playing' || this.state.paused) return { ok: false };
       this.state.paused = true;
+      if (this.state.meteor && this.state.meteor.pausedAt === null) {
+        this.state.meteor.pausedAt = this.now();
+      }
       return { ok: true, paused: true };
     }
 
     resume() {
       if (this.state.phase !== 'playing' || !this.state.paused) return { ok: false };
       this.state.paused = false;
+      if (this.state.meteor && this.state.meteor.pausedAt !== null) {
+        this.state.meteor.pausedMs += Math.max(0, this.now() - this.state.meteor.pausedAt);
+        this.state.meteor.pausedAt = null;
+      }
       return { ok: true, paused: false };
     }
 
@@ -268,13 +280,18 @@
       return { ended: false, impact: true, feedback: this.state.lastFeedback };
     }
 
-    submitAnswer(optionIndex) {
+    submitAnswer(optionIndex, opts) {
       if (this.state.phase !== 'playing' || this.state.paused || !this.state.meteor) return null;
-      const q = this.state.meteor.question;
+      const m = this.state.meteor;
+      const q = m.question;
       const correct = optionIndex === q.answer;
+      const rawResponseMs = opts && Number.isFinite(Number(opts.responseMs))
+        ? Number(opts.responseMs)
+        : Math.max(200, Math.round(this.now() - (m.shownAt || this.now()) - (m.pausedMs || 0)));
+      const responseMs = Math.max(200, Math.min(120000, rawResponseMs));
 
       if (Profile && this.storage) {
-        Profile.recordAnswer(this.storage, { question: q, isCorrect: correct, game: 'meteor-quiz' });
+        Profile.recordAnswer(this.storage, { question: q, isCorrect: correct, game: 'meteor-quiz', responseMs });
       }
 
       if (correct) {

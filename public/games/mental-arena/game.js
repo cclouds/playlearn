@@ -40,10 +40,15 @@
     return min + Math.floor(rng() * (max - min + 1));
   }
 
-  // 按小学 1-6 年级生成心算题
-  function generateMentalProblem(grade, rng) {
+  // 按小学 1-6 年级 + 动态难度（0=基础 / 1=常规 / 2=挑战）生成心算题
+  function generateMentalProblem(grade, rng, difficultyLevel) {
     const r = typeof rng === 'function' ? rng : Math.random;
-    const g = Math.max(1, Math.min(6, Math.floor(Number(grade) || 3)));
+    const baseGrade = Math.max(1, Math.min(6, Math.floor(Number(grade) || 3)));
+    const safeLevel = difficultyLevel === 0 || difficultyLevel === 2 ? difficultyLevel : 1;
+    // 动态难度真实作用于生成算式复杂度（0 降阶稳基础，2 升阶进挑战）
+    const g = difficultyLevel === undefined
+      ? baseGrade
+      : Math.max(1, Math.min(6, baseGrade + (safeLevel - 1)));
     let a, b, op, answer, expr, tag;
 
     if (g === 1) {
@@ -111,6 +116,7 @@
     return {
       id: `ma-g${g}-${Math.floor(r() * 1e6)}`,
       grade: g,
+      difficultyLevel: safeLevel,
       expr,
       answer,
       tag,
@@ -220,10 +226,19 @@
       }
     }
 
-    recordProblemAnswer(problem, userAnswer, modeLabel) {
+    generateAdaptiveProblem(grade) {
+      const ad = Profile && typeof Profile.getAdaptiveDifficulty === 'function'
+        ? Profile.getAdaptiveDifficulty(this.storage, 'math')
+        : { level: 1 };
+      return generateMentalProblem(grade, this.rng, ad.level);
+    }
+
+    recordProblemAnswer(problem, userAnswer, modeLabel, opts) {
+      const o = opts || {};
       const num = Number(String(userAnswer).trim());
       const correct = Number.isFinite(num) && num === problem.answer;
-      Profile.recordAnswer(this.storage, {
+      const isFirstAttempt = o.isFirstAttempt !== false;
+      const payload = {
         game: 'mental-arena',
         question: {
           id: problem.id,
@@ -235,8 +250,12 @@
           explain: `${problem.expr} = ${problem.answer}`
         },
         isCorrect: correct,
-        isFirstAttempt: true
-      });
+        isFirstAttempt
+      };
+      if (isFirstAttempt && Number.isFinite(Number(o.responseMs)) && Number(o.responseMs) > 0) {
+        payload.responseMs = Number(o.responseMs);
+      }
+      Profile.recordAnswer(this.storage, payload);
       return { correct, expected: problem.answer };
     }
 
@@ -258,7 +277,10 @@
         ok: Number(enteredDigits[i]) === exp
       }));
       const allOk = digitResults.every(d => d.ok);
-      this.recordProblemAnswer(problem, allOk ? problem.answer : -999999, '竖式计算');
+      const isFirstAttempt = !problem._checked;
+      problem._checked = true;
+      // 竖式计算属于慢思考逐位练习，不计速度，仅按首次正确率记录
+      this.recordProblemAnswer(problem, allOk ? problem.answer : -999999, '竖式计算', { isFirstAttempt });
       if (allOk) {
         this.saveData.verticalSolved += 1;
         this.save();

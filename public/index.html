@@ -14,6 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>PlayLearn · 玩学园儿童学习桌面</title>
 <link rel="stylesheet" href="shared/touch-pwa.css">
+<link rel="stylesheet" href="shared/polish-runtime.css">
 <link rel="stylesheet" href="shared/design-system.css">
 <link rel="stylesheet" href="hall.css">
 </head>
@@ -36,7 +37,7 @@
 <div class="desktop-hero">
   <div class="desktop-hero-text">
     <h1 id="desktop-greeting">小队长的<span>学习桌面</span></h1>
-    <p>和家人一起探索梦想城市、立体沙盒、知识赛车、少儿编程、地理、口算、绘本、音乐与小店经营！</p>
+    <p>和家人一起漫游 V7.0 3D 开放学习世界、闯 3D 地牢、发射火箭、养 AI 萌宠、体验亲子运动会、海底探险与全部 37 款全学科玩法！</p>
   </div>
   <div class="desktop-coin-badge" id="desktop-coin-badge" title="跨游戏共享学习金币">🪙 <strong id="desktop-coins-val">30</strong> 金币</div>
 </div>
@@ -106,11 +107,101 @@
   <div class="mission-grid" id="daily-mission-list"></div>
 </div>
 
+<!-- V6.9 全站成长阶位与我的作品展馆 -->
+<section class="works-showcase-hub" id="works-showcase-section" aria-label="我的作品展馆与成长阶位">
+  <div class="works-head">
+    <strong>🎨 我的作品展馆与成长里程碑 <span class="pl-pill pl-pill-purple" id="progressive-stage-pill">启蒙启航 Lv.1</span></strong>
+    <small id="progressive-stage-hint">你的立体方块、绘本、音乐、火箭、水族馆与地牢战绩会自动陈列在这里！</small>
+  </div>
+  <div class="works-grid" id="works-showcase-grid"></div>
+</section>
+
 <!-- V5.9 分类与独立收藏栏 -->
 <div class="category-bar" id="category-tabs" role="tablist" aria-label="按玩法分类筛选"></div>
 <p class="category-empty-hint" id="category-empty-hint" hidden>当前分类还没有收藏的玩法，点击任意卡片右上角的 ☆ 即可加入你的专属收藏夹！</p>
 
 <section id="games-grid">
+<div class="game-card-wrap world-featured-wrap" data-game-id="open-world-3d" data-category="adventure">
+<button type="button" class="fav-btn" data-fav-game="open-world-3d" aria-label="收藏3D开放学习世界" aria-pressed="false">☆</button>
+<a href="games/open-world-3d/" class="world-featured-card" data-launch-game="open-world-3d" data-launch-name="3D 开放学习世界">
+<img src="open-world-3d.svg" alt="3D开放学习世界插画">
+<div><small>V7.0 旗舰开放世界　·　真实 3D 漫游 / 昼夜动态天气 / 全站 37 玩法跨游戏冒险</small>
+<h2>🌐 3D 开放学习世界</h2>
+<p>在真实 3D 地形中自由奔跑跳跃、切换昼夜与雨雪极光，对话 NPC 接取跨游戏冒险，所有新旧玩法真实进度驱动 3D 地标生长！</p>
+<strong>踏入 3D 开放世界 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="dungeon-3d" data-category="adventure">
+<button type="button" class="fav-btn" data-fav-game="dungeon-3d" aria-label="收藏3D地牢大冒险" aria-pressed="false">☆</button>
+<a href="games/dungeon-3d/" data-launch-game="dungeon-3d" data-launch-name="3D 地牢大冒险">
+<img src="dungeon-3d.svg" alt="3D地牢大冒险插画">
+<div><small>V6.1 原创 3D 动作　·　三职业 / 随机隐藏房 / 四品质装备 / 5层Boss</small>
+<h2>🗡️ 3D 地牢大冒险</h2>
+<p>战士/法师/弓箭手携已有精灵伙伴闯随机可通关 3D 地牢！数学答题强攻、英语答题回血，搜寻裂缝隐藏房与传说装备。</p>
+<strong>深入 3D 地牢 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="space-explorer" data-category="lab">
+<button type="button" class="fav-btn" data-fav-game="space-explorer" aria-label="收藏太空探索计划" aria-pressed="false">☆</button>
+<a href="games/space-explorer/" data-launch-game="space-explorer" data-launch-name="太空探索计划">
+<img src="space-explorer.svg" alt="太空探索计划插画">
+<div><small>V6.2 航天物理　·　自由拼装火箭 / 月球软着陆 / 火星基地 / 太阳系比例</small>
+<h2>🚀 太空探索计划</h2>
+<p>自由组合火箭测算推重比与 Δv 模拟入轨，体验月球低重力惯性着陆、火星沙尘暴能源管理、木星卫星与星际时间比例！</p>
+<strong>启动航天计划 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="ai-pet" data-category="creative">
+<button type="button" class="fav-btn" data-fav-game="ai-pet" aria-label="收藏AI萌宠伙伴" aria-pressed="false">☆</button>
+<a href="games/ai-pet/" data-launch-game="ai-pet" data-launch-name="AI 萌宠伙伴">
+<img src="ai-pet.svg" alt="AI萌宠伙伴插画">
+<div><small>V6.3 智能伙伴　·　外观性格定制 / 精灵贯通 / 离线互动 / 家长分级授权</small>
+<h2>🦊 AI 萌宠伙伴</h2>
+<p>定制专属原创萌宠并贯通精灵图鉴，依据真实错题主动推荐玩法，离线即聊，外部 AI 与联网语音均需家长独立授权。</p>
+<strong>呼唤萌宠伙伴 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="ai-diagnosis" data-category="subject">
+<button type="button" class="fav-btn" data-fav-game="ai-diagnosis" aria-label="收藏AI学习诊断中心" aria-pressed="false">☆</button>
+<a href="games/ai-diagnosis/" data-launch-game="ai-diagnosis" data-launch-name="AI 学习诊断中心">
+<img src="ai-diagnosis.svg" alt="AI学习诊断中心插画">
+<div><small>V6.8 精准学情　·　知识地图 / 遗忘预测 / 智能组卷 / 7·30·90天趋势</small>
+<h2>📊 AI 学习诊断中心</h2>
+<p>严格区分真实实测与模型推算！查看知识点掌握地图、间隔遗忘预测、错因分析、薄弱智能组卷练习与下一周具体计划。</p>
+<strong>打开诊断中心 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="civilization-history" data-category="subject">
+<button type="button" class="fav-btn" data-fav-game="civilization-history" aria-label="收藏文明发展史" aria-pressed="false">☆</button>
+<a href="games/civilization-history/" data-launch-game="civilization-history" data-launch-name="文明发展史">
+<img src="civilization-history.svg" alt="文明发展史插画">
+<div><small>V6.4 历史演进　·　6大时代 / 资源建设 / 科技问答 / 奇观文物</small>
+<h2>🏛️ 文明发展史</h2>
+<p>从原始篝火一路建设到未来生态科技城！统筹粮食建材与知识能源，通过历史科技问答解锁文物并建造时代奇观。</p>
+<strong>开启文明纪元 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="alchemy-lab" data-category="lab">
+<button type="button" class="fav-btn" data-fav-game="alchemy-lab" aria-label="收藏魔法炼金实验室" aria-pressed="false">☆</button>
+<a href="games/alchemy-lab/" data-launch-game="alchemy-lab" data-launch-name="魔法炼金实验室">
+<img src="alchemy-lab.svg" alt="魔法炼金实验室插画">
+<div><small>V6.5 化学启蒙　·　元素合成 / 安全虚拟实验 / 清晰区分科学幻想</small>
+<h2>⚗️ 魔法炼金实验室</h2>
+<p>收集元素组合发现水合成、酸碱冒泡、结晶等真实化学反应与原创奇幻配方，附带 4 项安全虚拟实验与科学守则。</p>
+<strong>进入炼金台 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="sports-meet" data-category="arena">
+<button type="button" class="fav-btn" data-fav-game="sports-meet" aria-label="收藏亲子运动会" aria-pressed="false">☆</button>
+<a href="games/sports-meet/" data-launch-game="sports-meet" data-launch-name="亲子运动会">
+<img src="sports-meet.svg" alt="亲子运动会插画">
+<div><small>V6.6 亲子竞技　·　足球 / 篮球 / 乒乓球 / 知识接力 / 双人同屏</small>
+<h2>⚽ 亲子运动会</h2>
+<p>足球点球扑救、篮球抛物线投篮、乒乓球物理对打与 4×100m 知识接力！支持双人同屏触控、双人键盘与单人 AI。</p>
+<strong>吹哨开赛 <span>→</span></strong></div></a></div>
+
+<div class="game-card-wrap" data-game-id="ocean-world" data-category="adventure">
+<button type="button" class="fav-btn" data-fav-game="ocean-world" aria-label="收藏海底大世界" aria-pressed="false">☆</button>
+<a href="games/ocean-world/" data-launch-game="ocean-world" data-launch-name="海底大世界">
+<img src="ocean-world.svg" alt="海底大世界插画">
+<div><small>V6.7 深海探险　·　4层水深 / 16种生物图鉴 / 水族馆经营 / 海洋环保</small>
+<h2>🐠 海底大世界</h2>
+<p>驾驶科考潜艇下潜至 6000 米深渊感受水压变化，声呐发现海洋生物、布置生态水族馆并完成海洋环保守护行动！</p>
+<strong>下潜探索深海 <span>→</span></strong></div></a></div>
+
 <div class="game-card-wrap world-featured-wrap" data-game-id="dream-city" data-category="adventure">
 <button type="button" class="fav-btn" data-fav-game="dream-city" aria-label="收藏我的梦想城市" aria-pressed="false">☆</button>
 <a href="games/dream-city/" class="world-featured-card" data-launch-game="dream-city" data-launch-name="我的梦想城市">
@@ -345,7 +436,7 @@
 <p>家长和孩子各自选不同年级题库面对面双人拔河！双侧触控独立互不干扰，连对猛拉绳索。</p>
 <strong>开启拔河 <span>→</span></strong></div></a></div>
 </section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 6.0 · 儿童学习桌面 + 我的梦想城市 + 立体方块沙盒 + 知识赛车 + 少儿编程 + 中国地理 + 口算竞技 + AI 绘本 + 音乐学院 + 小小经营家</footer>
+<footer>进度自动保存在当前浏览器中 · PlayLearn 7.0 · 3D 开放学习世界 + 全站精品化升级 + 3D 地牢 + 太空探索 + AI 萌宠 + AI 学习诊断 + 文明发展史 + 魔法炼金 + 亲子运动会 + 海底大世界及全部 37 款零依赖亲子学习玩法</footer>
 </main>
 
 <dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
@@ -383,6 +474,15 @@
     <li><span>音乐启蒙学院</span><strong id="sum-music">读取中…</strong></li>
     <li><span>小小经营家</span><strong id="sum-shop">读取中…</strong></li>
     <li><span>我的梦想城市</span><strong id="sum-city">读取中…</strong></li>
+    <li><span>3D 地牢大冒险</span><strong id="sum-dungeon">读取中…</strong></li>
+    <li><span>太空探索计划</span><strong id="sum-space">读取中…</strong></li>
+    <li><span>AI 萌宠伙伴</span><strong id="sum-aipet">读取中…</strong></li>
+    <li><span>AI 学习诊断中心</span><strong id="sum-aidiag">读取中…</strong></li>
+    <li><span>文明发展史</span><strong id="sum-civ">读取中…</strong></li>
+    <li><span>魔法炼金实验室</span><strong id="sum-alchemy">读取中…</strong></li>
+    <li><span>亲子运动会</span><strong id="sum-sports">读取中…</strong></li>
+    <li><span>海底大世界</span><strong id="sum-ocean">读取中…</strong></li>
+    <li><span>3D 开放学习世界</span><strong id="sum-world3d">读取中…</strong></li>
     <li><span>当前档案自定义题</span><strong id="sum-custom">0 题</strong></li>
   </ul>
   <div class="backup-block">
@@ -799,6 +899,7 @@
 <script src="shared/sync-client.js"></script>
 <script src="shared/audio.js"></script>
 <script src="shared/ui-effects.js"></script>
+<script src="shared/polish-runtime.js"></script>
 <script src="hall.js"></script>
 </body>
 </html>

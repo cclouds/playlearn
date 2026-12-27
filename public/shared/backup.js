@@ -31,6 +31,15 @@
     musicAcademy: 'playlearn-music-academy-v1',
     littleShop: 'playlearn-little-shop-v1',
     dreamCity: 'playlearn-dream-city-v1',
+    dungeon3d: 'playlearn-dungeon-3d-v1',
+    spaceExplorer: 'playlearn-space-explorer-v1',
+    aiPet: 'playlearn-ai-pet-v1',
+    aiDiagnosis: 'playlearn-ai-diagnosis-v1',
+    civilizationHistory: 'playlearn-civilization-history-v1',
+    alchemyLab: 'playlearn-alchemy-lab-v1',
+    sportsMeet: 'playlearn-sports-meet-v1',
+    oceanWorld: 'playlearn-ocean-world-v1',
+    openWorld3d: 'playlearn-open-world-3d-v1',
     customQuestions: 'island-adventure-custom-questions-v1',
     profile: 'playlearn-profile-v1',
     profilesMeta: 'playlearn-profiles-meta-v1'
@@ -56,7 +65,16 @@
     ['aiStorybook', STORAGE_KEYS.aiStorybook, 'AI 绘本工坊'],
     ['musicAcademy', STORAGE_KEYS.musicAcademy, '音乐启蒙学院'],
     ['littleShop', STORAGE_KEYS.littleShop, '小小经营家'],
-    ['dreamCity', STORAGE_KEYS.dreamCity, '我的梦想城市']
+    ['dreamCity', STORAGE_KEYS.dreamCity, '我的梦想城市'],
+    ['dungeon3d', STORAGE_KEYS.dungeon3d, '3D 地牢大冒险'],
+    ['spaceExplorer', STORAGE_KEYS.spaceExplorer, '太空探索计划'],
+    ['aiPet', STORAGE_KEYS.aiPet, 'AI 萌宠伙伴'],
+    ['aiDiagnosis', STORAGE_KEYS.aiDiagnosis, 'AI 学习诊断中心'],
+    ['civilizationHistory', STORAGE_KEYS.civilizationHistory, '文明发展史'],
+    ['alchemyLab', STORAGE_KEYS.alchemyLab, '魔法炼金实验室'],
+    ['sportsMeet', STORAGE_KEYS.sportsMeet, '亲子运动会'],
+    ['oceanWorld', STORAGE_KEYS.oceanWorld, '海底大世界'],
+    ['openWorld3d', STORAGE_KEYS.openWorld3d, '3D 开放学习世界']
   ];
 
   function isPlainObject(value) {
@@ -146,6 +164,15 @@
         musicAcademy: null,
         littleShop: null,
         dreamCity: null,
+        dungeon3d: null,
+        spaceExplorer: null,
+        aiPet: null,
+        aiDiagnosis: null,
+        civilizationHistory: null,
+        alchemyLab: null,
+        sportsMeet: null,
+        oceanWorld: null,
+        openWorld3d: null,
         customQuestions: [],
         profile: null,
         profilesMeta: null,
@@ -205,6 +232,15 @@
       musicAcademy: defaultSaves.musicAcademy,
       littleShop: defaultSaves.littleShop,
       dreamCity: defaultSaves.dreamCity,
+      dungeon3d: defaultSaves.dungeon3d,
+      spaceExplorer: defaultSaves.spaceExplorer,
+      aiPet: defaultSaves.aiPet,
+      aiDiagnosis: defaultSaves.aiDiagnosis,
+      civilizationHistory: defaultSaves.civilizationHistory,
+      alchemyLab: defaultSaves.alchemyLab,
+      sportsMeet: defaultSaves.sportsMeet,
+      oceanWorld: defaultSaves.oceanWorld,
+      openWorld3d: defaultSaves.openWorld3d,
       customQuestions,
       profile: isPlainObject(profileRaw) ? profileRaw : null,
       profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -353,6 +389,43 @@
       citySummary = `${saves.dreamCity.cityName || '梦想城'} · ${decs} 处装扮`;
     }
 
+    let dungeonSummary = '暂无记录';
+    if (saves.dungeon3d) {
+      dungeonSummary = `最深第 ${Number(saves.dungeon3d.bestFloor) || 1} 层 · Boss ${Number(saves.dungeon3d.bossesDefeated) || 0} 次`;
+    }
+    let spaceSummary = '暂无记录';
+    if (saves.spaceExplorer) {
+      spaceSummary = `发射 ${Number(saves.spaceExplorer.launches) || 0} 次 · 登月 ${Number(saves.spaceExplorer.lunarLandings) || 0} 次`;
+    }
+    let petSummary = '暂无记录';
+    if (saves.aiPet) {
+      petSummary = `${saves.aiPet.name || '萌宠'} Lv.${Number(saves.aiPet.level) || 1}`;
+    }
+    let diagnosisSummary = '暂无记录';
+    if (saves.aiDiagnosis) {
+      diagnosisSummary = `诊断 ${Number(saves.aiDiagnosis.reportsGenerated) || 0} 次`;
+    }
+    let civSummary = '暂无记录';
+    if (saves.civilizationHistory) {
+      civSummary = `第 ${(Number(saves.civilizationHistory.eraIndex) || 0) + 1} 时代`;
+    }
+    let alchemySummary = '暂无记录';
+    if (saves.alchemyLab) {
+      alchemySummary = `发现 ${(saves.alchemyLab.discoveredRecipes || []).length} 配方`;
+    }
+    let sportsSummary = '暂无记录';
+    if (saves.sportsMeet) {
+      sportsSummary = `奖牌 ${(saves.sportsMeet.medals || []).length} 枚`;
+    }
+    let oceanSummary = '暂无记录';
+    if (saves.oceanWorld) {
+      oceanSummary = `图鉴 ${(saves.oceanWorld.discovered || []).length} 种`;
+    }
+    let world3dSummary = '暂无记录';
+    if (saves.openWorld3d) {
+      world3dSummary = `地标 ${(saves.openWorld3d.discoveredLandmarks || []).length} 处`;
+    }
+
     return {
       hasBlockAcademy: Boolean(saves.blockAcademy),
       hasIslandAdventure: Boolean(saves.islandAdventure),
@@ -375,6 +448,15 @@
       hasMusicAcademy: Boolean(saves.musicAcademy),
       hasLittleShop: Boolean(saves.littleShop),
       hasDreamCity: Boolean(saves.dreamCity),
+      hasDungeon3d: Boolean(saves.dungeon3d),
+      hasSpaceExplorer: Boolean(saves.spaceExplorer),
+      hasAiPet: Boolean(saves.aiPet),
+      hasAiDiagnosis: Boolean(saves.aiDiagnosis),
+      hasCivilizationHistory: Boolean(saves.civilizationHistory),
+      hasAlchemyLab: Boolean(saves.alchemyLab),
+      hasSportsMeet: Boolean(saves.sportsMeet),
+      hasOceanWorld: Boolean(saves.oceanWorld),
+      hasOpenWorld3d: Boolean(saves.openWorld3d),
       blockSummary,
       islandSummary,
       autochessSummary,
@@ -395,7 +477,16 @@
       storybookSummary,
       musicSummary,
       shopSummary,
-      citySummary
+      citySummary,
+      dungeonSummary,
+      spaceSummary,
+      petSummary,
+      diagnosisSummary,
+      civSummary,
+      alchemySummary,
+      sportsSummary,
+      oceanSummary,
+      world3dSummary
     };
   }
 
@@ -431,7 +522,16 @@
           aiStorybook: data.aiStorybook,
           musicAcademy: data.musicAcademy,
           littleShop: data.littleShop,
-          dreamCity: data.dreamCity
+          dreamCity: data.dreamCity,
+          dungeon3d: data.dungeon3d,
+          spaceExplorer: data.spaceExplorer,
+          aiPet: data.aiPet,
+          aiDiagnosis: data.aiDiagnosis,
+          civilizationHistory: data.civilizationHistory,
+          alchemyLab: data.alchemyLab,
+          sportsMeet: data.sportsMeet,
+          oceanWorld: data.oceanWorld,
+          openWorld3d: data.openWorld3d
         }
       : (data.profileSaves[activeId] || {
           blockAcademy: null,
@@ -454,7 +554,16 @@
           aiStorybook: null,
           musicAcademy: null,
           littleShop: null,
-          dreamCity: null
+          dreamCity: null,
+          dungeon3d: null,
+          spaceExplorer: null,
+          aiPet: null,
+          aiDiagnosis: null,
+          civilizationHistory: null,
+          alchemyLab: null,
+          sportsMeet: null,
+          oceanWorld: null,
+          openWorld3d: null
         });
 
     let customQuestionCount = 0;
@@ -596,6 +705,15 @@
         musicAcademy: defaultSaves.musicAcademy,
         littleShop: defaultSaves.littleShop,
         dreamCity: defaultSaves.dreamCity,
+        dungeon3d: defaultSaves.dungeon3d,
+        spaceExplorer: defaultSaves.spaceExplorer,
+        aiPet: defaultSaves.aiPet,
+        aiDiagnosis: defaultSaves.aiDiagnosis,
+        civilizationHistory: defaultSaves.civilizationHistory,
+        alchemyLab: defaultSaves.alchemyLab,
+        sportsMeet: defaultSaves.sportsMeet,
+        oceanWorld: defaultSaves.oceanWorld,
+        openWorld3d: defaultSaves.openWorld3d,
         customQuestions: mergedCustom,
         profile,
         profilesMeta: isPlainObject(profilesMeta) ? profilesMeta : null,
@@ -756,7 +874,16 @@
         aiStorybook: false,
         musicAcademy: false,
         littleShop: false,
-        dreamCity: false
+        dreamCity: false,
+        dungeon3d: false,
+        spaceExplorer: false,
+        aiPet: false,
+        aiDiagnosis: false,
+        civilizationHistory: false,
+        alchemyLab: false,
+        sportsMeet: false,
+        oceanWorld: false,
+        openWorld3d: false
       };
 
       for (const [field, baseKey] of GAME_FIELDS) {
@@ -824,6 +951,15 @@
         restoredMusicAcademy: restoredFlags.musicAcademy,
         restoredLittleShop: restoredFlags.littleShop,
         restoredDreamCity: restoredFlags.dreamCity,
+        restoredDungeon3d: restoredFlags.dungeon3d,
+        restoredSpaceExplorer: restoredFlags.spaceExplorer,
+        restoredAiPet: restoredFlags.aiPet,
+        restoredAiDiagnosis: restoredFlags.aiDiagnosis,
+        restoredCivilizationHistory: restoredFlags.civilizationHistory,
+        restoredAlchemyLab: restoredFlags.alchemyLab,
+        restoredSportsMeet: restoredFlags.sportsMeet,
+        restoredOceanWorld: restoredFlags.oceanWorld,
+        restoredOpenWorld3d: restoredFlags.openWorld3d,
         restoredProfiles,
         addedQuestions: data.customQuestions.length,
         totalQuestions: data.customQuestions.length

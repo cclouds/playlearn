@@ -53,7 +53,7 @@ test('wrong answers sync across Island Adventure and Block Academy and follow V3
   assert.equal(picked.isWrongReview, true);
 
   // 在方块学园完成到期复习：升至第 1 阶（1 天后复查），未到期重复作答不跳级，走完全部 5 阶（1/3/7/14/30 天）后移出
-  let t = new Date('2026-12-27T12:00:00.000Z');
+  let t = new Date(Math.max(Date.now(), Date.parse('2026-12-27T12:00:00.000Z')) + 60000);
   Profile.recordAnswer(storage, { question: q, isCorrect: true, game: 'block-academy', now: t });
   let item = Profile.getWrongPool(storage, q.subject, t)[0];
   assert.equal(item.reviewStage, 1);

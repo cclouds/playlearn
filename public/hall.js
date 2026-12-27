@@ -48,6 +48,15 @@
     'music-academy': '音乐启蒙学院',
     'little-shop': '小小经营家',
     'dream-city': '我的梦想城市',
+    'dungeon-3d': '3D 地牢大冒险',
+    'space-explorer': '太空探索计划',
+    'ai-pet': 'AI 萌宠伙伴',
+    'ai-diagnosis': 'AI 学习诊断中心',
+    'civilization-history': '文明发展史',
+    'alchemy-lab': '魔法炼金实验室',
+    'sports-meet': '亲子运动会',
+    'ocean-world': '海底大世界',
+    'open-world-3d': '3D 开放学习世界',
     shared: '跨游戏'
   };
   let activeCategory = 'all';
@@ -219,7 +228,34 @@
       }
     }
 
+    renderWorksShowcase();
     renderCategoriesAndFavorites();
+  }
+
+  function renderWorksShowcase() {
+    const grid = document.getElementById('works-showcase-grid');
+    const stagePill = document.getElementById('progressive-stage-pill');
+    const stageHint = document.getElementById('progressive-stage-hint');
+    if (stagePill && typeof Profile.getProgressiveStageInfo === 'function') {
+      const st = Profile.getProgressiveStageInfo(storage);
+      stagePill.textContent = `${st.label} Lv.${st.stage}`;
+      if (stageHint) stageHint.textContent = st.nextHint;
+    }
+    if (!grid || typeof Profile.collectWorksShowcase !== 'function') return;
+    const works = Profile.collectWorksShowcase(storage);
+    if (works.length === 0) {
+      grid.innerHTML = `<div class="work-empty">✨ 在立体方块沙盒、AI 绘本、音乐学院、太空火箭、海底水族馆或 3D 地牢中留下你的第一件作品吧！</div>`;
+      return;
+    }
+    grid.innerHTML = works.map(w => `
+      <a class="work-card" href="${escapeHtml(w.href)}">
+        <span class="work-icon">${w.icon}</span>
+        <div>
+          <strong>${escapeHtml(w.title)}</strong>
+          <small>${escapeHtml(w.meta)}</small>
+        </div>
+      </a>
+    `).join('');
   }
 
   function renderCategoriesAndFavorites() {
@@ -367,6 +403,15 @@
     setSum('sum-music', summary.musicSummary);
     setSum('sum-shop', summary.shopSummary);
     setSum('sum-city', summary.citySummary);
+    setSum('sum-dungeon', summary.dungeonSummary);
+    setSum('sum-space', summary.spaceSummary);
+    setSum('sum-aipet', summary.petSummary);
+    setSum('sum-aidiag', summary.diagnosisSummary);
+    setSum('sum-civ', summary.civSummary);
+    setSum('sum-alchemy', summary.alchemySummary);
+    setSum('sum-sports', summary.sportsSummary);
+    setSum('sum-ocean', summary.oceanSummary);
+    setSum('sum-world3d', summary.world3dSummary);
     document.getElementById('sum-custom').textContent = summary.customQuestionCount + ' 题';
   }
 

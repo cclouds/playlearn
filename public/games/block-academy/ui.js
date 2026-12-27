@@ -679,12 +679,24 @@
     }
   }
 
+  let activeQuizRef = null;
+  let activeQuizTimer = null;
+
   function syncQuizDialog() {
     const dlg = $('dialog-quiz');
     const quiz = engine.state.quiz;
     if (!quiz) {
+      if (activeQuizTimer) { activeQuizTimer.dispose(); activeQuizTimer = null; }
+      activeQuizRef = null;
       if (dlg.open) dlg.close();
       return;
+    }
+    if (quiz !== activeQuizRef) {
+      if (activeQuizTimer) activeQuizTimer.dispose();
+      activeQuizRef = quiz;
+      activeQuizTimer = window.PlayLearnQuizUI && window.PlayLearnQuizUI.createQuestionTimer
+        ? window.PlayLearnQuizUI.createQuestionTimer()
+        : null;
     }
     const q = quiz.question;
     const subj = SUBJECT_INFO[quiz.subject];
@@ -713,7 +725,8 @@
 
     const letters = ['A', 'B', 'C', 'D'];
     const handleAnswer = (optIdx) => {
-      const res = engine.submitQuizAnswer(optIdx);
+      const responseMs = activeQuizTimer ? activeQuizTimer.consumeFirstAttemptMs() : null;
+      const res = engine.submitQuizAnswer(optIdx, { responseMs });
       if (res) {
         if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.correct ? 'correct' : 'wrong');
         showToast(res.correct ? `✅ ${res.msg}` : `💡 ${res.msg}（${res.explain}）`);

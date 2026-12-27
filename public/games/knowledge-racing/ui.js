@@ -508,12 +508,27 @@
 
   window.addEventListener('keydown', e => { keysHeld.add(e.code); });
   window.addEventListener('keyup', e => { keysHeld.delete(e.code); });
+  window.addEventListener('blur', () => { keysHeld.clear(); touchHeld.clear(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      keysHeld.clear();
+      touchHeld.clear();
+      pausedForAction = true;
+    } else if (!actionDialog.open && !finishDialog.open) {
+      pausedForAction = false;
+      lastTs = 0;
+    }
+  });
   document.querySelectorAll('[data-hold]').forEach(btn => {
     const id = btn.dataset.hold;
-    btn.addEventListener('pointerdown', e => { e.preventDefault(); touchHeld.add(id); });
-    btn.addEventListener('pointerup', () => touchHeld.delete(id));
-    btn.addEventListener('pointerleave', () => touchHeld.delete(id));
-    btn.addEventListener('pointercancel', () => touchHeld.delete(id));
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      touchHeld.add(id);
+    });
+    const release = () => touchHeld.delete(id);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
   });
 
   renderLobby();

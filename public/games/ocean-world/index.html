@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0284c7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="玩学园">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+<title>海底大世界 · PlayLearn V6.7</title>
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/polish-runtime.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="pl-topbar">
+  <div class="pl-topbar-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回学习桌面</a>
+    <span class="pl-brand-title">🐠 海底大世界 <small class="pl-pill pl-pill-purple">V6.7</small></span>
+  </div>
+  <div class="pl-topbar-right">
+    <span class="pl-pill pl-pill-gold" id="hud-dex">📖 图鉴 0/16</span>
+    <span class="pl-pill pl-pill-mint" id="hud-coins">🪙 30</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">🔊 音效</button>
+    <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">✨ 动效</button>
+  </div>
+</header>
+
+<main class="ocean-shell">
+  <nav class="pl-tabs" id="ocean-tabs" role="tablist">
+    <button type="button" class="pl-tab is-active" data-tab="dive">🤿 深海潜艇探险</button>
+    <button type="button" class="pl-tab" data-tab="codex">📖 海洋生物图鉴</button>
+    <button type="button" class="pl-tab" data-tab="aquarium">🐠 水族馆经营</button>
+    <button type="button" class="pl-tab" data-tab="eco">🌊 生态保护行动</button>
+  </nav>
+
+  <!-- 1. 深海探险 -->
+  <section class="ocean-panel" id="panel-dive">
+    <div class="ocean-grid">
+      <div class="pl-card">
+        <div class="ocean-head">
+          <h2 id="dive-zone-title" style="margin:0">☀️ 阳光珊瑚层 (0–200m)</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-dive-up">⬆️ 上浮</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-dive-down">⬇️ 下潜</button>
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-sonar">📡 声呐扫描发现</button>
+          </div>
+        </div>
+        <canvas id="dive-canvas" width="760" height="380" aria-label="深海潜艇探险画布"></canvas>
+        <div id="dive-telemetry" class="tele-strip"></div>
+      </div>
+
+      <aside class="pl-card">
+        <h3 style="margin:0 0 8px;font-size:15px">📡 声呐发现日志</h3>
+        <div id="dive-log" class="card-stack"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 2. 海洋生物图鉴 -->
+  <section class="ocean-panel" id="panel-codex" hidden>
+    <div class="pl-card">
+      <h2 style="margin:0 0 10px;font-size:17px">📖 海洋生物百科图鉴（按水深分层）</h2>
+      <div id="codex-grid" class="codex-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. 水族馆经营 -->
+  <section class="ocean-panel" id="panel-aquarium" hidden>
+    <div class="ocean-grid">
+      <div class="pl-card">
+        <div class="ocean-head">
+          <h2 style="margin:0">🐠 我的生态水族馆</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-aq-feed">🦐 投喂营养藻</button>
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-mint" id="btn-aq-clean">🫧 过滤换水增氧</button>
+          </div>
+        </div>
+        <canvas id="aquarium-canvas" width="760" height="340" aria-label="我的生态水族馆实时展示"></canvas>
+        <div id="aq-stats" class="tele-strip"></div>
+      </div>
+      <aside class="pl-card">
+        <h3 style="margin:0 0 8px;font-size:15px">🐟 入馆生物管理（点击放入/移出）</h3>
+        <div id="aq-manage-list" class="card-stack"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 4. 生态保护任务 -->
+  <section class="ocean-panel" id="panel-eco" hidden>
+    <div class="pl-card">
+      <h2 style="margin:0 0 10px;font-size:17px">🌊 海洋生态保护行动（守护蔚蓝星球）</h2>
+      <div id="eco-list" class="codex-grid"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/backup.js"></script>
+<script src="../../shared/sync-client.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="../../shared/polish-runtime.js"></script>
+<script src="../../shared/world-bridge.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

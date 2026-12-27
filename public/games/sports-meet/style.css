@@ -1,0 +1,106 @@
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #dcfce7, #fffbef 65%);
+  color: var(--pl-ink);
+  font-family: var(--pl-font);
+}
+
+.sports-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 12px 14px 76px;
+  display: grid;
+  gap: 12px;
+}
+
+.arena-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+#sports-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  border-radius: 18px;
+  border: 2.5px solid #202b4c;
+  background: #14532d;
+  touch-action: none;
+}
+
+.dual-controls,
+.relay-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ctrl-zone {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid #202b4c;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ctrl-zone.p1 { background: #eff6ff; border-color: #2563eb; }
+.ctrl-zone.p2 { background: #fff7ed; border-color: #ea580c; }
+
+.ctrl-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.relay-tracks {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.lane {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid #202b4c;
+  background: #fef2f2;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.lane-bar {
+  height: 18px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  border: 1.5px solid #202b4c;
+  position: relative;
+  overflow: hidden;
+}
+
+.lane-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.lane-fill.p1 { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+.lane-fill.p2 { background: linear-gradient(90deg, #f97316, #fbbf24); }
+
+.relay-opts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 780px) {
+  .dual-controls,
+  .relay-split {
+    grid-template-columns: 1fr;
+  }
+}

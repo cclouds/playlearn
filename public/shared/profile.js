@@ -35,7 +35,16 @@
     'playlearn-ai-storybook-v1',
     'playlearn-music-academy-v1',
     'playlearn-little-shop-v1',
-    'playlearn-dream-city-v1'
+    'playlearn-dream-city-v1',
+    'playlearn-dungeon-3d-v1',
+    'playlearn-space-explorer-v1',
+    'playlearn-ai-pet-v1',
+    'playlearn-ai-diagnosis-v1',
+    'playlearn-civilization-history-v1',
+    'playlearn-alchemy-lab-v1',
+    'playlearn-sports-meet-v1',
+    'playlearn-ocean-world-v1',
+    'playlearn-open-world-3d-v1'
   ];
   const AI_CACHE_BASE_KEY = 'playlearn-ai-cache-v1';
   const STORAGE_WRITE_ERROR = '浏览器本地存储写入失败（空间不足或受限），请清理空间或导出备份后重试';
@@ -83,10 +92,10 @@
 
   function createEmptyDifficultyState() {
     return {
-      chinese: { level: 1, recent: [], streak: 0, missStreak: 0 },
-      math: { level: 1, recent: [], streak: 0, missStreak: 0 },
-      english: { level: 1, recent: [], streak: 0, missStreak: 0 },
-      science: { level: 1, recent: [], streak: 0, missStreak: 0 }
+      chinese: { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 },
+      math: { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 },
+      english: { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 },
+      science: { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 }
     };
   }
 
@@ -185,6 +194,38 @@
     };
   }
 
+  function createEmptyAiPet() {
+    return {
+      name: '星芽',
+      species: 'star-fox',
+      color: '#ffce53',
+      accessory: 'star-scarf',
+      personality: 'curious',
+      linkedSpriteId: null,
+      level: 1,
+      exp: 0,
+      form: 1,
+      mood: 85,
+      skills: ['cheer-spark'],
+      interactionsCount: 0,
+      parentAiChatConsent: false,
+      parentCloudSpeechConsent: false
+    };
+  }
+
+  function createEmptyOpenWorld3d() {
+    return {
+      playerPos: { x: 0, y: 0, z: 0 },
+      weather: 'sunny',
+      timePhase: 'morning',
+      discoveredLandmarks: ['central-star-plaza'],
+      completedQuests: {},
+      activeQuest: null,
+      npcTalked: [],
+      claimedRewards: {}
+    };
+  }
+
   const GAME_CATEGORIES = [
     { id: 'all', label: '全部玩法', icon: '✨' },
     { id: 'favorites', label: '我的收藏', icon: '⭐' },
@@ -196,6 +237,15 @@
   ];
 
   const CATALOG_GAMES = [
+    { id: 'open-world-3d', name: '3D 开放学习世界', icon: '🌐', category: 'adventure', href: 'games/open-world-3d/', version: 'V7.0' },
+    { id: 'dungeon-3d', name: '3D 地牢大冒险', icon: '🗡️', category: 'adventure', href: 'games/dungeon-3d/', version: 'V6.1' },
+    { id: 'space-explorer', name: '太空探索计划', icon: '🚀', category: 'lab', href: 'games/space-explorer/', version: 'V6.2' },
+    { id: 'ai-pet', name: 'AI 萌宠伙伴', icon: '🦊', category: 'creative', href: 'games/ai-pet/', version: 'V6.3' },
+    { id: 'civilization-history', name: '文明发展史', icon: '🏛️', category: 'subject', href: 'games/civilization-history/', version: 'V6.4' },
+    { id: 'alchemy-lab', name: '魔法炼金实验室', icon: '⚗️', category: 'lab', href: 'games/alchemy-lab/', version: 'V6.5' },
+    { id: 'sports-meet', name: '亲子运动会', icon: '⚽', category: 'arena', href: 'games/sports-meet/', version: 'V6.6' },
+    { id: 'ocean-world', name: '海底大世界', icon: '🐠', category: 'adventure', href: 'games/ocean-world/', version: 'V6.7' },
+    { id: 'ai-diagnosis', name: 'AI 学习诊断中心', icon: '📊', category: 'subject', href: 'games/ai-diagnosis/', version: 'V6.8' },
     { id: 'dream-city', name: '我的梦想城市', icon: '🏙️', category: 'adventure', href: 'games/dream-city/', version: 'V6.0' },
     { id: 'voxel-sandbox', name: '立体方块沙盒', icon: '🧱', category: 'creative', href: 'games/voxel-sandbox/', version: 'V5.1' },
     { id: 'knowledge-racing', name: '知识赛车', icon: '🏎️', category: 'arena', href: 'games/knowledge-racing/', version: 'V5.2' },
@@ -472,6 +522,10 @@
       scienceLab: createEmptyScienceLab(),
       openWorld: createEmptyOpenWorld(),
       dreamCity: createEmptyDreamCity(),
+      aiPet: createEmptyAiPet(),
+      openWorld3d: createEmptyOpenWorld3d(),
+      onboardingDone: {},
+      answerTelemetry: [],
       favorites: [],
       lastPlayedGame: null,
       claimedUniversalRewards: {},
@@ -833,6 +887,9 @@
           profile.adaptiveDifficulty[s] = {
             level: lvl,
             recent: Array.isArray(d.recent) ? d.recent.slice(-6).map(Boolean) : [],
+            recentSpeeds: Array.isArray(d.recentSpeeds)
+              ? d.recentSpeeds.slice(-8).map(v => Math.max(200, Math.min(120000, Math.round(Number(v) || 0)))).filter(v => v >= 200)
+              : [],
             streak: Math.max(0, Number(d.streak) || 0),
             missStreak: Math.max(0, Number(d.missStreak) || 0)
           };
@@ -1029,6 +1086,74 @@
         claimedMilestones: isPlainObject(dc.claimedMilestones) ? Object.assign({}, dc.claimedMilestones) : {},
         lastVisitedAt: Number(dc.lastVisitedAt) || 0
       };
+    }
+
+    if (isPlainObject(raw.aiPet)) {
+      const ap = raw.aiPet;
+      profile.aiPet = {
+        name: String(ap.name || '星芽').trim().slice(0, 16) || '星芽',
+        species: String(ap.species || 'star-fox').trim() || 'star-fox',
+        color: String(ap.color || '#ffce53').trim() || '#ffce53',
+        accessory: String(ap.accessory || 'star-scarf').trim() || 'star-scarf',
+        personality: String(ap.personality || 'curious').trim() || 'curious',
+        linkedSpriteId: typeof ap.linkedSpriteId === 'string' && ap.linkedSpriteId.trim() ? ap.linkedSpriteId.trim() : null,
+        level: Math.max(1, Math.min(30, Math.floor(Number(ap.level) || 1))),
+        exp: Math.max(0, Math.floor(Number(ap.exp) || 0)),
+        form: Math.max(1, Math.min(4, Math.floor(Number(ap.form) || 1))),
+        mood: Math.max(0, Math.min(100, Math.floor(Number(ap.mood ?? 85) || 85))),
+        skills: Array.isArray(ap.skills) && ap.skills.length > 0 ? Array.from(new Set(ap.skills.map(String))) : ['cheer-spark'],
+        interactionsCount: Math.max(0, Math.floor(Number(ap.interactionsCount) || 0)),
+        parentAiChatConsent: Boolean(ap.parentAiChatConsent),
+        parentCloudSpeechConsent: Boolean(ap.parentCloudSpeechConsent)
+      };
+    }
+
+    if (isPlainObject(raw.openWorld3d)) {
+      const ow3 = raw.openWorld3d;
+      profile.openWorld3d = {
+        playerPos: isPlainObject(ow3.playerPos)
+          ? {
+              x: Number.isFinite(Number(ow3.playerPos.x)) ? Math.max(-180, Math.min(180, Number(ow3.playerPos.x))) : 0,
+              y: Number.isFinite(Number(ow3.playerPos.y)) ? Math.max(-10, Math.min(40, Number(ow3.playerPos.y))) : 0,
+              z: Number.isFinite(Number(ow3.playerPos.z)) ? Math.max(-180, Math.min(180, Number(ow3.playerPos.z))) : 0
+            }
+          : { x: 0, y: 0, z: 0 },
+        weather: ['sunny', 'rain', 'snow', 'aurora'].includes(ow3.weather) ? ow3.weather : 'sunny',
+        timePhase: ['dawn', 'morning', 'noon', 'sunset', 'night'].includes(ow3.timePhase) ? ow3.timePhase : 'morning',
+        discoveredLandmarks: Array.isArray(ow3.discoveredLandmarks) && ow3.discoveredLandmarks.length > 0
+          ? Array.from(new Set(['central-star-plaza'].concat(ow3.discoveredLandmarks.map(String))))
+          : ['central-star-plaza'],
+        completedQuests: isPlainObject(ow3.completedQuests) ? Object.assign({}, ow3.completedQuests) : {},
+        activeQuest: isPlainObject(ow3.activeQuest) ? ow3.activeQuest : null,
+        npcTalked: Array.isArray(ow3.npcTalked) ? Array.from(new Set(ow3.npcTalked.map(String))) : [],
+        claimedRewards: isPlainObject(ow3.claimedRewards) ? Object.assign({}, ow3.claimedRewards) : {}
+      };
+    }
+
+    if (isPlainObject(raw.onboardingDone)) {
+      const doneMap = {};
+      for (const [gid, val] of Object.entries(raw.onboardingDone)) {
+        if (gid && val) doneMap[gid] = true;
+      }
+      profile.onboardingDone = doneMap;
+    }
+
+    if (Array.isArray(raw.answerTelemetry)) {
+      profile.answerTelemetry = raw.answerTelemetry
+        .filter(e => isPlainObject(e) && SUBJECTS.includes(e.subject))
+        .slice(-120)
+        .map(e => ({
+          ts: Number(e.ts) || Date.now(),
+          subject: e.subject,
+          tag: String(e.tag || '综合').slice(0, 24),
+          game: String(e.game || 'shared').slice(0, 32),
+          correct: Boolean(e.correct),
+          firstTry: e.firstTry !== false,
+          hintUsed: Boolean(e.hintUsed),
+          responseMs: Number.isFinite(Number(e.responseMs)) && Number(e.responseMs) > 0
+            ? Math.max(200, Math.min(120000, Math.round(Number(e.responseMs))))
+            : null
+        }));
     }
 
     if (Array.isArray(raw.favorites)) {
@@ -1410,25 +1535,52 @@
         }
       }
 
-      // 动态难度调整（按学科首次有效作答连对/连错平滑升降 0=基础 / 1=常规 / 2=挑战）
-      const diff = profile.adaptiveDifficulty[subject] || { level: 1, recent: [], streak: 0, missStreak: 0 };
+      // 动态难度调整（V6.9：综合正确率 + 完成速度 responseMs 平滑升降 0=基础 / 1=常规 / 2=挑战）
+      const responseMs = Number.isFinite(Number(opts.responseMs)) && Number(opts.responseMs) > 0
+        ? Math.max(200, Math.min(120000, Math.round(Number(opts.responseMs))))
+        : null;
+      const diff = profile.adaptiveDifficulty[subject] || { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 };
       diff.recent = (Array.isArray(diff.recent) ? diff.recent : []).concat(Boolean(isCorrect && isEffective)).slice(-6);
+      diff.recentSpeeds = Array.isArray(diff.recentSpeeds) ? diff.recentSpeeds.slice(-7) : [];
+      if (responseMs !== null) diff.recentSpeeds.push(responseMs);
+      const avgSpeed = diff.recentSpeeds.length > 0
+        ? Math.round(diff.recentSpeeds.reduce((a, b) => a + b, 0) / diff.recentSpeeds.length)
+        : null;
+
       if (isCorrect && isEffective) {
         diff.streak = (diff.streak || 0) + 1;
         diff.missStreak = 0;
-        if (diff.level < 2 && (diff.streak >= 3 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length >= 4))) {
+        const fastAndAccurate = diff.streak >= 2 && avgSpeed !== null && avgSpeed <= 5500 && diff.recent.slice(-2).every(Boolean);
+        if (diff.level < 2 && (fastAndAccurate || diff.streak >= 3 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length >= 4))) {
           diff.level += 1;
           diff.streak = 0;
         }
       } else if (!isCorrect) {
         diff.streak = 0;
         diff.missStreak = (diff.missStreak || 0) + 1;
-        if (diff.level > 0 && (diff.missStreak >= 2 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length <= 1))) {
+        const slowMissOnHigh = diff.level === 2 && responseMs !== null && responseMs >= 14000;
+        if (diff.level > 0 && (slowMissOnHigh || diff.missStreak >= 2 || (diff.recent.length >= 4 && diff.recent.slice(-4).filter(Boolean).length <= 1))) {
           diff.level -= 1;
           diff.missStreak = 0;
         }
       }
       profile.adaptiveDifficulty[subject] = diff;
+
+      // V6.8/V6.9 答题遥测（无个人隐私，用于错因分析与完成速度评估）
+      if (!Array.isArray(profile.answerTelemetry)) profile.answerTelemetry = [];
+      profile.answerTelemetry.push({
+        ts: nowMs,
+        subject,
+        tag: String(q.tag || '综合').trim().slice(0, 24) || '综合',
+        game,
+        correct: isCorrect,
+        firstTry: isFirstAttempt,
+        hintUsed: usedHint,
+        responseMs
+      });
+      if (profile.answerTelemetry.length > 120) {
+        profile.answerTelemetry = profile.answerTelemetry.slice(-120);
+      }
 
       if (profile.dailyProgress.total >= profile.dailyGoal && !profile.checkInDates.includes(today)) {
         profile.checkInDates.push(today);
@@ -1593,19 +1745,28 @@
     const profile = loadProfile(storage, now);
     const ad = profile.adaptiveDifficulty || createEmptyDifficultyState();
     const toInfo = s => {
-      const entry = ad[s] || { level: 1, recent: [], streak: 0, missStreak: 0 };
+      const entry = ad[s] || { level: 1, recent: [], recentSpeeds: [], streak: 0, missStreak: 0 };
       const level = Math.max(0, Math.min(2, Number.isInteger(entry.level) ? entry.level : 1));
       const recent = Array.isArray(entry.recent) ? entry.recent : [];
+      const speeds = Array.isArray(entry.recentSpeeds) ? entry.recentSpeeds : [];
       const recentAccuracy = recent.length > 0
         ? Math.round((recent.filter(Boolean).length / recent.length) * 100)
         : null;
+      const avgResponseMs = speeds.length > 0
+        ? Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length)
+        : null;
+      const speedTier = avgResponseMs === null
+        ? 'unknown'
+        : (avgResponseMs <= 5500 ? 'fast' : (avgResponseMs <= 12000 ? 'steady' : 'careful'));
       return {
         subject: s,
         level,
         label: DIFFICULTY_LABELS[level] || '常规',
         streak: entry.streak || 0,
         missStreak: entry.missStreak || 0,
-        recentAccuracy
+        recentAccuracy,
+        avgResponseMs,
+        speedTier
       };
     };
     if (subject && SUBJECTS.includes(subject)) return toInfo(subject);
@@ -2854,6 +3015,163 @@
     };
   }
 
+  function markOnboardingDone(storage, gameId) {
+    if (!storage || !gameId) return false;
+    const profile = loadProfile(storage);
+    profile.onboardingDone = profile.onboardingDone || {};
+    profile.onboardingDone[String(gameId)] = true;
+    return saveProfile(storage, profile).ok;
+  }
+
+  function isOnboardingDone(storage, gameId) {
+    if (!storage || !gameId) return false;
+    const profile = loadProfile(storage);
+    return Boolean(profile.onboardingDone && profile.onboardingDone[String(gameId)]);
+  }
+
+  function getProgressiveStageInfo(storage) {
+    const profile = loadProfile(storage);
+    const totalCorrect = SUBJECTS.reduce((sum, s) => sum + (Number(profile.stats?.[s]?.correct) || 0), 0);
+    const playedCount = Array.isArray(profile.gamesPlayed) ? profile.gamesPlayed.length : 0;
+    const stage = totalCorrect >= 30 || playedCount >= 6
+      ? 3
+      : (totalCorrect >= 8 || playedCount >= 2 ? 2 : 1);
+    const labels = { 1: '启蒙启航', 2: '进阶探索', 3: '全站大师' };
+    return {
+      stage,
+      label: labels[stage],
+      totalCorrect,
+      playedCount,
+      nextHint: stage === 1
+        ? `再答对 ${Math.max(0, 8 - totalCorrect)} 题或体验 2 款玩法，解锁「进阶探索」专属徽章！`
+        : (stage === 2 ? `再答对 ${Math.max(0, 30 - totalCorrect)} 题或体验 6 款玩法，解锁「全站大师」荣誉！` : '已达成全站大师阶位！')
+    };
+  }
+
+  function collectWorksShowcase(storage) {
+    if (!storage || typeof storage.getItem !== 'function') return [];
+    const works = [];
+    const readScoped = baseKey => safeParse(storage.getItem(getScopedStorageKey(storage, baseKey)));
+    const profile = loadProfile(storage);
+
+    const voxel = readScoped('playlearn-voxel-sandbox-v1');
+    if (voxel && Array.isArray(voxel.works)) {
+      voxel.works.slice(-4).forEach((w, idx) => {
+        const count = Array.isArray(w.blocks) ? w.blocks.length : (Number(w.blockCount) || 0);
+        works.push({
+          id: `voxel-${w.id || idx}`,
+          gameId: 'voxel-sandbox',
+          icon: '🧱',
+          title: w.name || `立体方块作品 #${idx + 1}`,
+          meta: `${count} 块立体方块`,
+          href: 'games/voxel-sandbox/'
+        });
+      });
+    }
+
+    const storybook = readScoped('playlearn-ai-storybook-v1');
+    if (storybook && Array.isArray(storybook.books)) {
+      storybook.books.slice(-4).forEach((b, idx) => {
+        works.push({
+          id: `book-${b.id || idx}`,
+          gameId: 'ai-storybook',
+          icon: '📖',
+          title: b.title || `双语绘本 #${idx + 1}`,
+          meta: `${Array.isArray(b.pages) ? b.pages.length : 4} 页双语故事`,
+          href: 'games/ai-storybook/'
+        });
+      });
+    }
+
+    const music = readScoped('playlearn-music-academy-v1');
+    if (music && Array.isArray(music.compositions)) {
+      music.compositions.slice(-4).forEach((c, idx) => {
+        works.push({
+          id: `song-${c.id || idx}`,
+          gameId: 'music-academy',
+          icon: '🎹',
+          title: c.title || `原创旋律 #${idx + 1}`,
+          meta: `${Array.isArray(c.notes) ? c.notes.length : 0} 个音符`,
+          href: 'games/music-academy/'
+        });
+      });
+    }
+
+    if (profile.scienceLab && Array.isArray(profile.scienceLab.savedCircuits) && profile.scienceLab.savedCircuits.length > 0) {
+      works.push({
+        id: 'science-circuits',
+        gameId: 'science-lab',
+        icon: '🔬',
+        title: '电路与科学实验档案',
+        meta: `${profile.scienceLab.savedCircuits.length} 组保存电路 · ${(profile.scienceLab.badges || []).length} 枚实验徽章`,
+        href: 'games/science-lab/'
+      });
+    }
+
+    const space = readScoped('playlearn-space-explorer-v1');
+    if (space && Array.isArray(space.rockets) && space.rockets.length > 0) {
+      const latest = space.rockets[space.rockets.length - 1];
+      works.push({
+        id: 'space-rocket',
+        gameId: 'space-explorer',
+        icon: '🚀',
+        title: latest.name || '原创探索号火箭',
+        meta: `最高轨道 ${Math.round(Number(space.maxAltitudeKm) || 0)} km · 登月 ${Number(space.lunarLandings) || 0} 次`,
+        href: 'games/space-explorer/'
+      });
+    }
+
+    const ocean = readScoped('playlearn-ocean-world-v1');
+    if (ocean && Array.isArray(ocean.aquarium) && ocean.aquarium.length > 0) {
+      works.push({
+        id: 'ocean-aquarium',
+        gameId: 'ocean-world',
+        icon: '🐠',
+        title: '深海生态水族馆',
+        meta: `展示 ${ocean.aquarium.length} 种海洋生物 · 图鉴 ${(ocean.discovered || []).length} 种`,
+        href: 'games/ocean-world/'
+      });
+    }
+
+    const civ = readScoped('playlearn-civilization-history-v1');
+    if (civ && Number(civ.eraIndex) >= 0) {
+      works.push({
+        id: 'civ-empire',
+        gameId: 'civilization-history',
+        icon: '🏛️',
+        title: civ.civName || '星火文明纪元',
+        meta: `第 ${(Number(civ.eraIndex) || 0) + 1} 时代 · ${(civ.unlockedTechs || []).length} 项科技`,
+        href: 'games/civilization-history/'
+      });
+    }
+
+    const alchemy = readScoped('playlearn-alchemy-lab-v1');
+    if (alchemy && Array.isArray(alchemy.discoveredRecipes) && alchemy.discoveredRecipes.length > 0) {
+      works.push({
+        id: 'alchemy-book',
+        gameId: 'alchemy-lab',
+        icon: '⚗️',
+        title: '炼金与化学实验手账',
+        meta: `已发现 ${alchemy.discoveredRecipes.length} 项配方`,
+        href: 'games/alchemy-lab/'
+      });
+    }
+
+    const dungeon = readScoped('playlearn-dungeon-3d-v1');
+    if (dungeon && Number(dungeon.bestFloor) > 0) {
+      works.push({
+        id: 'dungeon-record',
+        gameId: 'dungeon-3d',
+        icon: '🗡️',
+        title: '3D 地牢冒险战绩',
+        meta: `最深第 ${dungeon.bestFloor} 层 · 击败 Boss ${Number(dungeon.bossesDefeated) || 0} 次`,
+        href: 'games/dungeon-3d/'
+      });
+    }
+
+    return works.slice(0, 12);
+  }
+
   return {
     PROFILE_KEY,
     PROFILES_META_KEY,
@@ -2883,6 +3201,12 @@
     createEmptyScienceLab,
     createEmptyOpenWorld,
     createEmptyDreamCity,
+    createEmptyAiPet,
+    createEmptyOpenWorld3d,
+    markOnboardingDone,
+    isOnboardingDone,
+    getProgressiveStageInfo,
+    collectWorksShowcase,
     getActiveProfileId,
     getScopedStorageKey,
     getLastSaveError,

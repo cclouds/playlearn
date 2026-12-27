@@ -451,8 +451,12 @@
     }
 
     const optsEl = $('quiz-options');
+    const qTimer = window.PlayLearnQuizUI && window.PlayLearnQuizUI.createQuestionTimer
+      ? window.PlayLearnQuizUI.createQuestionTimer()
+      : null;
     const handleAnswer = (optIdx) => {
-      const res = engine.submitQuizAnswer(optIdx);
+      const responseMs = qTimer ? qTimer.consumeFirstAttemptMs() : null;
+      const res = engine.submitQuizAnswer(optIdx, { responseMs });
       $('dialog-quiz').close();
       if (res) {
         playSfx(res.correct ? 'correct' : 'wrong');
