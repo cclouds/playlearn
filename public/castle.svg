@@ -1,23 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 226">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="方块学园">
 <defs>
-<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9185ef"/><stop offset="1" stop-color="#ffd3ae"/></linearGradient>
-<g id="tree"><path fill="#563d70" d="M-5 0v-50H5V0z"/><path fill="#28506b" d="M0-102l-25 49h11l-21 37h70L14-53h11Z"/><path fill="#469d91" d="M0-102l-25 49h11l-21 37 35-11Z"/></g>
-<g id="tower"><path fill="#ffebc6" stroke="#44366a" stroke-width="4" d="M-25 0v-93h50V0"/><path fill="#cd8c94" d="M8-91h15V0H8z"/><path fill="#fb785c" stroke="#44366a" stroke-width="4" d="M-34-91L0-145l34 54Z"/><path fill="#47376a" d="M-6-50v-20q6-12 12 0v20Z"/><path stroke="#c38377" stroke-width="5" d="M-22-29h11m5 9H5"/></g>
-</defs>
-<path fill="url(#sky)" d="M0 0h500v226H0z"/>
-<circle cx="398" cy="70" r="44" fill="#ffe784"/>
-<path fill="#fff2ea" d="M20 68q0-15 20-15 16-43 47-12 25-7 28 13 17-2 20 14Zm323 15q8-15 25-10 16-28 36-4 28-6 31 14Z"/>
-<path fill="#8971be" d="M0 147l80-66 108 99 185-50 67-36 60 53v79H0Z"/>
-<path fill="#544d92" d="M0 114l115 53 95 5 173-15 117-46v115H0Z"/>
-<path stroke="#44366a" stroke-width="4" d="M250 62V12"/><path fill="#ffe470" d="M252 13l48 11-48 9Z"/>
-<use href="#tower" transform="translate(250 200) scale(1.08)"/>
-<path fill="#ffce97" stroke="#44366a" stroke-width="4" d="M170 200v-77h28v13h18v-13h22v13h22v-13h22v13h18v-13h28v77Z"/>
-<use href="#tower" transform="translate(170 200) scale(.82)"/><use href="#tower" transform="translate(330 200) scale(.82)"/>
-<path fill="#493366" d="M226 200v-23a24 24 0 0 1 48 0v23Z"/>
-<path fill="#88c96d" d="M0 174q103-27 150 9h200q90-34 150-3v46H0Z"/>
-<path fill="#ffe299" d="M233 183h34l39 43H183Z"/>
-<use href="#tree" x="65" y="195"/><use href="#tree" x="434" y="187"/>
-<use href="#tree" transform="translate(112 193) scale(.63)"/><use href="#tree" transform="translate(390 195) scale(.53)"/>
-<path fill="#278376" d="M0 181q95 0 184 45H0Zm500-7q-90 8-178 52h178Z"/>
-<path fill="#fffce6" d="M152 22l3 11 9 3-9 3-3 11-3-11-9-3 9-3Zm168 14 3 8 7 3-7 2-3 9-2-9-9-2 9-3Z"/>
+    <linearGradient id="ca-sky" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="56%" stop-color="#818cf8"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ca-sky)"/>
+  <circle cx="104" cy="76" r="32" fill="#fde047"/>
+  <path d="M532 52 A28 28 0 1 0 564 92 A22 22 0 1 1 532 52 Z" fill="#fef08a"/>
+  <!-- Hillside Grass & Wheat Farm -->
+  <path d="M0 246 Q210 202 420 248 T640 232 L640 360 L0 360 Z" fill="#22c55e"/>
+  <g transform="translate(48 264)">
+    <rect width="144" height="58" rx="10" fill="#d97706"/>
+    <g fill="#facc15"><rect x="12" y="10" width="24" height="38" rx="4"/><rect x="44" y="10" width="24" height="38" rx="4"/><rect x="76" y="10" width="24" height="38" rx="4"/><rect x="108" y="10" width="24" height="38" rx="4"/></g>
+  </g>
+  <!-- Voxel Fortress Castle -->
+  <g transform="translate(216 92)">
+    <rect x="34" y="76" width="160" height="106" rx="6" fill="#e2e8f0" stroke="#475569" stroke-width="4"/>
+    <rect x="0" y="34" width="54" height="148" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
+    <rect x="174" y="34" width="54" height="148" rx="6" fill="#cbd5e1" stroke="#475569" stroke-width="4"/>
+    <polygon points="-6,36 27,-8 60,36" fill="#5b50e6"/>
+    <polygon points="168,36 201,-8 234,36" fill="#5b50e6"/>
+    <rect x="86" y="18" width="56" height="62" rx="6" fill="#f8fafc" stroke="#475569" stroke-width="4"/>
+    <polygon points="78,20 114,-22 150,20" fill="#ffbe2e"/>
+    <path d="M88 182 V128 A26 26 0 0 1 140 128 V182 Z" fill="#78350f"/>
+    <rect x="18" y="76" width="18" height="26" rx="4" fill="#fef08a"/>
+    <rect x="192" y="76" width="18" height="26" rx="4" fill="#fef08a"/>
+  </g>
+  <!-- Twin Hero Avatars -->
+  <g transform="translate(466 244)">
+    <rect x="0" y="24" width="34" height="44" rx="10" fill="#3b82f6"/><circle cx="17" cy="14" r="14" fill="#fde68a"/>
+    <rect x="48" y="24" width="34" height="44" rx="10" fill="#ff6b4a"/><circle cx="65" cy="14" r="14" fill="#fde68a"/>
+  </g>
 </svg>

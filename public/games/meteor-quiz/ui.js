@@ -69,6 +69,25 @@
       if (res && res.ended) {
         stopLoop();
         playSfx(res.reason === 'time' ? 'victory' : 'wrong');
+        if (window.PlayLearnShell && typeof window.PlayLearnShell.showResult === 'function') {
+          const s = engine.state;
+          const stars = s.cleared >= 10 ? 3 : (s.cleared >= 5 ? 2 : 1);
+          window.PlayLearnShell.showResult({
+            title: res.reason === 'time' ? '拦截胜利！' : '防线告急',
+            subtitle: `共击碎 ${s.cleared} 颗流星，最高 ${s.maxCombo || s.combo} 连击`,
+            stars,
+            stats: [
+              { label: '总分', value: s.score },
+              { label: '击碎流星', value: s.cleared },
+              { label: '最高连击', value: s.maxCombo || s.combo }
+            ],
+            continueLabel: '查看战绩',
+            onReplay: () => {
+              const btn = document.getElementById('btn-start') || document.getElementById('btn-again');
+              if (btn) btn.click();
+            }
+          });
+        }
       }
       renderFrame();
     }, 250);

@@ -1,6 +1,6 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 作用域内预缓存导航离线回退） */
 const CACHE_PREFIX = 'playlearn-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v7.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v8.0`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -51,6 +51,10 @@ const PRECACHE_ASSETS = [
   './shared/touch-pwa.css',
   './shared/polish-runtime.css',
   './shared/design-system.css',
+  './shared/game-shell.css',
+  './shared/icons.js',
+  './shared/sprite-art.js',
+  './shared/game-shell.js',
   './shared/ui-effects.js',
   './shared/polish-runtime.js',
   './shared/questions.js',

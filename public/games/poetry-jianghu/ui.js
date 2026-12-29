@@ -39,6 +39,23 @@
         </div>
       `;
       document.getElementById('pj-replay-btn').addEventListener('click', () => start(activeMode, activeKw));
+      if (window.PlayLearnShell && typeof window.PlayLearnShell.showResult === 'function') {
+        const rate = s.rounds.length ? Math.round((s.solved / s.rounds.length) * 100) : 100;
+        const stars = rate >= 90 ? 3 : (rate >= 60 ? 2 : 1);
+        window.PlayLearnShell.showResult({
+          title: `${s.title} · 闯关完成`,
+          subtitle: feedback || '吟诗对句功力精进！',
+          stars,
+          stats: [
+            { label: '本场得分', value: s.score },
+            { label: '答对题数', value: `${s.solved}/${s.rounds.length}` },
+            { label: '正确率', value: `${rate}%` }
+          ],
+          continueLabel: '切换其他擂台',
+          onContinue: () => {},
+          onReplay: () => start(activeMode, activeKw)
+        });
+      }
       return;
     }
 

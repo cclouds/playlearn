@@ -201,12 +201,14 @@ test('Service Worker activate only deletes PlayLearn-prefixed old caches and pre
   sw.cacheStores.set('playlearn-cache-v4.0', new Map());
   sw.cacheStores.set('playlearn-cache-v5.0', new Map());
   sw.cacheStores.set('playlearn-cache-v6.0', new Map());
+  sw.cacheStores.set('playlearn-cache-v7.0', new Map());
   sw.cacheStores.set('other-app-cache-v1', new Map([['http://127.0.0.1:8787/other-app/', { body: 'other' }]]));
 
   await sw.runInstall();
   await sw.runActivate();
 
-  assert.equal(sw.cacheStores.has('playlearn-cache-v7.0'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v8.0'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v7.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v6.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v5.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v4.0'), false);

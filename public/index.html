@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#6651ce">
+<meta name="theme-color" content="#5b50e6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -12,445 +12,557 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>PlayLearn · 玩学园儿童学习桌面</title>
+<title>PlayLearn · 玩学园儿童游戏主机</title>
 <link rel="stylesheet" href="shared/touch-pwa.css">
 <link rel="stylesheet" href="shared/polish-runtime.css">
 <link rel="stylesheet" href="shared/design-system.css">
 <link rel="stylesheet" href="hall.css">
 </head>
-<body>
-<header>
-  <b><i>▶</i> Play<span>Learn</span></b>
-  <small>小学 1–6 年级儿童学习桌面</small>
-  <nav class="hall-actions" aria-label="大厅工具">
-    <button type="button" id="open-profile-btn" class="profile-btn">🧢 小队长 ▾</button>
-    <button type="button" id="install-pwa-btn" hidden>安装应用</button>
-    <button type="button" id="btn-audio">🔊 音效</button>
-    <button type="button" id="btn-motion">✨ 动效:开</button>
-    <button type="button" id="open-photo-btn">📸 拍照出题</button>
-    <button type="button" id="open-parent-btn">👨‍👩‍👧 家长空间 <em class="badge" id="hall-wrong-badge" hidden>0</em></button>
-    <button type="button" id="open-backup-btn">存档与题库</button>
-    <button type="button" id="open-help-btn">玩法说明</button>
-  </nav>
-</header>
-<main>
-<div class="desktop-hero">
-  <div class="desktop-hero-text">
-    <h1 id="desktop-greeting">小队长的<span>学习桌面</span></h1>
-    <p>和家人一起漫游 V7.0 3D 开放学习世界、闯 3D 地牢、发射火箭、养 AI 萌宠、体验亲子运动会、海底探险与全部 37 款全学科玩法！</p>
-  </div>
-  <div class="desktop-coin-badge" id="desktop-coin-badge" title="跨游戏共享学习金币">🪙 <strong id="desktop-coins-val">30</strong> 金币</div>
-</div>
-<div class="grade-bar" id="grade-bar" role="group" aria-label="选择年级题库包"></div>
-<button type="button" class="study-strip" id="study-strip" aria-label="打开家长空间查看今日学习进度与勋章">
-  <span id="strip-daily">今日目标 0 / 20 题</span>
-  <span class="dot">·</span>
-  <span id="strip-streak">🔥 连续打卡 0 天</span>
-  <span class="dot">·</span>
-  <span id="strip-badges">🏅 勋章 0/10</span>
-  <span class="dot">·</span>
-  <span id="strip-packs">题库包 1 个</span>
-  <span class="dot">·</span>
-  <span id="strip-wrong">共享错题 0 道</span>
-  <span class="dot">·</span>
-  <span id="strip-custom">自定义题 0 道</span>
-</button>
+<body class="pl-console-body">
 
-<!-- V5.9 儿童学习桌面：今日推荐三项活动 + 继续上次游戏 + 当前精灵成长 -->
-<div class="desktop-dashboard" id="desktop-dashboard" aria-label="儿童学习桌面总览">
-  <div class="desktop-rec-panel">
-    <div class="desktop-panel-head">
-      <strong>🌟 今日为你推荐的 3 项活动</strong>
-      <small id="desktop-rec-hint">依据你的学习档案与薄弱点智能生成</small>
+<!-- 顶部主机状态栏：仅保留品牌、金币、连续天数、档案与独立家长入口 -->
+<header class="console-header">
+  <div class="console-header-inner">
+    <a class="console-brand" href="#home" data-console-tab="home" aria-label="PlayLearn 玩学园首页">
+      <span class="console-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#1d2747"/></svg>
+      </span>
+      <span class="console-brand-text">Play<span>Learn</span></span>
+    </a>
+
+    <!-- 桌面与平板顶部主导航 -->
+    <nav class="console-nav-top" aria-label="主导航">
+      <button type="button" class="cnav-btn is-active" data-console-tab="home" aria-current="page">
+        <span class="cnav-ico" data-icon="home"></span><span>首页</span>
+      </button>
+      <button type="button" class="cnav-btn" data-console-tab="games">
+        <span class="cnav-ico" data-icon="games"></span><span>游戏</span>
+      </button>
+      <button type="button" class="cnav-btn" data-console-tab="companion">
+        <span class="cnav-ico" data-icon="companion"></span><span>伙伴</span>
+      </button>
+      <button type="button" class="cnav-btn" data-console-tab="me">
+        <span class="cnav-ico" data-icon="me"></span><span>我的</span>
+      </button>
+    </nav>
+
+    <!-- 精简状态：金币 / 连续天数 / 档案 / 家长空间 -->
+    <div class="console-status">
+      <span class="status-chip status-coin" id="desktop-coin-badge" title="学习金币">
+        <span data-icon="coin"></span><strong id="desktop-coins-val">30</strong>
+      </span>
+      <span class="status-chip status-streak" title="连续学习天数">
+        <span data-icon="flame"></span><strong id="top-streak-val">0天</strong>
+      </span>
+      <button type="button" id="open-profile-btn" class="status-chip status-profile" aria-label="切换玩家档案">小队长 ▾</button>
+      <button type="button" id="open-parent-btn" class="status-chip status-parent" aria-label="打开独立家长空间">
+        <span data-icon="parent"></span><span class="parent-lbl">家长</span>
+        <em class="badge" id="hall-wrong-badge" hidden>0</em>
+      </button>
     </div>
-    <div class="rec-grid" id="today-recommendations"></div>
   </div>
-  <div class="desktop-side-widgets">
-    <div class="desktop-widget continue-widget" id="continue-last-card">
-      <div class="widget-kicker">⏩ 继续上次游戏</div>
-      <strong id="continue-last-title">🏙️ 我的梦想城市</strong>
-      <small id="continue-last-meta">首次探索推荐：用学习成果建设专属立体城市</small>
-      <a class="widget-cta" id="continue-last-link" href="games/dream-city/">立即继续 →</a>
+</header>
+
+<main class="console-main">
+  <!-- ================= 视图 1：首页（控制高度，手机首屏直达继续冒险） ================= -->
+  <section class="console-view" id="view-home" data-view="home">
+    <!-- 主视觉 Hero：卡通场景插画 + 继续冒险 + 活跃伙伴 -->
+    <div class="hero-stage">
+      <svg class="hero-scene-bg" viewBox="0 0 960 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="hs-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4f46e5"/><stop offset="55%" stop-color="#5b50e6"/><stop offset="100%" stop-color="#38a8ff"/></linearGradient>
+          <radialGradient id="hs-sun" cx="82%" cy="22%" r="36%"><stop offset="0%" stop-color="#fff4b8" stop-opacity=".8"/><stop offset="100%" stop-color="#ffbe2e" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="960" height="320" fill="url(#hs-sky)"/>
+        <rect width="960" height="320" fill="url(#hs-sun)"/>
+        <g fill="#ffffff" opacity=".16">
+          <ellipse cx="160" cy="70" rx="74" ry="22"/><ellipse cx="206" cy="64" rx="48" ry="22"/>
+          <ellipse cx="740" cy="78" rx="68" ry="20"/><ellipse cx="786" cy="72" rx="44" ry="20"/>
+        </g>
+        <path d="M0 245 Q240 185 490 238 T960 212 L960 320 L0 320 Z" fill="#1fc79a" opacity=".28"/>
+        <path d="M0 278 Q290 228 600 276 T960 256 L960 320 L0 320 Z" fill="#ffffff" opacity=".14"/>
+      </svg>
+
+      <div class="hero-content">
+        <div class="hero-left">
+          <div class="hero-kicker" id="hero-kicker">继续你的冒险</div>
+          <h1 id="desktop-greeting">小队长的<span>玩学园</span></h1>
+          <div class="hero-continue-box" id="continue-last-card">
+            <img class="hero-continue-thumb" id="continue-last-thumb" src="open-world-3d.svg" alt="" width="128" height="72">
+            <div class="hero-continue-info">
+              <strong id="continue-last-title">3D 开放学习世界</strong>
+              <small id="continue-last-meta">一键回到上次冒险</small>
+            </div>
+            <a class="pl-btn pl-btn-primary hero-play-btn" id="continue-last-link" href="games/open-world-3d/" data-launch-game="open-world-3d" data-launch-name="3D 开放学习世界">
+              <span data-icon="play"></span><span>继续冒险</span>
+            </a>
+          </div>
+        </div>
+
+        <a class="hero-companion-card" href="#companion" data-console-tab="companion" aria-label="查看学习伙伴">
+          <div class="hero-sprite-stage" id="hero-sprite-stage"></div>
+          <div class="hero-companion-meta">
+            <strong id="hero-partner-name">星芽伙伴</strong>
+            <small id="hero-partner-sub">点击查看伙伴</small>
+          </div>
+        </a>
+      </div>
     </div>
-    <div class="desktop-widget sprite-widget" id="desktop-sprite-card">
-      <div class="widget-kicker">🐾 当前精灵成长</div>
-      <div class="sprite-widget-body" id="desktop-sprite-body">
-        <span class="sprite-widget-avatar">🥚</span>
-        <div>
-          <strong>尚未收服精灵伙伴</strong>
-          <small>去精灵捕捉与进化收服你的第一只学科伙伴吧！</small>
+
+    <!-- 今日推荐 3 款大封面 -->
+    <section class="shelf-block" aria-label="今日推荐">
+      <div class="shelf-head">
+        <h2>今日推荐</h2>
+        <small id="desktop-rec-hint">按当前学情精选 3 款</small>
+      </div>
+      <div class="rec-grid" id="today-recommendations"></div>
+    </section>
+
+    <!-- 最近在玩与收藏快捷架 -->
+    <section class="shelf-block" aria-label="最近在玩与我的收藏">
+      <div class="shelf-head">
+        <h2>最近在玩与收藏</h2>
+        <button type="button" class="shelf-more-btn" id="btn-goto-all-games" data-console-tab="games">
+          <span>全部 37 款</span><span data-icon="arrowRight"></span>
+        </button>
+      </div>
+      <div class="quick-rail" id="quick-shelf"></div>
+    </section>
+  </section>
+
+  <!-- ================= 视图 2：游戏库（搜索 + 分类 + 收藏 + 全部 37 款高清封面） ================= -->
+  <section class="console-view" id="view-games" data-view="games" hidden>
+    <div class="library-toolbar">
+      <div class="search-box">
+        <span class="search-ico" data-icon="search"></span>
+        <input id="game-search-input" type="search" placeholder="搜索 37 款游戏（如 3D、数学、单词、赛车）" autocomplete="off" aria-label="搜索游戏">
+        <button type="button" id="game-search-clear" class="search-clear" hidden aria-label="清空搜索">✕</button>
+      </div>
+      <div class="category-bar" id="category-tabs" role="tablist" aria-label="按玩法分类筛选"></div>
+    </div>
+    <p class="category-empty-hint" id="category-empty-hint" hidden>没有找到匹配的游戏，试试切换分类或清空搜索词，点卡片右上角 ☆ 可收藏常玩游戏。</p>
+
+    <section id="games-grid" class="games-grid" aria-label="全部 37 款学习游戏">
+      <div class="game-card-wrap" data-game-id="open-world-3d" data-category="adventure" data-keywords="3d 开放世界 自由探索 昼夜 天气">
+        <button type="button" class="fav-btn" data-fav-game="open-world-3d" aria-label="收藏 3D 开放学习世界" aria-pressed="false">☆</button>
+        <a href="games/open-world-3d/" class="game-card" data-launch-game="open-world-3d" data-launch-name="3D 开放学习世界">
+          <div class="game-cover-wrap"><img src="open-world-3d.svg" alt="3D开放学习世界" loading="lazy" decoding="async"><span class="game-tag">3D 漫游</span></div>
+          <div class="game-card-body"><h3>3D 开放学习世界</h3><p>真实 3D 地形自由漫游，串起全站 37 款玩法</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="dungeon-3d" data-category="adventure" data-keywords="3d 地牢 动作 职业 boss 装备">
+        <button type="button" class="fav-btn" data-fav-game="dungeon-3d" aria-label="收藏 3D 地牢大冒险" aria-pressed="false">☆</button>
+        <a href="games/dungeon-3d/" class="game-card" data-launch-game="dungeon-3d" data-launch-name="3D 地牢大冒险">
+          <div class="game-cover-wrap"><img src="dungeon-3d.svg" alt="3D地牢大冒险" loading="lazy" decoding="async"><span class="game-tag">3D 地牢</span></div>
+          <div class="game-card-body"><h3>3D 地牢大冒险</h3><p>三职业闯随机地牢，数学强攻、英语回血战 Boss</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="space-explorer" data-category="lab" data-keywords="太空 火箭 月球 火星 天文 物理">
+        <button type="button" class="fav-btn" data-fav-game="space-explorer" aria-label="收藏太空探索计划" aria-pressed="false">☆</button>
+        <a href="games/space-explorer/" class="game-card" data-launch-game="space-explorer" data-launch-name="太空探索计划">
+          <div class="game-cover-wrap"><img src="space-explorer.svg" alt="太空探索计划" loading="lazy" decoding="async"><span class="game-tag">航天物理</span></div>
+          <div class="game-card-body"><h3>太空探索计划</h3><p>拼装火箭测推重比，月球着陆与火星基地探险</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="ai-pet" data-category="creative" data-keywords="ai 萌宠 宠物 伙伴 养成 对话">
+        <button type="button" class="fav-btn" data-fav-game="ai-pet" aria-label="收藏 AI 萌宠伙伴" aria-pressed="false">☆</button>
+        <a href="games/ai-pet/" class="game-card" data-launch-game="ai-pet" data-launch-name="AI 萌宠伙伴">
+          <div class="game-cover-wrap"><img src="ai-pet.svg" alt="AI萌宠伙伴" loading="lazy" decoding="async"><span class="game-tag">智能伙伴</span></div>
+          <div class="game-card-body"><h3>AI 萌宠伙伴</h3><p>定制萌宠与精灵贯通，离线互动推荐学习玩法</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="ai-diagnosis" data-category="subject" data-keywords="ai 诊断 学情 报告 知识地图 组卷">
+        <button type="button" class="fav-btn" data-fav-game="ai-diagnosis" aria-label="收藏 AI 学习诊断中心" aria-pressed="false">☆</button>
+        <a href="games/ai-diagnosis/" class="game-card" data-launch-game="ai-diagnosis" data-launch-name="AI 学习诊断中心">
+          <div class="game-cover-wrap"><img src="ai-diagnosis.svg" alt="AI学习诊断中心" loading="lazy" decoding="async"><span class="game-tag">精准学情</span></div>
+          <div class="game-card-body"><h3>AI 学习诊断中心</h3><p>知识地图、遗忘预测、错因分析与薄弱智能组卷</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="civilization-history" data-category="subject" data-keywords="文明 历史 时代 建设 奇观">
+        <button type="button" class="fav-btn" data-fav-game="civilization-history" aria-label="收藏文明发展史" aria-pressed="false">☆</button>
+        <a href="games/civilization-history/" class="game-card" data-launch-game="civilization-history" data-launch-name="文明发展史">
+          <div class="game-cover-wrap"><img src="civilization-history.svg" alt="文明发展史" loading="lazy" decoding="async"><span class="game-tag">历史演进</span></div>
+          <div class="game-card-body"><h3>文明发展史</h3><p>从原始部落到生态科技城，问答解锁奇观文物</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="alchemy-lab" data-category="lab" data-keywords="炼金 化学 元素 实验 科学">
+        <button type="button" class="fav-btn" data-fav-game="alchemy-lab" aria-label="收藏魔法炼金实验室" aria-pressed="false">☆</button>
+        <a href="games/alchemy-lab/" class="game-card" data-launch-game="alchemy-lab" data-launch-name="魔法炼金实验室">
+          <div class="game-cover-wrap"><img src="alchemy-lab.svg" alt="魔法炼金实验室" loading="lazy" decoding="async"><span class="game-tag">化学启蒙</span></div>
+          <div class="game-card-body"><h3>魔法炼金实验室</h3><p>元素合成与安全虚拟实验，清晰区分科学幻想</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="sports-meet" data-category="arena" data-keywords="运动会 足球 篮球 乒乓 双人 亲子">
+        <button type="button" class="fav-btn" data-fav-game="sports-meet" aria-label="收藏亲子运动会" aria-pressed="false">☆</button>
+        <a href="games/sports-meet/" class="game-card" data-launch-game="sports-meet" data-launch-name="亲子运动会">
+          <div class="game-cover-wrap"><img src="sports-meet.svg" alt="亲子运动会" loading="lazy" decoding="async"><span class="game-tag">亲子竞技</span></div>
+          <div class="game-card-body"><h3>亲子运动会</h3><p>足球、篮球、乒乓与知识接力，双人同屏开赛</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="ocean-world" data-category="adventure" data-keywords="海底 海洋 潜艇 生物 水族馆 环保">
+        <button type="button" class="fav-btn" data-fav-game="ocean-world" aria-label="收藏海底大世界" aria-pressed="false">☆</button>
+        <a href="games/ocean-world/" class="game-card" data-launch-game="ocean-world" data-launch-name="海底大世界">
+          <div class="game-cover-wrap"><img src="ocean-world.svg" alt="海底大世界" loading="lazy" decoding="async"><span class="game-tag">深海探险</span></div>
+          <div class="game-card-body"><h3>海底大世界</h3><p>驾驶潜艇深潜 6000 米，声呐探索建生态水族馆</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="dream-city" data-category="adventure" data-keywords="梦想城市 城市 建设 地标 立体">
+        <button type="button" class="fav-btn" data-fav-game="dream-city" aria-label="收藏我的梦想城市" aria-pressed="false">☆</button>
+        <a href="games/dream-city/" class="game-card" data-launch-game="dream-city" data-launch-name="我的梦想城市">
+          <div class="game-cover-wrap"><img src="dream-city.svg" alt="我的梦想城市" loading="lazy" decoding="async"><span class="game-tag">立体城市</span></div>
+          <div class="game-card-body"><h3>我的梦想城市</h3><p>真实学习进度驱动 8 大立体城区地标生长</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="voxel-sandbox" data-category="creative" data-keywords="方块 沙盒 3d 建造 空间 几何">
+        <button type="button" class="fav-btn" data-fav-game="voxel-sandbox" aria-label="收藏立体方块沙盒" aria-pressed="false">☆</button>
+        <a href="games/voxel-sandbox/" class="game-card" data-launch-game="voxel-sandbox" data-launch-name="立体方块沙盒">
+          <div class="game-cover-wrap"><img src="voxel-sandbox.svg" alt="立体方块沙盒" loading="lazy" decoding="async"><span class="game-tag">立体建造</span></div>
+          <div class="game-card-body"><h3>立体方块沙盒</h3><p>自由拼搭 3D 建筑，数学答题攒材料存作品</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="knowledge-racing" data-category="arena" data-keywords="赛车 竞速 漂移 双人 口算">
+        <button type="button" class="fav-btn" data-fav-game="knowledge-racing" aria-label="收藏知识赛车" aria-pressed="false">☆</button>
+        <a href="games/knowledge-racing/" class="game-card" data-launch-game="knowledge-racing" data-launch-name="知识赛车">
+          <div class="game-cover-wrap"><img src="knowledge-racing.svg" alt="知识赛车" loading="lazy" decoding="async"><span class="game-tag">极速竞速</span></div>
+          <div class="game-card-body"><h3>知识赛车</h3><p>四大赛道漂移冲刺，支持双人分屏与赛车改装</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="coding-park" data-category="lab" data-keywords="编程 积木 机器人 逻辑 循环">
+        <button type="button" class="fav-btn" data-fav-game="coding-park" aria-label="收藏少儿编程乐园" aria-pressed="false">☆</button>
+        <a href="games/coding-park/" class="game-card" data-launch-game="coding-park" data-launch-name="少儿编程乐园">
+          <div class="game-cover-wrap"><img src="coding-park.svg" alt="少儿编程乐园" loading="lazy" decoding="async"><span class="game-tag">图形编程</span></div>
+          <div class="game-card-body"><h3>少儿编程乐园</h3><p>拖拽积木指挥机器人，闯六阶段算法关卡</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="china-geo" data-category="subject" data-keywords="地理 中国 省份 拼图 城市 山川">
+        <button type="button" class="fav-btn" data-fav-game="china-geo" aria-label="收藏中国地理探险" aria-pressed="false">☆</button>
+        <a href="games/china-geo/" class="game-card" data-launch-game="china-geo" data-launch-name="中国地理探险">
+          <div class="game-cover-wrap"><img src="china-geo.svg" alt="中国地理探险" loading="lazy" decoding="async"><span class="game-tag">九州地理</span></div>
+          <div class="game-card-body"><h3>中国地理探险</h3><p>34 省级行政区拼图，探索名城山河与名胜</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="mental-arena" data-category="arena" data-keywords="口算 心算 数学 竖式 每日 pk">
+        <button type="button" class="fav-btn" data-fav-game="mental-arena" aria-label="收藏口算竞技场" aria-pressed="false">☆</button>
+        <a href="games/mental-arena/" class="game-card" data-launch-game="mental-arena" data-launch-name="口算竞技场">
+          <div class="game-cover-wrap"><img src="mental-arena.svg" alt="口算竞技场" loading="lazy" decoding="async"><span class="game-tag">计算专练</span></div>
+          <div class="game-card-body"><h3>口算竞技场</h3><p>60 秒极速心算、逐位竖式批改与亲子同屏 PK</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="ai-storybook" data-category="creative" data-keywords="绘本 故事 双语 创作 朗读">
+        <button type="button" class="fav-btn" data-fav-game="ai-storybook" aria-label="收藏 AI 绘本工坊" aria-pressed="false">☆</button>
+        <a href="games/ai-storybook/" class="game-card" data-launch-game="ai-storybook" data-launch-name="AI 绘本工坊">
+          <div class="game-cover-wrap"><img src="ai-storybook.svg" alt="AI绘本工坊" loading="lazy" decoding="async"><span class="game-tag">双语创作</span></div>
+          <div class="game-card-body"><h3>AI 绘本工坊</h3><p>定制主角生成双语翻页绘本，支持离线创作朗读</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="music-academy" data-category="creative" data-keywords="音乐 钢琴 节奏 辨音 创作">
+        <button type="button" class="fav-btn" data-fav-game="music-academy" aria-label="收藏音乐启蒙学院" aria-pressed="false">☆</button>
+        <a href="games/music-academy/" class="game-card" data-launch-game="music-academy" data-launch-name="音乐启蒙学院">
+          <div class="game-cover-wrap"><img src="music-academy.svg" alt="音乐启蒙学院" loading="lazy" decoding="async"><span class="game-tag">音乐启蒙</span></div>
+          <div class="game-card-body"><h3>音乐启蒙学院</h3><p>纯合成双八度钢琴、节拍辨音与旋律创作保存</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="little-shop" data-category="lab" data-keywords="经营 小店 财商 收银 找零 小数">
+        <button type="button" class="fav-btn" data-fav-game="little-shop" aria-label="收藏小小经营家" aria-pressed="false">☆</button>
+        <a href="games/little-shop/" class="game-card" data-launch-game="little-shop" data-launch-name="小小经营家">
+          <div class="game-cover-wrap"><img src="little-shop.svg" alt="小小经营家" loading="lazy" decoding="async"><span class="game-tag">财商模拟</span></div>
+          <div class="game-card-body"><h3>小小经营家</h3><p>进货定价、精准找零与日结利润账本实战</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="open-world" data-category="adventure" data-keywords="开放世界 探索 npc 任务 副本">
+        <button type="button" class="fav-btn" data-fav-game="open-world" aria-label="收藏开放式学习世界" aria-pressed="false">☆</button>
+        <a href="games/open-world/" class="game-card" data-launch-game="open-world" data-launch-name="开放式学习世界">
+          <div class="game-cover-wrap"><img src="open-world.svg" alt="开放式学习世界" loading="lazy" decoding="async"><span class="game-tag">自由漫游</span></div>
+          <div class="game-card-body"><h3>开放式学习世界</h3><p>漫步 8 大知识区域，携精灵对话 NPC 接任务</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="adventure-world" data-category="adventure" data-keywords="冒险大世界 王国 地图 职业 装备">
+        <button type="button" class="fav-btn" data-fav-game="adventure-world" aria-label="收藏学习冒险大世界" aria-pressed="false">☆</button>
+        <a href="games/adventure-world/" class="game-card" data-launch-game="adventure-world" data-launch-name="学习冒险大世界">
+          <div class="game-cover-wrap"><img src="adventure-world.svg" alt="学习冒险大世界" loading="lazy" decoding="async"><span class="game-tag">王国冒险</span></div>
+          <div class="game-card-body"><h3>学习冒险大世界</h3><p>五大王国串联经典玩法，选职业配装备闯关</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="sprite-dex" data-category="adventure" data-keywords="精灵 图鉴 捕捉 进化 宠物 对战">
+        <button type="button" class="fav-btn" data-fav-game="sprite-dex" aria-label="收藏精灵捕捉与进化" aria-pressed="false">☆</button>
+        <a href="games/sprite-dex/" class="game-card" data-launch-game="sprite-dex" data-launch-name="精灵捕捉与进化">
+          <div class="game-cover-wrap"><img src="sprite-dex.svg" alt="精灵捕捉与进化" loading="lazy" decoding="async"><span class="game-tag">60 精灵</span></div>
+          <div class="game-card-body"><h3>精灵捕捉与进化</h3><p>60 只原创学科精灵，答题收服与三阶进化</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="math-td" data-category="subject" data-keywords="数学 塔防 策略 防御 boss">
+        <button type="button" class="fav-btn" data-fav-game="math-td" aria-label="收藏数学塔防" aria-pressed="false">☆</button>
+        <a href="games/math-td/" class="game-card" data-launch-game="math-td" data-launch-name="数学塔防">
+          <div class="game-cover-wrap"><img src="math-td.svg" alt="数学塔防" loading="lazy" decoding="async"><span class="game-tag">策略塔防</span></div>
+          <div class="game-card-body"><h3>数学塔防</h3><p>建塔守波次迎 Boss，六大数学专题实时充能</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="poetry-jianghu" data-category="subject" data-keywords="语文 古诗 诗词 飞花令 成语">
+        <button type="button" class="fav-btn" data-fav-game="poetry-jianghu" aria-label="收藏语文诗词江湖" aria-pressed="false">☆</button>
+        <a href="games/poetry-jianghu/" class="game-card" data-launch-game="poetry-jianghu" data-launch-name="语文诗词江湖">
+          <div class="game-cover-wrap"><img src="poetry-jianghu.svg" alt="语文诗词江湖" loading="lazy" decoding="async"><span class="game-tag">古诗成语</span></div>
+          <div class="game-card-body"><h3>语文诗词江湖</h3><p>飞花令、接龙、成语与古诗补全四大擂台</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="weekly-challenge" data-category="adventure" data-keywords="每周 挑战 装扮 家庭 目标">
+        <button type="button" class="fav-btn" data-fav-game="weekly-challenge" aria-label="收藏每周冒险挑战" aria-pressed="false">☆</button>
+        <a href="games/weekly-challenge/" class="game-card" data-launch-game="weekly-challenge" data-launch-name="每周冒险挑战">
+          <div class="game-cover-wrap"><img src="weekly-challenge.svg" alt="每周冒险挑战" loading="lazy" decoding="async"><span class="game-tag">每周主题</span></div>
+          <div class="game-card-body"><h3>每周冒险挑战</h3><p>全家协力完成本周学习任务，解锁限定装扮</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="speaking-adventure" data-category="subject" data-keywords="英语 口语 跟读 情景 对话 旅行">
+        <button type="button" class="fav-btn" data-fav-game="speaking-adventure" aria-label="收藏 AI 英语口语冒险" aria-pressed="false">☆</button>
+        <a href="games/speaking-adventure/" class="game-card" data-launch-game="speaking-adventure" data-launch-name="AI 英语口语冒险">
+          <div class="game-cover-wrap"><img src="speaking-adventure.svg" alt="AI英语口语冒险" loading="lazy" decoding="async"><span class="game-tag">英语口语</span></div>
+          <div class="game-card-body"><h3>AI 英语口语冒险</h3><p>五大环球旅行情景跟读，离线端侧透明可控</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="ai-coach" data-category="subject" data-keywords="ai 教练 讲题 计划 错题 苏格拉底">
+        <button type="button" class="fav-btn" data-fav-game="ai-coach" aria-label="收藏 AI 私人学习教练" aria-pressed="false">☆</button>
+        <a href="games/ai-coach/" class="game-card" data-launch-game="ai-coach" data-launch-name="AI 私人学习教练">
+          <div class="game-cover-wrap"><img src="ai-coach.svg" alt="AI私人学习教练" loading="lazy" decoding="async"><span class="game-tag">引导讲题</span></div>
+          <div class="game-card-body"><h3>AI 私人学习教练</h3><p>按错题定制每日计划，分步引导讲题可离线</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="science-lab" data-category="lab" data-keywords="科学 实验 电路 光学 物理 天文">
+        <button type="button" class="fav-btn" data-fav-game="science-lab" aria-label="收藏科学实验室" aria-pressed="false">☆</button>
+        <a href="games/science-lab/" class="game-card" data-launch-game="science-lab" data-launch-name="科学实验室">
+          <div class="game-cover-wrap"><img src="science-lab.svg" alt="科学实验室" loading="lazy" decoding="async"><span class="game-tag">交互实验</span></div>
+          <div class="game-card-body"><h3>科学实验室</h3><p>电路连接、三棱镜光路、杠杆浮力与天文观测</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="family-online" data-category="arena" data-keywords="联机 家庭 扫码 抢答 合作">
+        <button type="button" class="fav-btn" data-fav-game="family-online" aria-label="收藏家庭联机对战" aria-pressed="false">☆</button>
+        <a href="games/family-online/" class="game-card" data-launch-game="family-online" data-launch-name="家庭联机对战">
+          <div class="game-cover-wrap"><img src="family-online.svg" alt="家庭联机对战" loading="lazy" decoding="async"><span class="game-tag">多人联机</span></div>
+          <div class="game-card-body"><h3>家庭联机对战</h3><p>扫码加入同一房间，全家实时抢答或讨伐 Boss</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="family-sync" data-category="lab" data-keywords="同步 多设备 备份 云端 存档">
+        <button type="button" class="fav-btn" data-fav-game="family-sync" aria-label="收藏多设备存档同步" aria-pressed="false">☆</button>
+        <a href="games/family-sync/" class="game-card" data-launch-game="family-sync" data-launch-name="多设备存档同步">
+          <div class="game-cover-wrap"><img src="family-sync.svg" alt="多设备存档同步" loading="lazy" decoding="async"><span class="game-tag">设备同步</span></div>
+          <div class="game-card-body"><h3>多设备存档同步</h3><p>可选自托管家庭同步，多端进度互通零泄隐私</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="block-academy" data-category="adventure" data-keywords="方块学园 守城 种田 双人 城堡">
+        <button type="button" class="fav-btn" data-fav-game="block-academy" aria-label="收藏方块学园" aria-pressed="false">☆</button>
+        <a href="games/block-academy/" class="game-card" data-launch-game="block-academy" data-launch-name="方块学园">
+          <div class="game-cover-wrap"><img src="castle.svg" alt="方块学园" loading="lazy" decoding="async"><span class="game-tag">策略守城</span></div>
+          <div class="game-card-body"><h3>方块学园</h3><p>白天种田建塔，夜晚并肩守城闯五章 25 夜</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="island-adventure" data-category="adventure" data-keywords="精灵岛 掷骰 大富翁 徽章">
+        <button type="button" class="fav-btn" data-fav-game="island-adventure" aria-label="收藏精灵岛冒险" aria-pressed="false">☆</button>
+        <a href="games/island-adventure/" class="game-card" data-launch-game="island-adventure" data-launch-name="精灵岛冒险">
+          <div class="game-cover-wrap"><img src="island.svg" alt="精灵岛冒险" loading="lazy" decoding="async"><span class="game-tag">掷骰冒险</span></div>
+          <div class="game-card-body"><h3>精灵岛冒险</h3><p>单人或亲子掷骰环岛，结识精灵集齐四科徽章</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="spirit-autochess" data-category="arena" data-keywords="自走棋 战棋 羁绊 合成 策略">
+        <button type="button" class="fav-btn" data-fav-game="spirit-autochess" aria-label="收藏精灵自走棋" aria-pressed="false">☆</button>
+        <a href="games/spirit-autochess/" class="game-card" data-launch-game="spirit-autochess" data-launch-name="精灵自走棋">
+          <div class="game-cover-wrap"><img src="autochess.svg" alt="精灵自走棋" loading="lazy" decoding="async"><span class="game-tag">自动战棋</span></div>
+          <div class="game-card-body"><h3>精灵自走棋</h3><p>凑羁绊三合一升星，答题赢金币连闯 10 关</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="meteor-quiz" data-category="arena" data-keywords="流星雨 街机 快刷 连击 激光">
+        <button type="button" class="fav-btn" data-fav-game="meteor-quiz" aria-label="收藏知识流星雨" aria-pressed="false">☆</button>
+        <a href="games/meteor-quiz/" class="game-card" data-launch-game="meteor-quiz" data-launch-name="知识流星雨">
+          <div class="game-cover-wrap"><img src="meteor.svg" alt="知识流星雨" loading="lazy" decoding="async"><span class="game-tag">连击街机</span></div>
+          <div class="game-card-body"><h3>知识流星雨</h3><p>3 分钟快刷发激光碎流星，支持错题专项突击</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="word-duel" data-category="arena" data-keywords="单词 英语 对决 双人 同屏 pk">
+        <button type="button" class="fav-btn" data-fav-game="word-duel" aria-label="收藏单词大战" aria-pressed="false">☆</button>
+        <a href="games/word-duel/" class="game-card" data-launch-game="word-duel" data-launch-name="单词大战">
+          <div class="game-cover-wrap"><img src="word-duel.svg" alt="单词大战" loading="lazy" decoding="async"><span class="game-tag">双人 PK</span></div>
+          <div class="game-card-body"><h3>单词大战</h3><p>3100+ 分级词汇双轨对射，连对升级武器</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="word-dictation" data-category="subject" data-keywords="听写 英语 拼写 单词 复习">
+        <button type="button" class="fav-btn" data-fav-game="word-dictation" aria-label="收藏单词听写训练" aria-pressed="false">☆</button>
+        <a href="games/word-dictation/" class="game-card" data-launch-game="word-dictation" data-launch-name="单词听写训练">
+          <div class="game-cover-wrap"><img src="word-dictation.svg" alt="单词听写训练" loading="lazy" decoding="async"><span class="game-tag">听音拼写</span></div>
+          <div class="game-card-body"><h3>单词听写训练</h3><p>听音拼写与错词间隔复测，支持虚拟与实体键盘</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="my-island" data-category="creative" data-keywords="小岛 家园 养成 金币 建筑 宠物">
+        <button type="button" class="fav-btn" data-fav-game="my-island" aria-label="收藏我的学习小岛" aria-pressed="false">☆</button>
+        <a href="games/my-island/" class="game-card" data-launch-game="my-island" data-launch-name="我的学习小岛">
+          <div class="game-cover-wrap"><img src="my-island.svg" alt="我的学习小岛" loading="lazy" decoding="async"><span class="game-tag">家园养成</span></div>
+          <div class="game-card-body"><h3>我的学习小岛</h3><p>花学习金币建 6 大创意建筑，养宠物装扮小岛</p></div>
+        </a>
+      </div>
+
+      <div class="game-card-wrap" data-game-id="tug-of-war" data-category="arena" data-keywords="拔河 亲子 双人 同屏 面对面">
+        <button type="button" class="fav-btn" data-fav-game="tug-of-war" aria-label="收藏亲子知识拔河" aria-pressed="false">☆</button>
+        <a href="games/tug-of-war/" class="game-card" data-launch-game="tug-of-war" data-launch-name="亲子知识拔河">
+          <div class="game-cover-wrap"><img src="tug-of-war.svg" alt="亲子知识拔河" loading="lazy" decoding="async"><span class="game-tag">面对面 PK</span></div>
+          <div class="game-card-body"><h3>亲子知识拔河</h3><p>家长与孩子分选年级公平对决，双侧触控互不干扰</p></div>
+        </a>
+      </div>
+    </section>
+  </section>
+
+  <!-- ================= 视图 3：伙伴（原创精灵展示 + AI 萌宠 + 今日任务与成长） ================= -->
+  <section class="console-view" id="view-companion" data-view="companion" hidden>
+    <div class="companion-hero pl-card" id="desktop-sprite-card">
+      <div class="sprite-widget-body" id="desktop-sprite-body"></div>
+      <div class="companion-cta-row">
+        <a class="pl-btn pl-btn-mint" href="games/sprite-dex/" data-launch-game="sprite-dex" data-launch-name="精灵捕捉与进化">打开精灵图鉴</a>
+        <a class="pl-btn pl-btn-purple" href="games/ai-pet/" data-launch-game="ai-pet" data-launch-name="AI 萌宠伙伴">去陪 AI 萌宠</a>
+      </div>
+    </div>
+
+    <div class="growth-mission-hub pl-card" id="growth-mission-hub" aria-label="跨游戏成长等级与个性化今日学习任务">
+      <div class="growth-header">
+        <div class="growth-rank-info">
+          <span class="growth-rank-icon" id="growth-rank-icon">★</span>
+          <div class="growth-rank-text">
+            <strong id="growth-rank-title">Lv.1 见习小探险家</strong>
+            <small id="growth-rank-meta">0 XP · 0 颗星 · 还差 100 XP 升级</small>
+          </div>
+        </div>
+        <div class="growth-xp-wrap">
+          <div class="growth-xp-track"><div class="growth-xp-fill" id="growth-xp-fill" style="width:0%"></div></div>
+          <div class="growth-footprints-mini" id="growth-footprints-mini"></div>
         </div>
       </div>
-      <a class="widget-cta sprite-cta" href="games/sprite-dex/">前往精灵图鉴 →</a>
+      <div class="mission-head">
+        <strong>今日专属学习任务 <span id="mission-progress-pill">0/3</span></strong>
+        <small id="mission-bonus-hint">全部完成额外奖 +50 XP</small>
+      </div>
+      <div class="mission-grid" id="daily-mission-list"></div>
     </div>
-  </div>
-</div>
+  </section>
 
-<div class="growth-mission-hub" id="growth-mission-hub" aria-label="跨游戏成长等级与个性化今日学习任务">
-  <div class="growth-header">
-    <div class="growth-rank-info">
-      <span class="growth-rank-icon" id="growth-rank-icon">🌱</span>
-      <div class="growth-rank-text">
-        <strong id="growth-rank-title">Lv.1 见习小探险家</strong>
-        <small id="growth-rank-meta">0 XP · ⭐ 0 颗星 · 还差 100 XP 升级</small>
+  <!-- ================= 视图 4：我的（年级、进度、作品展馆、偏好与家长空间入口） ================= -->
+  <section class="console-view" id="view-me" data-view="me" hidden>
+    <div class="pl-card me-grade-card">
+      <div class="grade-bar" id="grade-bar" role="group" aria-label="选择年级题库包"></div>
+      <button type="button" class="study-strip" id="study-strip" aria-label="打开家长空间查看今日学习进度与勋章">
+        <span id="strip-daily">今日目标 0 / 20 题</span>
+        <span class="dot">·</span>
+        <span id="strip-streak">连续打卡 0 天</span>
+        <span class="dot">·</span>
+        <span id="strip-badges">勋章 0/10</span>
+        <span class="dot">·</span>
+        <span id="strip-packs">题库包 1 个</span>
+        <span class="dot">·</span>
+        <span id="strip-wrong">共享错题 0 道</span>
+        <span class="dot">·</span>
+        <span id="strip-custom">自定义题 0 道</span>
+      </button>
+    </div>
+
+    <section class="works-showcase-hub pl-card" id="works-showcase-section" aria-label="我的作品展馆与成长阶位">
+      <div class="works-head">
+        <strong>我的作品展馆 <span class="pl-pill pl-pill-purple" id="progressive-stage-pill">启蒙启航 Lv.1</span></strong>
+        <small id="progressive-stage-hint">立体建筑、绘本、乐曲、火箭与水族馆会自动陈列在这里</small>
+      </div>
+      <div class="works-grid" id="works-showcase-grid"></div>
+    </section>
+
+    <div class="me-grid">
+      <div class="pl-card me-card">
+        <h3>播放与离线偏好</h3>
+        <div class="me-btn-row">
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">音效</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">动效开</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="install-pwa-btn" hidden>安装应用</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="open-help-btn">玩法说明</button>
+        </div>
+      </div>
+
+      <div class="pl-card me-card me-parent-hub">
+        <div class="me-parent-head">
+          <span data-icon="lock"></span>
+          <h3>家长独立空间</h3>
+        </div>
+        <p class="sub-note" style="margin:0 0 10px">集中管理学情报告、题库、拍照出题、AI 配置、家长锁、备份与多设备同步。</p>
+        <div class="me-btn-row">
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-purple" id="me-open-parent-btn">进入家长空间</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="open-photo-btn">拍照出题</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="open-backup-btn">存档备份</button>
+          <a class="pl-btn pl-btn-sm" href="games/family-sync/">设备同步</a>
+        </div>
       </div>
     </div>
-    <div class="growth-xp-wrap">
-      <div class="growth-xp-track"><div class="growth-xp-fill" id="growth-xp-fill" style="width:0%"></div></div>
-      <div class="growth-footprints-mini" id="growth-footprints-mini"></div>
-    </div>
-  </div>
-  <div class="mission-head">
-    <strong>🎯 今日专属学习任务 <span id="mission-progress-pill">0/3</span></strong>
-    <small id="mission-bonus-hint">全部完成额外奖 +50 XP &amp; ⭐+2</small>
-  </div>
-  <div class="mission-grid" id="daily-mission-list"></div>
-</div>
+  </section>
 
-<!-- V6.9 全站成长阶位与我的作品展馆 -->
-<section class="works-showcase-hub" id="works-showcase-section" aria-label="我的作品展馆与成长阶位">
-  <div class="works-head">
-    <strong>🎨 我的作品展馆与成长里程碑 <span class="pl-pill pl-pill-purple" id="progressive-stage-pill">启蒙启航 Lv.1</span></strong>
-    <small id="progressive-stage-hint">你的立体方块、绘本、音乐、火箭、水族馆与地牢战绩会自动陈列在这里！</small>
-  </div>
-  <div class="works-grid" id="works-showcase-grid"></div>
-</section>
-
-<!-- V5.9 分类与独立收藏栏 -->
-<div class="category-bar" id="category-tabs" role="tablist" aria-label="按玩法分类筛选"></div>
-<p class="category-empty-hint" id="category-empty-hint" hidden>当前分类还没有收藏的玩法，点击任意卡片右上角的 ☆ 即可加入你的专属收藏夹！</p>
-
-<section id="games-grid">
-<div class="game-card-wrap world-featured-wrap" data-game-id="open-world-3d" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="open-world-3d" aria-label="收藏3D开放学习世界" aria-pressed="false">☆</button>
-<a href="games/open-world-3d/" class="world-featured-card" data-launch-game="open-world-3d" data-launch-name="3D 开放学习世界">
-<img src="open-world-3d.svg" alt="3D开放学习世界插画">
-<div><small>V7.0 旗舰开放世界　·　真实 3D 漫游 / 昼夜动态天气 / 全站 37 玩法跨游戏冒险</small>
-<h2>🌐 3D 开放学习世界</h2>
-<p>在真实 3D 地形中自由奔跑跳跃、切换昼夜与雨雪极光，对话 NPC 接取跨游戏冒险，所有新旧玩法真实进度驱动 3D 地标生长！</p>
-<strong>踏入 3D 开放世界 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="dungeon-3d" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="dungeon-3d" aria-label="收藏3D地牢大冒险" aria-pressed="false">☆</button>
-<a href="games/dungeon-3d/" data-launch-game="dungeon-3d" data-launch-name="3D 地牢大冒险">
-<img src="dungeon-3d.svg" alt="3D地牢大冒险插画">
-<div><small>V6.1 原创 3D 动作　·　三职业 / 随机隐藏房 / 四品质装备 / 5层Boss</small>
-<h2>🗡️ 3D 地牢大冒险</h2>
-<p>战士/法师/弓箭手携已有精灵伙伴闯随机可通关 3D 地牢！数学答题强攻、英语答题回血，搜寻裂缝隐藏房与传说装备。</p>
-<strong>深入 3D 地牢 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="space-explorer" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="space-explorer" aria-label="收藏太空探索计划" aria-pressed="false">☆</button>
-<a href="games/space-explorer/" data-launch-game="space-explorer" data-launch-name="太空探索计划">
-<img src="space-explorer.svg" alt="太空探索计划插画">
-<div><small>V6.2 航天物理　·　自由拼装火箭 / 月球软着陆 / 火星基地 / 太阳系比例</small>
-<h2>🚀 太空探索计划</h2>
-<p>自由组合火箭测算推重比与 Δv 模拟入轨，体验月球低重力惯性着陆、火星沙尘暴能源管理、木星卫星与星际时间比例！</p>
-<strong>启动航天计划 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="ai-pet" data-category="creative">
-<button type="button" class="fav-btn" data-fav-game="ai-pet" aria-label="收藏AI萌宠伙伴" aria-pressed="false">☆</button>
-<a href="games/ai-pet/" data-launch-game="ai-pet" data-launch-name="AI 萌宠伙伴">
-<img src="ai-pet.svg" alt="AI萌宠伙伴插画">
-<div><small>V6.3 智能伙伴　·　外观性格定制 / 精灵贯通 / 离线互动 / 家长分级授权</small>
-<h2>🦊 AI 萌宠伙伴</h2>
-<p>定制专属原创萌宠并贯通精灵图鉴，依据真实错题主动推荐玩法，离线即聊，外部 AI 与联网语音均需家长独立授权。</p>
-<strong>呼唤萌宠伙伴 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="ai-diagnosis" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="ai-diagnosis" aria-label="收藏AI学习诊断中心" aria-pressed="false">☆</button>
-<a href="games/ai-diagnosis/" data-launch-game="ai-diagnosis" data-launch-name="AI 学习诊断中心">
-<img src="ai-diagnosis.svg" alt="AI学习诊断中心插画">
-<div><small>V6.8 精准学情　·　知识地图 / 遗忘预测 / 智能组卷 / 7·30·90天趋势</small>
-<h2>📊 AI 学习诊断中心</h2>
-<p>严格区分真实实测与模型推算！查看知识点掌握地图、间隔遗忘预测、错因分析、薄弱智能组卷练习与下一周具体计划。</p>
-<strong>打开诊断中心 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="civilization-history" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="civilization-history" aria-label="收藏文明发展史" aria-pressed="false">☆</button>
-<a href="games/civilization-history/" data-launch-game="civilization-history" data-launch-name="文明发展史">
-<img src="civilization-history.svg" alt="文明发展史插画">
-<div><small>V6.4 历史演进　·　6大时代 / 资源建设 / 科技问答 / 奇观文物</small>
-<h2>🏛️ 文明发展史</h2>
-<p>从原始篝火一路建设到未来生态科技城！统筹粮食建材与知识能源，通过历史科技问答解锁文物并建造时代奇观。</p>
-<strong>开启文明纪元 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="alchemy-lab" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="alchemy-lab" aria-label="收藏魔法炼金实验室" aria-pressed="false">☆</button>
-<a href="games/alchemy-lab/" data-launch-game="alchemy-lab" data-launch-name="魔法炼金实验室">
-<img src="alchemy-lab.svg" alt="魔法炼金实验室插画">
-<div><small>V6.5 化学启蒙　·　元素合成 / 安全虚拟实验 / 清晰区分科学幻想</small>
-<h2>⚗️ 魔法炼金实验室</h2>
-<p>收集元素组合发现水合成、酸碱冒泡、结晶等真实化学反应与原创奇幻配方，附带 4 项安全虚拟实验与科学守则。</p>
-<strong>进入炼金台 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="sports-meet" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="sports-meet" aria-label="收藏亲子运动会" aria-pressed="false">☆</button>
-<a href="games/sports-meet/" data-launch-game="sports-meet" data-launch-name="亲子运动会">
-<img src="sports-meet.svg" alt="亲子运动会插画">
-<div><small>V6.6 亲子竞技　·　足球 / 篮球 / 乒乓球 / 知识接力 / 双人同屏</small>
-<h2>⚽ 亲子运动会</h2>
-<p>足球点球扑救、篮球抛物线投篮、乒乓球物理对打与 4×100m 知识接力！支持双人同屏触控、双人键盘与单人 AI。</p>
-<strong>吹哨开赛 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="ocean-world" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="ocean-world" aria-label="收藏海底大世界" aria-pressed="false">☆</button>
-<a href="games/ocean-world/" data-launch-game="ocean-world" data-launch-name="海底大世界">
-<img src="ocean-world.svg" alt="海底大世界插画">
-<div><small>V6.7 深海探险　·　4层水深 / 16种生物图鉴 / 水族馆经营 / 海洋环保</small>
-<h2>🐠 海底大世界</h2>
-<p>驾驶科考潜艇下潜至 6000 米深渊感受水压变化，声呐发现海洋生物、布置生态水族馆并完成海洋环保守护行动！</p>
-<strong>下潜探索深海 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap world-featured-wrap" data-game-id="dream-city" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="dream-city" aria-label="收藏我的梦想城市" aria-pressed="false">☆</button>
-<a href="games/dream-city/" class="world-featured-card" data-launch-game="dream-city" data-launch-name="我的梦想城市">
-<img src="dream-city.svg" alt="我的梦想城市插画">
-<div><small>V6.0 终极整合　·　可探索 / 可建设 / 可成长立体城市</small>
-<h2>🏙️ 我的梦想城市</h2>
-<p>把全站新旧玩法汇聚进同一座会成长的立体城市！用真实学习与游戏成果解锁升级 8 大城区地标，一键穿梭返回。</p>
-<strong>踏入梦想城市 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="voxel-sandbox" data-category="creative">
-<button type="button" class="fav-btn" data-fav-game="voxel-sandbox" aria-label="收藏立体方块沙盒" aria-pressed="false">☆</button>
-<a href="games/voxel-sandbox/" data-launch-game="voxel-sandbox" data-launch-name="立体方块沙盒">
-<img src="voxel-sandbox.svg" alt="立体方块沙盒插画">
-<div><small>V5.1 立体建造　·　3D 漫游 / 数学材料 / 空间任务</small>
-<h2>🧱 立体方块沙盒</h2>
-<p>自由旋转立体视角放置与拆除木材、石材、玻璃、花草与水流，答数学题获材料、完成面积体积挑战并截图保存多作品。</p>
-<strong>开始立体建造 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="knowledge-racing" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="knowledge-racing" aria-label="收藏知识赛车" aria-pressed="false">☆</button>
-<a href="games/knowledge-racing/" data-launch-game="knowledge-racing" data-launch-name="知识赛车">
-<img src="knowledge-racing.svg" alt="知识赛车插画">
-<div><small>V5.2 极速竞速　·　AI / 双人分屏 / 漂移 / 错题修车</small>
-<h2>🏎️ 知识赛车</h2>
-<p>驰骋森林、沙漠、雪山、太空四大主题赛道！口算连对冲刺、英语道具对抗、错题修车与学习金币改装赛车。</p>
-<strong>发动引擎 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="coding-park" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="coding-park" aria-label="收藏少儿编程乐园" aria-pressed="false">☆</button>
-<a href="games/coding-park/" data-launch-game="coding-park" data-launch-name="少儿编程乐园">
-<img src="coding-park.svg" alt="少儿编程乐园插画">
-<div><small>V5.3 图形编程　·　积木拖拽 / 6 阶段机器人闯关</small>
-<h2>🤖 少儿编程乐园</h2>
-<p>拖拽或点选积木指挥小智机器人挑战顺序、循环、条件、变量、函数与最短路径六阶段，支持单步高亮与可视化调试。</p>
-<strong>开始编程序 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="china-geo" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="china-geo" aria-label="收藏中国地理探险" aria-pressed="false">☆</button>
-<a href="games/china-geo/" data-launch-game="china-geo" data-launch-name="中国地理探险">
-<img src="china-geo.svg" alt="中国地理探险插画">
-<div><small>V5.4 九州地理　·　省份拼图 / 城市 / 山川 / 名胜</small>
-<h2>🧭 中国地理探险</h2>
-<p>在清晰标注的教学示意图上拼装 34 省级行政区、定位名城、探索山川河流与历史名胜，准确科普注明公开来源。</p>
-<strong>开启九州之旅 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="mental-arena" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="mental-arena" aria-label="收藏口算竞技场" aria-pressed="false">☆</button>
-<a href="games/mental-arena/" data-launch-game="mental-arena" data-launch-name="口算竞技场">
-<img src="mental-arena.svg" alt="口算竞技场插画">
-<div><small>V5.5 计算专练　·　极速心算 / 竖式 / 每日 / 亲子 PK</small>
-<h2>⚡ 口算竞技场</h2>
-<p>60 秒极速心算、逐位进退位竖式计算、每日固定种子挑战与双年级亲子同屏 PK，全面练就神算手！</p>
-<strong>进入竞技场 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="ai-storybook" data-category="creative">
-<button type="button" class="fav-btn" data-fav-game="ai-storybook" aria-label="收藏AI绘本工坊" aria-pressed="false">☆</button>
-<a href="games/ai-storybook/" data-launch-game="ai-storybook" data-launch-name="AI 绘本工坊">
-<img src="ai-storybook.svg" alt="AI绘本工坊插画">
-<div><small>V5.6 双语创作　·　角色设计 / 翻页插画 / 语音朗读</small>
-<h2>📖 AI 绘本工坊</h2>
-<p>自定原创主角与剧情生成可翻页中英双语插画绘本并语音朗读，复用意向 AI 配置与家长授权，无模型也可本地创作保存。</p>
-<strong>创作双语绘本 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="music-academy" data-category="creative">
-<button type="button" class="fav-btn" data-fav-game="music-academy" aria-label="收藏音乐启蒙学院" aria-pressed="false">☆</button>
-<a href="games/music-academy/" data-launch-game="music-academy" data-launch-name="音乐启蒙学院">
-<img src="music-academy.svg" alt="音乐启蒙学院插画">
-<div><small>V5.7 音乐启蒙　·　虚拟钢琴 / 节奏 / 辨音 / 创作</small>
-<h2>🎹 音乐启蒙学院</h2>
-<p>纯 Web Audio 合成双八度虚拟钢琴、节拍训练、听音辨音与旋律步进创作保存，零受保护音频，触屏键盘皆可弹奏。</p>
-<strong>奏响旋律 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="little-shop" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="little-shop" aria-label="收藏小小经营家" aria-pressed="false">☆</button>
-<a href="games/little-shop/" data-launch-game="little-shop" data-launch-name="小小经营家">
-<img src="little-shop.svg" alt="小小经营家插画">
-<div><small>V5.8 财商模拟　·　进货定价 / 收款找零 / 利润核算</small>
-<h2>🏪 小小经营家</h2>
-<p>当一天校园小店长！根据市场行情进货与合理定价、亲手点钞找零服务顾客，并在日结账本中核算出真实净利润。</p>
-<strong>开门营业 <span>→</span></strong></div></a></div>
-
-<div class="game-card-wrap" data-game-id="open-world" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="open-world" aria-label="收藏开放式学习世界" aria-pressed="false">☆</button>
-<a href="games/open-world/" class="world-featured-card" data-launch-game="open-world" data-launch-name="开放式学习世界">
-<img src="open-world.svg" alt="">
-<div><small>V5.0 开放式学习世界　·　自由探索 / NPC 剧情 / 跨学科副本</small>
-<h2>🗺️ 开放式学习世界</h2>
-<p>自由漫步 8 大知识区域，携 60 精灵伙伴与限定装扮对话 NPC、接取剧情任务并挑战星穹全科副本！</p>
-<strong>踏入开放世界 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="adventure-world" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="adventure-world" aria-label="收藏学习冒险大世界" aria-pressed="false">☆</button>
-<a href="games/adventure-world/" class="world-featured-card" data-launch-game="adventure-world" data-launch-name="学习冒险大世界">
-<img src="adventure-world.svg" alt="">
-<div><small>V4.0 统一世界　·　五大王国探索与角色养成</small>
-<h2>🌍 学习冒险大世界</h2>
-<p>五款经典游戏融入同一张冒险地图！选职业、配装备、从地图出发挑战真实关卡赢星级与宝箱。</p>
-<strong>进入大世界 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="sprite-dex" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="sprite-dex" aria-label="收藏精灵捕捉与进化" aria-pressed="false">☆</button>
-<a href="games/sprite-dex/" data-launch-game="sprite-dex" data-launch-name="精灵捕捉与进化">
-<img src="sprite-dex.svg" alt="">
-<div><small>V4.1 60 只原创精灵　·　答题捕捉与进化</small>
-<h2>🐾 精灵捕捉与进化</h2>
-<p>普通/稀有/史诗/传说四档 60 只学科精灵，零抽卡靠答题收服、知识点掌握解锁三阶进化与亲子对战。</p>
-<strong>开启图鉴 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="math-td" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="math-td" aria-label="收藏数学塔防" aria-pressed="false">☆</button>
-<a href="games/math-td/" data-launch-game="math-td" data-launch-name="数学塔防">
-<img src="math-td.svg" alt="">
-<div><small>V4.3 iPad 触控塔防　·　6 大数学充能</small>
-<h2>🏰 数学塔防</h2>
-<p>自由点草地建塔守波次与 Boss！暂停答题触发加减金币、乘除充能、分数倍率、几何射程与应用题大招。</p>
-<strong>构筑防线 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="poetry-jianghu" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="poetry-jianghu" aria-label="收藏语文诗词江湖" aria-pressed="false">☆</button>
-<a href="games/poetry-jianghu/" data-launch-game="poetry-jianghu" data-launch-name="语文诗词江湖">
-<img src="poetry-jianghu.svg" alt="">
-<div><small>V4.4 语文专项　·　飞花令与成语擂台</small>
-<h2>📜 语文诗词江湖</h2>
-<p>飞花令、诗词接龙、成语闯关、古诗补全四大江湖擂台，在吟诗对句中稳步积累小学必背古诗成语。</p>
-<strong>踏入江湖 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="weekly-challenge" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="weekly-challenge" aria-label="收藏每周冒险挑战" aria-pressed="false">☆</button>
-<a href="games/weekly-challenge/" data-launch-game="weekly-challenge" data-launch-name="每周冒险挑战">
-<img src="weekly-challenge.svg" alt="">
-<div><small>V4.8 每周主题　·　限定装扮与家庭协作</small>
-<h2>🏆 每周冒险挑战</h2>
-<p>真实学习进度驱动每周主题任务与全家协力目标，幂等领取限定装扮、金币与成长经验。</p>
-<strong>查看本周挑战 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="speaking-adventure" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="speaking-adventure" aria-label="收藏AI英语口语冒险" aria-pressed="false">☆</button>
-<a href="games/speaking-adventure/" data-launch-game="speaking-adventure" data-launch-name="AI 英语口语冒险">
-<img src="speaking-adventure.svg" alt="">
-<div><small>V4.2 环球旅行　·　离线跟读与 AI 情景对话</small>
-<h2>🗣️ AI 英语口语冒险</h2>
-<p>餐厅、超市、机场、校园、医院五大环球旅行情景闯关，默认离线示范跟读与键盘练习，端侧识别或家长单独授权联网识别透明可控。</p>
-<strong>开口环游世界 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="ai-coach" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="ai-coach" aria-label="收藏AI私人学习教练" aria-pressed="false">☆</button>
-<a href="games/ai-coach/" data-launch-game="ai-coach" data-launch-name="AI 私人学习教练">
-<img src="ai-coach.svg" alt="">
-<div><small>V4.5 私人教练　·　每日计划与引导讲题</small>
-<h2>🎓 AI 私人学习教练</h2>
-<p>根据真实错题与薄弱点生成每日计划，苏格拉底分步引导式讲题，不配大模型也能本地完整使用。</p>
-<strong>呼叫学习教练 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="science-lab" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="science-lab" aria-label="收藏科学实验室" aria-pressed="false">☆</button>
-<a href="games/science-lab/" data-launch-game="science-lab" data-launch-name="科学实验室">
-<img src="science-lab.svg" alt="">
-<div><small>V4.7 交互实验　·　电路 / 光学 / 物理 / 天文</small>
-<h2>🔬 科学实验室</h2>
-<p>亲手搭建串并联电路、玩转三棱镜与凸透镜光路、测试杠杆浮力并观测太阳系月相，点亮科学徽章。</p>
-<strong>进入实验室 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="family-online" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="family-online" aria-label="收藏家庭联机对战" aria-pressed="false">☆</button>
-<a href="games/family-online/" data-launch-game="family-online" data-launch-name="家庭联机对战">
-<img src="family-online.svg" alt="">
-<div><small>V4.6 扫码组队　·　多人抢答与合作闯关</small>
-<h2>📡 家庭联机对战</h2>
-<p>手机和 iPad 扫码加入同一房间，开启全家实时极速抢答或携手挑战知识大 Boss！</p>
-<strong>创建/加入房间 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="family-sync" data-category="lab">
-<button type="button" class="fav-btn" data-fav-game="family-sync" aria-label="收藏多设备存档同步" aria-pressed="false">☆</button>
-<a href="games/family-sync/" data-launch-game="family-sync" data-launch-name="多设备存档同步">
-<img src="family-sync.svg" alt="">
-<div><small>V4.9 跨设备自动同步　·　家庭隔离与离线恢复</small>
-<h2>☁️ 多设备存档同步</h2>
-<p>连接可选自托管家庭服务，在手机、电脑与 iPad 间安全同步进度，支持冲突合并且绝不上传密钥录音。</p>
-<strong>管理设备同步 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="block-academy" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="block-academy" aria-label="收藏方块学园" aria-pressed="false">☆</button>
-<a href="games/block-academy/" data-launch-game="block-academy" data-launch-name="方块学园">
-<img src="castle.svg" alt="">
-<div><small>双人同屏　·　策略守城</small>
-<h2>方块学园</h2>
-<p>白天种田、探索、建塔，夜晚和伙伴守住城堡。一起闯过五章 25 夜！</p>
-<strong>进入学园 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="island-adventure" data-category="adventure">
-<button type="button" class="fav-btn" data-fav-game="island-adventure" aria-label="收藏精灵岛冒险" aria-pressed="false">☆</button>
-<a href="games/island-adventure/" data-launch-game="island-adventure" data-launch-name="精灵岛冒险">
-<img src="island.svg" alt="">
-<div><small>单人 / 双人　·　掷骰冒险</small>
-<h2>精灵岛冒险</h2>
-<p>掷骰子环游小岛，答题结识 16 只精灵，集齐四枚学科徽章。</p>
-<strong>登上小岛 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="spirit-autochess" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="spirit-autochess" aria-label="收藏精灵自走棋" aria-pressed="false">☆</button>
-<a href="games/spirit-autochess/" data-launch-game="spirit-autochess" data-launch-name="精灵自走棋">
-<img src="autochess.svg" alt="">
-<div><small>策略构筑　·　自动战棋</small>
-<h2>精灵自走棋</h2>
-<p>招募四科精灵凑羁绊、三合一自动进化，答题赢金币与装备，连闯 10 关！</p>
-<strong>开启战棋 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="meteor-quiz" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="meteor-quiz" aria-label="收藏知识流星雨" aria-pressed="false">☆</button>
-<a href="games/meteor-quiz/" data-launch-game="meteor-quiz" data-launch-name="知识流星雨">
-<img src="meteor.svg" alt="">
-<div><small>3 分钟快刷　·　连击街机</small>
-<h2>知识流星雨</h2>
-<p>流星落地前答题发激光击碎它！叠加 4 倍连击、触发彩虹清屏，手机单手畅玩。</p>
-<strong>发射拦截 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="word-duel" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="word-duel" aria-label="收藏单词大战" aria-pressed="false">☆</button>
-<a href="games/word-duel/" data-launch-game="word-duel" data-launch-name="单词大战">
-<img src="word-duel.svg" alt="">
-<div><small>亲子同屏 PK　·　人机 5 关</small>
-<h2>单词大战</h2>
-<p>3,100+ 个小学至中考分级核心词！蓝橙双轨独立刷词对射，连对升级武器，iPad 亲子同屏超爽。</p>
-<strong>开启对决 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="word-dictation" data-category="subject">
-<button type="button" class="fav-btn" data-fav-game="word-dictation" aria-label="收藏单词听写训练" aria-pressed="false">☆</button>
-<a href="games/word-dictation/" data-launch-game="word-dictation" data-launch-name="单词听写训练">
-<img src="word-dictation.svg" alt="">
-<div><small>V3.1 听音拼写　·　错词智能复习</small>
-<h2>🎧 单词听写训练</h2>
-<p>听发音独立拼写单词，支持虚拟/实体键盘、慢速重听、无语音降级提示与智能错词复测。</p>
-<strong>开始听写 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="my-island" data-category="creative">
-<button type="button" class="fav-btn" data-fav-game="my-island" aria-label="收藏我的学习小岛" aria-pressed="false">☆</button>
-<a href="games/my-island/" data-launch-game="my-island" data-launch-name="我的学习小岛">
-<img src="my-island.svg" alt="">
-<div><small>V3.2 家园养成　·　跨游戏赚金币</small>
-<h2>🏝️ 我的学习小岛</h2>
-<p>全站答题自动攒金币！解锁升级 6 大创意建筑、领养喂养进化宠物，打造专属知识小岛。</p>
-<strong>建设小岛 <span>→</span></strong></div></a></div>
-<div class="game-card-wrap" data-game-id="tug-of-war" data-category="arena">
-<button type="button" class="fav-btn" data-fav-game="tug-of-war" aria-label="收藏亲子知识拔河" aria-pressed="false">☆</button>
-<a href="games/tug-of-war/" data-launch-game="tug-of-war" data-launch-name="亲子知识拔河">
-<img src="tug-of-war.svg" alt="">
-<div><small>V3.3 iPad 面对面　·　双年级公平 PK</small>
-<h2>⚔️ 亲子知识拔河</h2>
-<p>家长和孩子各自选不同年级题库面对面双人拔河！双侧触控独立互不干扰，连对猛拉绳索。</p>
-<strong>开启拔河 <span>→</span></strong></div></a></div>
-</section>
-<footer>进度自动保存在当前浏览器中 · PlayLearn 7.0 · 3D 开放学习世界 + 全站精品化升级 + 3D 地牢 + 太空探索 + AI 萌宠 + AI 学习诊断 + 文明发展史 + 魔法炼金 + 亲子运动会 + 海底大世界及全部 37 款零依赖亲子学习玩法</footer>
+  <footer class="console-footer">本地离线自动保存 · PlayLearn V8.0 · 37 款零依赖亲子学习玩法</footer>
 </main>
 
-<dialog id="help-dialog"><form method="dialog"><h2>一起玩吧</h2>
-<p><b>方块学园</b>　用 WASD 和方向键分别移动两位玩家。手机上切换角色后点地图。白天先收集资源建好防线，再入夜迎战。</p>
-<p><b>精灵岛冒险</b>　在「模式设置」选单人或亲子模式。轮流掷骰子，在「错题与家长」复习或添加题目。</p>
-<p><b>跨游戏共享</b>　在「家长中心」或游戏中添加的自定义题与错题本，会在方块学园和精灵岛之间自动共享。请使用昵称，建议定期在「存档与题库」导出 JSON 备份。</p>
-<button>知道了</button></form></dialog>
+<!-- 手机底部游戏主机导航栏 -->
+<nav class="console-nav-bottom" aria-label="底部主导航">
+  <button type="button" class="cnav-btn is-active" data-console-tab="home" aria-current="page">
+    <span class="cnav-ico" data-icon="home"></span><span>首页</span>
+  </button>
+  <button type="button" class="cnav-btn" data-console-tab="games">
+    <span class="cnav-ico" data-icon="games"></span><span>游戏</span>
+  </button>
+  <button type="button" class="cnav-btn" data-console-tab="companion">
+    <span class="cnav-ico" data-icon="companion"></span><span>伙伴</span>
+  </button>
+  <button type="button" class="cnav-btn" data-console-tab="me">
+    <span class="cnav-ico" data-icon="me"></span><span>我的</span>
+  </button>
+</nav>
+
+<dialog id="help-dialog"><form method="dialog">
+  <div class="dialog-head">
+    <h2>玩学园使用指南</h2>
+    <button type="submit" class="dialog-close" aria-label="关闭">✕</button>
+  </div>
+  <p><b>首页直达</b>　点「继续冒险」立刻回到上次玩法；「今日推荐」每天精选 3 款，常玩游戏可点右上角星标加入收藏。</p>
+  <p><b>沉浸游玩</b>　任意游戏支持手机与 iPad 横竖屏全屏游玩，按菜单或 Esc 随时暂停、重玩或返回大厅。</p>
+  <p><b>家长管理</b>　学情可视化报告、错题间隔复习、拍照出题、AI 引擎、家长锁与 JSON 备份均集中在「家长空间」。</p>
+  <button class="pl-btn pl-btn-primary" style="width:100%">知道了</button>
+</form></dialog>
 
 <dialog id="backup-dialog" aria-labelledby="backup-title">
   <div class="dialog-head">
     <h2 id="backup-title">存档与题库备份</h2>
     <button type="button" class="dialog-close" id="close-backup-btn" aria-label="关闭">✕</button>
   </div>
-  <p class="backup-note">所有数据仅保存在当前浏览器。导出 JSON 文件将完整打包全部小玩家档案、5 款游戏进度与共享题库（绝不包含 AI API Key）。</p>
+  <p class="backup-note">所有数据仅保存在当前浏览器。导出 JSON 文件将完整打包全部小玩家档案、37 款玩法进度与共享题库（绝不包含 AI API Key）。</p>
   <ul class="backup-summary" id="backup-summary">
     <li><span>当前档案（共 <b id="sum-profiles">1</b> 个）</span><strong id="sum-active-profile">小队长</strong></li>
     <li><span>方块学园</span><strong id="sum-block">读取中…</strong></li>
@@ -498,19 +610,23 @@
   <p class="backup-status" id="backup-status" role="status" aria-live="polite"></p>
 </dialog>
 
+<!-- V7.8 独立家长空间与真实数据报告可视化 -->
 <dialog id="parent-dialog" class="parent-dialog" aria-labelledby="parent-title">
-  <div class="dialog-head">
-    <h2 id="parent-title">👨‍👩‍👧 家长空间 · 题库 / 报告 / AI / 设备统一管理</h2>
+  <div class="parent-header">
+    <div>
+      <span class="parent-kicker">家长独立控制台</span>
+      <h2 id="parent-title">家长空间 · 学情 / 题库 / AI / 设备</h2>
+    </div>
     <button type="button" class="dialog-close" id="close-parent-btn" aria-label="关闭">✕</button>
   </div>
   <div class="tabs" role="tablist">
-    <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">📊 学情报告</button>
-    <button type="button" class="tab-btn" data-tab="badges" role="tab" aria-selected="false">🏅 成长勋章 (<span id="tab-badge-count">0/10</span>)</button>
-    <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">📚 题库包 (<span id="tab-pack-count">1</span>)</button>
-    <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">🧹 错题本 (<span id="tab-wrong-count">0</span>)</button>
-    <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">🤖 AI 与题库 (<span id="tab-custom-count">0</span>)</button>
-    <button type="button" class="tab-btn" data-tab="photo" role="tab" aria-selected="false">📸 拍照出题</button>
-    <button type="button" class="tab-btn" data-tab="devices" role="tab" aria-selected="false">📱 设备与同步</button>
+    <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">学情报告</button>
+    <button type="button" class="tab-btn" data-tab="badges" role="tab" aria-selected="false">成长勋章 (<span id="tab-badge-count">0/10</span>)</button>
+    <button type="button" class="tab-btn" data-tab="packs" role="tab" aria-selected="false">题库包 (<span id="tab-pack-count">1</span>)</button>
+    <button type="button" class="tab-btn" data-tab="wrong" role="tab" aria-selected="false">错题本 (<span id="tab-wrong-count">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="questions" role="tab" aria-selected="false">AI 与题库 (<span id="tab-custom-count">0</span>)</button>
+    <button type="button" class="tab-btn" data-tab="photo" role="tab" aria-selected="false">拍照出题</button>
+    <button type="button" class="tab-btn" data-tab="devices" role="tab" aria-selected="false">设备与备份</button>
   </div>
 
   <div class="tab-panel" id="panel-overview">
@@ -519,31 +635,38 @@
         <strong id="overview-daily-text">今日已答 0 / 20 题</strong>
         <p class="sub-note" id="overview-daily-sub">完成目标后记得表扬小队长哦！</p>
       </div>
-      <label class="goal-picker">每日目标
-        <select id="daily-goal-select">
-          <option value="10">10 题</option>
-          <option value="20">20 题</option>
-          <option value="30">30 题</option>
-          <option value="50">50 题</option>
-        </select>
-      </label>
+      <div class="goal-controls">
+        <label class="goal-picker">每日目标
+          <select id="daily-goal-select">
+            <option value="10">10 题</option>
+            <option value="20">20 题</option>
+            <option value="30">30 题</option>
+            <option value="50">50 题</option>
+          </select>
+        </label>
+        <a class="mini-btn" href="games/ai-diagnosis/" style="text-decoration:none">深度诊断 →</a>
+      </div>
     </div>
-    <h3 class="panel-title">四科累计首次正确率与有效答题（跨游戏汇总）</h3>
+
+    <h3 class="panel-title">四科实测首次正确率可视化（跨游戏真实汇总）</h3>
+    <div class="parent-rings-grid" id="parent-subject-rings" aria-label="四科实测首次正确率图表"></div>
     <div class="subject-grid" id="subject-stats-list"></div>
+
     <div class="panel-bar" style="margin-top:14px">
-      <h3 class="panel-title" style="margin:0">📊 每周学习报告（近 7 天）</h3>
+      <h3 class="panel-title" style="margin:0">近 7 天真实学习趋势与周报</h3>
       <div class="wrong-actions">
-        <button type="button" class="mini-btn" id="copy-weekly-btn">📋 复制周报</button>
-        <button type="button" class="mini-btn" id="print-weekly-btn">🖨️ 打印周报</button>
+        <button type="button" class="mini-btn" id="copy-weekly-btn">复制周报</button>
+        <button type="button" class="mini-btn" id="print-weekly-btn">打印周报</button>
       </div>
     </div>
     <div class="weekly-card" id="weekly-report-box"></div>
+
     <h3 class="panel-title">薄弱知识点诊断与一键巩固</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
     <div class="lock-card">
       <label class="radio-row">
         <input type="checkbox" id="parent-lock-toggle">
-        <span>🔒 开启家长锁（进入家长中心需先答对一道两位数乘法，防孩子误改题库或误点已掌握）</span>
+        <span>开启家长锁（进入家长空间需答对一道两位数乘法，防止孩子误改题库或清错题）</span>
       </label>
     </div>
   </div>
@@ -551,26 +674,26 @@
   <div class="tab-panel" id="panel-badges" hidden>
     <div class="checkin-card">
       <div class="checkin-head">
-        <strong id="checkin-streak-text">🔥 当前连续打卡 0 天</strong>
+        <strong id="checkin-streak-text">当前连续打卡 0 天</strong>
         <span class="sub-note" id="checkin-meta">历史最长 0 天 · 累计达标 0 天</span>
       </div>
       <div class="week-row" id="checkin-week-row"></div>
     </div>
-    <h3 class="panel-title">跨游戏成长足迹（5 款游戏汇总）</h3>
+    <h3 class="panel-title">跨游戏成长足迹</h3>
     <div class="footprint-grid" id="growth-footprints-list"></div>
     <h3 class="panel-title">跨游戏成就勋章墙</h3>
     <div class="badge-grid" id="badge-wall-list"></div>
   </div>
 
   <div class="tab-panel" id="panel-packs" hidden>
-    <p class="sub-note">勾选启用需要的年级、专题或家长自建题库包，四款游戏将立即按所选题库出题（至少保留 1 个包）。</p>
+    <p class="sub-note">勾选启用需要的年级、专题或家长自建题库包，全站学科玩法将立即按所选题库出题（至少保留 1 个包）。</p>
     <h3 class="panel-title">年级题库包</h3>
     <div class="pack-grid" id="grade-pack-list"></div>
     <h3 class="panel-title">专题强化包</h3>
     <div class="pack-grid" id="topic-pack-list"></div>
     <div class="panel-bar">
       <h3 class="panel-title" style="margin:0">家长自定义题库包</h3>
-      <label class="mini-btn pack-import-label">📥 导入分享包 (.json)<input type="file" id="import-pack-input" accept=".json,application/json" hidden></label>
+      <label class="mini-btn pack-import-label">导入分享包 (.json)<input type="file" id="import-pack-input" accept=".json,application/json" hidden></label>
     </div>
     <div class="pack-grid" id="custom-pack-list"></div>
     <p class="backup-status" id="pack-status" role="status" aria-live="polite"></p>
@@ -578,9 +701,9 @@
 
   <div class="tab-panel" id="panel-wrong" hidden>
     <div class="panel-bar">
-      <span class="sub-note">全站答错的题都会汇总到这里，按 <b>1 / 3 / 7 / 14 / 30 天</b>智能间隔复习（未到期重复作答不跳级，答错自动回退）。</span>
+      <span class="sub-note">全站答错的题按 <b>1 / 3 / 7 / 14 / 30 天</b>间隔复习（未到期重复作答不跳级，答错自动回退）。</span>
       <div class="wrong-actions">
-        <button type="button" class="mini-btn blitz-btn" id="blitz-wrong-btn">☄️ 一键错题突击</button>
+        <button type="button" class="mini-btn blitz-btn" id="blitz-wrong-btn">一键错题突击</button>
         <button type="button" class="mini-btn" id="print-wrong-btn">打印错题本</button>
       </div>
     </div>
@@ -588,7 +711,7 @@
   </div>
 
   <div class="tab-panel" id="panel-questions" hidden>
-    <p class="sub-note">这里添加或批量导入的题目，<b>方块学园</b>与<b>精灵岛冒险</b>均可直接抽到。</p>
+    <p class="sub-note">这里添加或批量导入的题目，全站学科玩法均可直接抽到。</p>
     <form class="add-q-form" id="add-question-form">
       <div class="form-row">
         <select id="q-subject" aria-label="学科">
@@ -614,13 +737,13 @@
 
     <div class="ai-box">
       <div class="ai-head">
-        <h3 class="panel-title" style="margin:0">🤖 AI 自动出题引擎（大模型无限新题）</h3>
+        <h3 class="panel-title" style="margin:0">AI 自动出题引擎（大模型无限新题）</h3>
         <span class="ai-cache-pill" id="ai-cache-badge">实时缓存 0 题</span>
       </div>
-      <p class="sub-note" style="margin:0">填好大模型接口即可在游戏内<b>自动静默补题</b>或<b>一键生成题库包</b>；不想配 Key 也可点「复制指令」手动粘贴导入。API Key 仅保存在本机浏览器，备份时绝不导出。</p>
+      <p class="sub-note" style="margin:0">配置大模型接口即可自动静默补题或一键生成题库包；不想配 Key 也可点「免 Key 复制指令」。API Key 仅存本机，绝不随备份导出。</p>
 
       <details class="ai-config-details" id="ai-config-details">
-        <summary>⚙️ 配置大模型接口（DeepSeek / 通义千问 / 智谱 / Kimi / OpenAI / 本地 Ollama）</summary>
+        <summary>配置大模型接口（DeepSeek / 通义千问 / 智谱 / Kimi / OpenAI / 本地 Ollama）</summary>
         <div class="ai-config-body">
           <div class="ai-config-grid">
             <select id="ai-provider" aria-label="大模型预设">
@@ -635,16 +758,16 @@
             <input id="ai-model" type="text" placeholder="模型名（如 deepseek-chat）" autocomplete="off">
           </div>
           <input id="ai-base-url" type="url" placeholder="接口 Base URL（如 https://api.deepseek.com/v1）" autocomplete="off">
-          <input id="ai-vision-model" type="text" placeholder="可选：拍照识图模型名（如 qwen-vl-plus / glm-4v-flash / gpt-4o-mini，留空自动匹配）" autocomplete="off">
+          <input id="ai-vision-model" type="text" placeholder="可选：拍照识图模型名（如 qwen-vl-plus / glm-4v-flash / gpt-4o-mini）" autocomplete="off">
           <input id="ai-api-key" type="password" placeholder="API Key（仅存本机浏览器，Ollama 可留空）" autocomplete="off">
           <label class="ai-toggle-row">
             <input type="checkbox" id="ai-auto-refill" checked>
-            <span>🎮 开启游戏内自动后台补题（玩游戏时新题快用完自动静默生成，零卡顿）</span>
+            <span>开启游戏内自动后台补题（新题不足时静默生成）</span>
           </label>
           <div class="ai-config-actions">
-            <button type="button" class="mini-btn ai-save-btn" id="ai-save-cfg-btn">💾 保存配置</button>
-            <button type="button" class="mini-btn" id="ai-test-btn">🔌 测试连接</button>
-            <button type="button" class="mini-btn" id="ai-clear-cache-btn">🧹 清空 AI 缓存</button>
+            <button type="button" class="mini-btn ai-save-btn" id="ai-save-cfg-btn">保存配置</button>
+            <button type="button" class="mini-btn" id="ai-test-btn">测试连接</button>
+            <button type="button" class="mini-btn" id="ai-clear-cache-btn">清空 AI 缓存</button>
           </div>
           <p class="backup-status" id="ai-config-status" role="status" aria-live="polite"></p>
         </div>
@@ -677,19 +800,19 @@
         <input id="ai-topic" type="text" placeholder="知识点或单元主题（如：期中综合复习 / 乘法分配律 / Unit 3）" maxlength="30">
       </div>
       <div class="ai-action-row">
-        <button type="button" class="mini-btn ai-gen-btn" id="ai-generate-btn">⚡ 立即 AI 生成题库包</button>
-        <button type="button" class="mini-btn ai-variant-btn" id="ai-wrong-variant-btn">🎯 错题举一反三</button>
-        <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">📋 免 Key 复制指令</button>
+        <button type="button" class="mini-btn ai-gen-btn" id="ai-generate-btn">立即 AI 生成题库包</button>
+        <button type="button" class="mini-btn ai-variant-btn" id="ai-wrong-variant-btn">错题举一反三</button>
+        <button type="button" class="mini-btn ai-copy-btn" id="ai-copy-btn">免 Key 复制指令</button>
       </div>
       <label class="ai-toggle-row">
         <input type="checkbox" id="ai-review-before-save" checked>
-        <span>🛡️ 质量门禁：生成后先自动验算并预览审核，确认无误再入包（防 AI 算错数学题）</span>
+        <span>质量门禁：生成后先自动验算并预览审核，确认无误再入包</span>
       </label>
       <div id="ai-review-panel" class="ai-review-panel" hidden>
         <div class="panel-bar" style="margin-bottom:6px">
           <strong id="ai-review-summary">质量校验结果</strong>
           <div class="wrong-actions">
-            <button type="button" class="mini-btn ai-gen-btn" id="ai-review-confirm-btn">✅ 确认入包并启用</button>
+            <button type="button" class="mini-btn ai-gen-btn" id="ai-review-confirm-btn">确认入包并启用</button>
             <button type="button" class="mini-btn" id="ai-review-cancel-btn">取消</button>
           </div>
         </div>
@@ -700,8 +823,8 @@
 
     <div class="batch-box">
       <h3 class="panel-title">批量导入题目（直接粘贴 AI 回复、文本行或 JSON）</h3>
-      <input id="batch-pack-name" type="text" placeholder="可选：填写名称保存为独立题库包（如：期中数学复习），留空则加入散装题库" maxlength="24">
-      <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)&#10;支持直接粘贴 AI 生成的带序号/代码块回复！"></textarea>
+      <input id="batch-pack-name" type="text" placeholder="可选：填写名称保存为独立题库包，留空加入散装题库" maxlength="24">
+      <textarea id="batch-input" rows="4" placeholder="每行一题：学科|题干|正确答案|干扰项1|干扰项2|干扰项3|解析(可选)"></textarea>
       <button type="button" class="secondary-btn" id="batch-import-btn">批量导入到共享题库</button>
     </div>
     <p class="backup-status" id="parent-status" role="status" aria-live="polite"></p>
@@ -711,27 +834,27 @@
 
   <div class="tab-panel" id="panel-photo" hidden>
     <div class="photo-privacy-box">
-      <strong>🔒 隐私与安全须知</strong>
-      <p class="sub-note" style="margin:4px 0 0">拍摄课本、试卷或错题后，照片先仅在<b>本机浏览器本地预览</b>，绝不会自动上传！请务必检查并遮挡孩子姓名、学号、学校、手机号等个人隐私信息（可使用下方「🖍️ 涂抹遮挡」直接涂黑），只有勾选确认并点击上传后，才会发送至您自己在家长中心配置的大模型接口。</p>
+      <strong>隐私与安全须知</strong>
+      <p class="sub-note" style="margin:4px 0 0">拍摄课本、试卷或错题后，照片先仅在<b>本机浏览器本地预览</b>，绝不会自动上传！请使用下方「涂抹遮挡」遮挡姓名、学号、联系方式等隐私，只有勾选确认并点击上传后，才会发送至您自己配置的大模型接口。</p>
     </div>
 
     <div class="photo-status-row">
       <span id="photo-vision-status" class="ai-cache-pill">检测模型配置中…</span>
-      <button type="button" class="mini-btn" id="photo-goto-config-btn">⚙️ 去配置识图模型</button>
+      <button type="button" class="mini-btn" id="photo-goto-config-btn">去配置识图模型</button>
     </div>
 
     <div class="photo-pick-row">
       <label class="mini-btn ai-gen-btn photo-upload-label">
-        📷 拍照识图
+        拍照识图
         <input type="file" id="photo-camera-input" accept="image/*" capture="environment" hidden>
       </label>
       <label class="mini-btn photo-upload-label">
-        🖼️ 从相册选择
+        从相册选择
         <input type="file" id="photo-album-input" accept="image/*" hidden>
       </label>
-      <button type="button" class="mini-btn" id="photo-mask-toggle" disabled>🖍️ 开启涂抹遮挡隐私</button>
-      <button type="button" class="mini-btn" id="photo-mask-reset" disabled>↩️ 恢复原图</button>
-      <button type="button" class="mini-btn" id="photo-clear-btn" disabled>🗑️ 清除图片</button>
+      <button type="button" class="mini-btn" id="photo-mask-toggle" disabled>开启涂抹遮挡隐私</button>
+      <button type="button" class="mini-btn" id="photo-mask-reset" disabled>恢复原图</button>
+      <button type="button" class="mini-btn" id="photo-clear-btn" disabled>清除图片</button>
     </div>
 
     <div class="photo-preview-wrap" id="photo-preview-wrap" hidden>
@@ -741,9 +864,9 @@
 
     <div class="ai-grid" style="margin-top:8px">
       <select id="photo-source-type" aria-label="照片类型">
-        <option value="textbook">📘 课本知识点/课后题</option>
-        <option value="paper">📝 试卷/练习册</option>
-        <option value="wrong">❌ 错题/订正题（举一反三）</option>
+        <option value="textbook">课本知识点/课后题</option>
+        <option value="paper">试卷/练习册</option>
+        <option value="wrong">错题/订正题（举一反三）</option>
       </select>
       <select id="photo-grade" aria-label="适用年级">
         <option value="一年级">一年级</option>
@@ -766,24 +889,24 @@
         <option value="8">约 8 题</option>
       </select>
     </div>
-    <input id="photo-note" type="text" placeholder="可选补充说明（如：重点围绕图片第 2 题出同类变式题）" maxlength="60" style="margin-top:8px;width:100%">
+    <input id="photo-note" type="text" placeholder="可选补充说明（如：重点围绕第 2 题出同类变式）" maxlength="60" style="margin-top:8px;width:100%">
 
-    <label class="ai-toggle-row" style="margin-top:10px;background:#fff4d6;padding:8px 10px;border-radius:10px;border:1.5px solid #d98c00">
+    <label class="ai-toggle-row" style="margin-top:10px;background:#fff8dc;padding:8px 10px;border-radius:12px;border:1.5px solid #e0a800">
       <input type="checkbox" id="photo-privacy-confirm">
-      <span>✅ 我已检查预览图，确认已遮挡姓名/学号/联系方式等个人隐私信息，并同意将当前图片上传至已配置的大模型服务识别。</span>
+      <span>我已检查预览图，确认已遮挡姓名/学号/联系方式等隐私信息，并同意上传至已配置的大模型服务识别。</span>
     </label>
 
     <div class="ai-action-row" style="margin-top:8px">
-      <button type="button" class="primary-btn" id="photo-generate-btn" disabled>🚀 确认上传并识图生成题目</button>
+      <button type="button" class="primary-btn" id="photo-generate-btn" disabled>确认上传并识图生成题目</button>
     </div>
 
     <p class="backup-status" id="photo-status" role="status" aria-live="polite"></p>
 
     <div id="photo-review-panel" class="ai-review-panel" hidden>
       <div class="panel-bar" style="margin-bottom:8px">
-        <strong id="photo-review-summary">🛡️ 识别结果审核（可逐题修改后再入库）</strong>
+        <strong id="photo-review-summary">识别结果审核（可逐题修改后再入库）</strong>
         <div class="wrong-actions">
-          <button type="button" class="mini-btn ai-gen-btn" id="photo-save-btn">✅ 确认入库并启用</button>
+          <button type="button" class="mini-btn ai-gen-btn" id="photo-save-btn">确认入库并启用</button>
           <button type="button" class="mini-btn" id="photo-cancel-btn">取消</button>
         </div>
       </div>
@@ -795,26 +918,26 @@
   <div class="tab-panel" id="panel-devices" hidden>
     <div class="devices-grid">
       <div class="list-card">
-        <strong>☁️ 多设备存档同步</strong>
-        <p class="sub-note" style="margin:4px 0 8px">将手机、iPad 与电脑连接到同一自托管家庭同步空间，绝不同步 AI 密钥与录音。</p>
-        <a class="mini-btn ai-gen-btn" style="display:inline-flex;width:fit-content;text-decoration:none" href="games/family-sync/">前往多设备同步设置 →</a>
+        <strong>多设备存档同步</strong>
+        <p class="sub-note" style="margin:4px 0 8px">连接可选自托管家庭同步空间，手机/iPad/电脑进度互通，绝不同步密钥与录音。</p>
+        <a class="mini-btn ai-gen-btn" style="display:inline-flex;width:fit-content;text-decoration:none" href="games/family-sync/">前往多设备同步 →</a>
       </div>
       <div class="list-card">
-        <strong>💾 JSON 存档备份与恢复</strong>
-        <p class="sub-note" style="margin:4px 0 8px">导出全部小玩家档案、28 款玩法进度与自定义题库，换设备或清缓存零担忧。</p>
-        <button type="button" class="mini-btn" id="parent-open-backup-btn">打开备份与恢复面板</button>
+        <strong>JSON 存档备份与恢复</strong>
+        <p class="sub-note" style="margin:4px 0 8px">导出全部小玩家档案、37 款玩法进度与自定义题库，换设备或清缓存零担忧。</p>
+        <button type="button" class="mini-btn" id="parent-open-backup-btn">打开备份与恢复</button>
       </div>
       <div class="list-card">
-        <strong>📲 iPad / 手机全屏离线安装</strong>
+        <strong>iPad / 手机全屏离线安装</strong>
         <p class="sub-note" style="margin:4px 0 8px">添加到主屏幕后支持全屏无地址栏沉浸体验与断网离线缓存。</p>
-        <button type="button" class="mini-btn" id="parent-open-ios-btn">查看 iPad / iPhone 安装步骤</button>
+        <button type="button" class="mini-btn" id="parent-open-ios-btn">查看安装步骤</button>
       </div>
       <div class="list-card">
-        <strong>🎛️ 护眼动效与声音偏好</strong>
-        <p class="sub-note" style="margin:4px 0 8px">支持全局静音与减弱动画模式，降低闪烁与大幅动效。</p>
+        <strong>护眼动效与声音偏好</strong>
+        <p class="sub-note" style="margin:4px 0 8px">全局静音与减弱动画模式（不添加任何背景音乐）。</p>
         <div class="wrong-actions">
-          <button type="button" class="mini-btn" id="parent-toggle-audio-btn">🔊 切换音效</button>
-          <button type="button" class="mini-btn" id="parent-toggle-motion-btn">✨ 切换减弱动画</button>
+          <button type="button" class="mini-btn" id="parent-toggle-audio-btn">切换音效</button>
+          <button type="button" class="mini-btn" id="parent-toggle-motion-btn">切换减弱动画</button>
         </div>
       </div>
     </div>
@@ -823,22 +946,22 @@
 
 <dialog id="profile-dialog" aria-labelledby="profile-title">
   <div class="dialog-head">
-    <h2 id="profile-title">👤 切换小玩家档案</h2>
+    <h2 id="profile-title">切换小玩家档案</h2>
     <button type="button" class="dialog-close" id="close-profile-btn" aria-label="关闭">✕</button>
   </div>
-  <p class="sub-note">每个小玩家拥有独立的年级题库包、打卡日历、成就勋章、学情与错题本（最多 4 个档案，请仅使用昵称）。</p>
+  <p class="sub-note">每个小玩家拥有独立的年级题库、收藏、游戏存档、精灵与错题本（最多 4 个档案，请仅使用昵称）。</p>
   <div class="profile-list" id="profile-list"></div>
   <form class="add-q-form" id="add-profile-form">
     <h3 class="panel-title" style="margin:0">新增小玩家</h3>
     <div class="form-row">
       <input id="new-profile-name" type="text" placeholder="昵称（如：妹妹 / 乐乐）" maxlength="12" required>
       <select id="new-profile-avatar" aria-label="头像">
-        <option value="🧢">🧢 帽子</option>
-        <option value="🎀">🎀 蝴蝶结</option>
-        <option value="🦁">🦁 小狮子</option>
-        <option value="🐼">🐼 小熊猫</option>
-        <option value="🦊">🦊 小狐狸</option>
-        <option value="🚀">🚀 火箭</option>
+        <option value="🧢">小队长</option>
+        <option value="🎀">蝴蝶结</option>
+        <option value="🦁">小狮子</option>
+        <option value="🐼">小熊猫</option>
+        <option value="🦊">小狐狸</option>
+        <option value="🚀">宇航员</option>
       </select>
     </div>
     <select id="new-profile-grade" aria-label="初始年级">
@@ -856,10 +979,10 @@
 
 <dialog id="lock-dialog" aria-labelledby="lock-title">
   <div class="dialog-head">
-    <h2 id="lock-title">🔒 家长验证</h2>
+    <h2 id="lock-title">家长验证</h2>
     <button type="button" class="dialog-close" id="close-lock-btn" aria-label="关闭">✕</button>
   </div>
-  <p class="sub-note" id="lock-prompt">请计算下方算式以进入家长中心：</p>
+  <p class="sub-note" id="lock-prompt">请计算下方算式以进入家长空间：</p>
   <form id="lock-form" class="add-q-form">
     <input id="lock-answer-input" type="number" inputmode="numeric" placeholder="请输入计算结果" required>
     <button type="submit" class="primary-btn">验证并进入</button>
@@ -869,21 +992,22 @@
 
 <dialog id="ios-install-dialog" aria-labelledby="ios-install-title">
   <div class="dialog-head">
-    <h2 id="ios-install-title">📲 安装到 iPad / iPhone 桌面</h2>
+    <h2 id="ios-install-title">安装到 iPad / iPhone 桌面</h2>
     <button type="button" class="dialog-close" id="close-ios-install-btn" aria-label="关闭">✕</button>
   </div>
-  <p class="sub-note">无需 App Store 审核，3 步即可像原生 iPad App 一样全屏、离线畅玩：</p>
+  <p class="sub-note">无需应用商店，3 步即可像原生 App 一样全屏、离线畅玩：</p>
   <ol class="ios-steps">
-    <li><span class="ios-step-num">1</span><span>请使用苹果自带 <b>Safari 浏览器</b> 打开本页面，点击顶部或底部的 <b>「分享 ⬆️」</b> 按钮（带向上箭头的方框图标）。</span></li>
-    <li><span class="ios-step-num">2</span><span>在弹出的菜单中向上滑动，找到并点击 <b>「添加到主屏幕 ➕」</b>。</span></li>
-    <li><span class="ios-step-num">3</span><span>点击右上角 <b>「添加」</b>，桌面即出现「玩学园」图标，之后直接点图标即可全屏无地址栏运行！</span></li>
+    <li><span class="ios-step-num">1</span><span>使用苹果 <b>Safari 浏览器</b> 打开本页面，点击 <b>「分享」</b> 按钮。</span></li>
+    <li><span class="ios-step-num">2</span><span>在菜单中选择 <b>「添加到主屏幕」</b>。</span></li>
+    <li><span class="ios-step-num">3</span><span>点击右上角 <b>「添加」</b>，即可从桌面全屏离线启动！</span></li>
   </ol>
-  <p class="ios-tip-note">💡 提示：离线缓存已自动开启，首次打开后断网也能继续玩；iPad 建议横屏体验《方块学园》与《精灵自走棋》。</p>
+  <p class="ios-tip-note">离线缓存已自动开启，首次打开后断网也能继续玩。</p>
   <button type="button" class="primary-btn" id="ios-install-ok-btn">我知道了</button>
 </dialog>
 
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>
 
+<script src="shared/icons.js"></script>
 <script src="shared/questions.js"></script>
 <script src="shared/packs/grade1-starter.js"></script>
 <script src="shared/packs/grade2-bridge.js"></script>
@@ -894,6 +1018,7 @@
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
 <script src="shared/sprites-60.js"></script>
+<script src="shared/sprite-art.js"></script>
 <script src="shared/ai-engine.js"></script>
 <script src="shared/backup.js"></script>
 <script src="shared/sync-client.js"></script>

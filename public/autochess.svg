@@ -1,29 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" role="img" aria-label="精灵自走棋封面">
-  <rect width="600" height="320" fill="#eef4ff"/>
-  <circle cx="90" cy="70" r="64" fill="#ffe79a" opacity=".75"/>
-  <circle cx="520" cy="255" r="78" fill="#c7e8ff" opacity=".8"/>
-  <!-- 棋盘 -->
-  <g transform="translate(115 62)" stroke="#202b4c" stroke-width="5">
-    <rect x="0" y="0" width="370" height="196" rx="22" fill="#fff"/>
-    <rect x="18" y="18" width="80" height="72" rx="12" fill="#ffe9e6"/>
-    <rect x="106" y="18" width="80" height="72" rx="12" fill="#fff3d6"/>
-    <rect x="194" y="18" width="80" height="72" rx="12" fill="#e5f6ff"/>
-    <rect x="282" y="18" width="70" height="72" rx="12" fill="#e6f7ea"/>
-    <rect x="18" y="106" width="80" height="72" rx="12" fill="#e6f7ea"/>
-    <rect x="106" y="106" width="80" height="72" rx="12" fill="#e5f6ff"/>
-    <rect x="194" y="106" width="80" height="72" rx="12" fill="#fff3d6"/>
-    <rect x="282" y="106" width="70" height="72" rx="12" fill="#ffe9e6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="精灵自走棋">
+<defs>
+    <linearGradient id="ac2-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ac2-bg)"/>
+  <!-- Perspective Hex Tactical Arena -->
+  <polygon points="108,142 532,142 612,326 28,326" fill="#1e293b" stroke="#6366f1" stroke-width="5"/>
+  <!-- Hex Tiles -->
+  <g fill="#334155" stroke="#475569" stroke-width="3">
+    <polygon points="196,170 236,170 250,196 236,222 196,222 182,196"/>
+    <polygon points="300,170 340,170 354,196 340,222 300,222 286,196" fill="#4338ca"/>
+    <polygon points="404,170 444,170 458,196 444,222 404,222 390,196"/>
+    <polygon points="144,234 184,234 198,262 184,290 144,290 130,262" fill="#0f766e"/>
+    <polygon points="248,234 288,234 302,262 288,290 248,290 234,262"/>
+    <polygon points="352,234 392,234 406,262 392,290 352,290 338,262"/>
+    <polygon points="456,234 496,234 510,262 496,290 456,290 442,262" fill="#b45309"/>
   </g>
-  <!-- 棋子徽章 -->
-  <g font-family="system-ui,sans-serif" text-anchor="middle">
-    <circle cx="173" cy="116" r="24" fill="#ffce53" stroke="#202b4c" stroke-width="4"/>
-    <text x="173" y="126" font-size="26">🦁</text>
-    <circle cx="349" cy="116" r="24" fill="#7fe4cd" stroke="#202b4c" stroke-width="4"/>
-    <text x="349" y="126" font-size="26">🐳</text>
-    <circle cx="261" cy="204" r="26" fill="#ff8f70" stroke="#202b4c" stroke-width="4"/>
-    <text x="261" y="214" font-size="28">🦅</text>
-    <circle cx="432" cy="204" r="24" fill="#9ae6b4" stroke="#202b4c" stroke-width="4"/>
-    <text x="432" y="214" font-size="26">🐼</text>
-    <text x="300" y="42" font-size="22" font-weight="900" fill="#6651ce">★ ★ ★  三合一自动进化</text>
+  <!-- Synergy Beams -->
+  <line x1="164" y1="240" x2="320" y2="178" stroke="#7fe4cd" stroke-width="5" stroke-dasharray="8 6"/>
+  <line x1="320" y1="178" x2="476" y2="240" stroke="#ffbe2e" stroke-width="5" stroke-dasharray="8 6"/>
+  <!-- 3 Spirit Pieces with Star Ranks -->
+  <g transform="translate(164 214)">
+    <circle cx="0" cy="0" r="30" fill="#1fc79a" stroke="#fff" stroke-width="4"/>
+    <circle cx="-10" cy="-4" r="4" fill="#1d2747"/><circle cx="10" cy="-4" r="4" fill="#1d2747"/>
+    <text x="0" y="-38" text-anchor="middle" font-size="18" fill="#ffbe2e">★★</text>
+  </g>
+  <g transform="translate(320 144)">
+    <circle cx="0" cy="0" r="38" fill="#ff6b4a" stroke="#ffbe2e" stroke-width="5"/>
+    <polygon points="-24,-22 -30,-52 -8,-32" fill="#ffbe2e"/><polygon points="24,-22 30,-52 8,-32" fill="#ffbe2e"/>
+    <circle cx="-12" cy="-4" r="5" fill="#1d2747"/><circle cx="12" cy="-4" r="5" fill="#1d2747"/>
+    <text x="0" y="-56" text-anchor="middle" font-size="22" fill="#fde047">★★★</text>
+  </g>
+  <g transform="translate(476 214)">
+    <circle cx="0" cy="0" r="30" fill="#38bdf8" stroke="#fff" stroke-width="4"/>
+    <circle cx="-10" cy="-4" r="4" fill="#1d2747"/><circle cx="10" cy="-4" r="4" fill="#1d2747"/>
+    <text x="0" y="-38" text-anchor="middle" font-size="18" fill="#ffbe2e">★★</text>
   </g>
 </svg>

@@ -33,105 +33,178 @@
   function drawPetCanvas(t) {
     const st = engine.getState();
     const { pet, formInfo } = st;
-    const w = canvas.width, h = canvas.height;
+    const setup = Polish && Polish.setupHiDpiCanvas ? Polish.setupHiDpiCanvas(canvas, 480, 260) : null;
+    const w = setup ? setup.width : canvas.width;
+    const h = setup ? setup.height : canvas.height;
     ctx.clearRect(0, 0, w, h);
 
+    // 柔和清晨云朵草坪背景
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#dbeafe');
-    bg.addColorStop(0.65, '#fef9c3');
-    bg.addColorStop(1, '#dcfce7');
+    bg.addColorStop(0, '#c7e9ff');
+    bg.addColorStop(0.58, '#fff8e2');
+    bg.addColorStop(1, '#cef8df');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // 草地平台
-    ctx.fillStyle = '#86efac';
-    ctx.beginPath();
-    ctx.ellipse(w / 2, h - 32, 160, 28, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#202b4c';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
     const reduced = UI && UI.isReducedMotion && UI.isReducedMotion();
-    const bob = reduced ? 0 : Math.sin(t * 3.2) * 5 - Math.max(0, happyBurst) * 14;
+    const drift = reduced ? 0 : Math.sin(t * 0.45) * 14;
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.beginPath(); ctx.ellipse(94 + drift, 52, 34, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(390 - drift * 0.7, 62, 28, 11, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 立体草地舞台与接触投影
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath(); ctx.ellipse(w / 2, h - 26, 178, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath(); ctx.ellipse(w / 2, h - 28, 142, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+    const breath = reduced ? 1 : 1 + Math.sin(t * 3.1) * 0.025;
+    const bob = reduced ? 0 : Math.sin(t * 3.1) * 5 - Math.max(0, happyBurst) * 18;
     const cx = w / 2;
     const cy = h / 2 + 12 + bob;
 
-    // 高阶成长形态光环
+    // 地面动态投影
+    ctx.fillStyle = 'rgba(21, 128, 61, 0.22)';
+    const shadowScale = Math.max(0.65, 1 - Math.max(0, happyBurst) * 0.26);
+    ctx.beginPath(); ctx.ellipse(cx, h - 30, 48 * shadowScale, 11 * shadowScale, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 成长形态星环与漂浮星芒
     if (formInfo.aura > 0) {
       ctx.save();
-      ctx.strokeStyle = formInfo.aura >= 3 ? '#f59e0b' : (formInfo.aura === 2 ? '#7c3aed' : '#38bdf8');
+      ctx.translate(cx, cy);
+      ctx.rotate(reduced ? 0 : t * 0.4);
+      ctx.strokeStyle = formInfo.aura >= 3 ? '#ffbe2e' : (formInfo.aura === 2 ? '#7c5cff' : '#38bdf8');
       ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
+      ctx.setLineDash([9, 7]);
       ctx.beginPath();
-      ctx.arc(cx, cy, 62 + formInfo.aura * 8, 0, Math.PI * 2);
+      ctx.arc(0, 0, 62 + formInfo.aura * 7, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 原创萌宠轮廓（耳朵 + 身体 + 脸颊 + 表情 + 配饰）
+    // 快乐互动粒子环
+    if (!reduced && happyBurst > 0.05) {
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI * 2 * i) / 6 + t * 2;
+        const dist = 54 + (1 - happyBurst) * 34;
+        ctx.fillStyle = i % 2 === 0 ? '#ffbe2e' : '#ff6b4a';
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, 4.5 * happyBurst, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 摆动绒毛尾巴
+    const wag = reduced ? 0 : Math.sin(t * 5.2) * 0.22;
+    ctx.save();
+    ctx.translate(cx + 36, cy + 20);
+    ctx.rotate(wag);
     ctx.fillStyle = pet.color;
-    ctx.strokeStyle = '#202b4c';
-    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.quadraticCurveTo(42, -8, 36, -34); ctx.quadraticCurveTo(18, -32, 8, -10); ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath(); ctx.arc(32, -28, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(breath, 2 - breath);
 
     // 耳朵/角
+    ctx.fillStyle = pet.color;
     if (pet.species === 'star-fox') {
-      ctx.beginPath(); ctx.moveTo(cx - 42, cy - 16); ctx.lineTo(cx - 52, cy - 66); ctx.lineTo(cx - 12, cy - 40); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 42, cy - 16); ctx.lineTo(cx + 52, cy - 66); ctx.lineTo(cx + 12, cy - 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-40, -14); ctx.lineTo(-54, -68); ctx.lineTo(-10, -38); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(40, -14); ctx.lineTo(54, -68); ctx.lineTo(10, -38); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff4d4';
+      ctx.beginPath(); ctx.moveTo(-36, -20); ctx.lineTo(-44, -52); ctx.lineTo(-18, -34); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(36, -20); ctx.lineTo(44, -52); ctx.lineTo(18, -34); ctx.closePath(); ctx.fill();
     } else if (pet.species === 'cloud-dragon') {
-      ctx.fillStyle = '#ffce53';
-      ctx.beginPath(); ctx.moveTo(cx - 28, cy - 38); ctx.lineTo(cx - 40, cy - 72); ctx.lineTo(cx - 12, cy - 46); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 28, cy - 38); ctx.lineTo(cx + 40, cy - 72); ctx.lineTo(cx + 12, cy - 46); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = pet.color;
+      ctx.fillStyle = '#ffbe2e';
+      ctx.beginPath(); ctx.moveTo(-26, -36); ctx.lineTo(-40, -70); ctx.lineTo(-10, -44); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(26, -36); ctx.lineTo(40, -70); ctx.lineTo(10, -44); ctx.closePath(); ctx.fill();
     } else {
-      ctx.beginPath(); ctx.arc(cx - 34, cy - 38, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(cx + 34, cy - 38, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-34, -38, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(34, -38, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff4d4';
+      ctx.beginPath(); ctx.arc(-34, -38, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(34, -38, 9, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 头部与身体
-    ctx.beginPath();
-    ctx.arc(cx, cy, 48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // 柔和渐变立体身体
+    const bodyGrad = ctx.createRadialGradient(-16, -20, 8, 0, 4, 56);
+    bodyGrad.addColorStop(0, '#ffffff');
+    bodyGrad.addColorStop(0.28, pet.color);
+    bodyGrad.addColorStop(1, pet.color);
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath(); ctx.arc(0, 0, 49, 0, Math.PI * 2); ctx.fill();
 
-    // 浅色肚皮/脸部高光
+    // 奶白脸颊与肚皮
     ctx.fillStyle = '#fffdf6';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + 12, 28, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 14, 31, 24, 0, 0, Math.PI * 2); ctx.fill();
 
-    // 眼睛
-    const blink = !reduced && (Math.sin(t * 1.4) > 0.96);
-    ctx.fillStyle = '#202b4c';
-    if (blink) {
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(cx - 22, cy - 6); ctx.lineTo(cx - 10, cy - 6); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx + 10, cy - 6); ctx.lineTo(cx + 22, cy - 6); ctx.stroke();
+    // 腮红
+    ctx.fillStyle = 'rgba(251, 113, 133, 0.36)';
+    ctx.beginPath(); ctx.ellipse(-28, 8, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(28, 8, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 灵动眨眼与高光
+    const blink = !reduced && (Math.sin(t * 1.45) > 0.96);
+    ctx.fillStyle = '#1d2747';
+    if (blink || happyBurst > 0.4) {
+      ctx.strokeStyle = '#1d2747';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(-16, -4, 7, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); ctx.arc(16, -4, 7, Math.PI, 0); ctx.stroke();
     } else {
-      ctx.beginPath(); ctx.arc(cx - 16, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx + 16, cy - 6, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-16, -6, 6.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(16, -6, 6.8, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(cx - 18, cy - 8, 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx + 14, cy - 8, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(-18.5, -8.5, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(13.5, -8.5, 2.5, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 微笑嘴巴
-    ctx.strokeStyle = '#202b4c';
+    // 微笑
+    ctx.strokeStyle = '#1d2747';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy + 8, 10, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 8, 9, 0.16 * Math.PI, 0.84 * Math.PI); ctx.stroke();
 
-    // 配饰徽标
-    const accIcons = { 'star-scarf': '✨', 'scholar-hat': '🎓', 'explorer-goggles': '🥽', 'rainbow-bow': '🎀' };
-    ctx.font = '24px sans-serif';
+    // 原创矢量配饰（围巾/学士帽/护目镜/蝴蝶结）
+    if (pet.accessory === 'scholar-hat') {
+      ctx.fillStyle = '#1d2747';
+      ctx.beginPath(); ctx.moveTo(-28, -46); ctx.lineTo(0, -60); ctx.lineTo(28, -46); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#ffbe2e'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(22, -46); ctx.lineTo(26, -30); ctx.stroke();
+    } else if (pet.accessory === 'explorer-goggles') {
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#1d2747'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(-14, -36, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, -36, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    } else if (pet.accessory === 'rainbow-bow') {
+      ctx.fillStyle = '#ff6b4a';
+      ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(-16, -54); ctx.lineTo(-14, -36); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(16, -54); ctx.lineTo(14, -36); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffbe2e'; ctx.beginPath(); ctx.arc(0, -44, 5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = '#5b50e6';
+      ctx.beginPath(); ctx.roundRect(-28, 34, 56, 11, 6); ctx.fill();
+      ctx.fillStyle = '#ffbe2e'; ctx.beginPath(); ctx.arc(0, 39, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 关联的 60 精灵小伙伴在旁伴飞！
+    if (pet.linkedSpriteId && window.PlayLearnSpriteArt && typeof window.PlayLearnSpriteArt.drawSpriteOnCanvas === 'function') {
+      window.PlayLearnSpriteArt.drawSpriteOnCanvas(ctx, cx - 110, cy - 16, 22, pet.linkedSpriteId, Math.min(3, Math.max(1, formInfo.form)), t);
+    }
+
+    // 顶部柔和成长形态胶囊
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.beginPath(); ctx.roundRect(cx - 102, 10, 204, 26, 13); ctx.fill();
+    ctx.font = '800 12px "PingFang SC", system-ui, sans-serif';
+    ctx.fillStyle = '#1d2747';
     ctx.textAlign = 'center';
-    ctx.fillText(accIcons[pet.accessory] || '✨', cx, cy - 52);
-
-    // 形态徽章
-    ctx.font = '900 13px sans-serif';
-    ctx.fillStyle = '#202b4c';
-    ctx.fillText(`${formInfo.badge} ${formInfo.title} · Lv.${pet.level}`, cx, 24);
+    ctx.fillText(`${formInfo.title} · Lv.${pet.level}`, cx, 27);
   }
 
   function renderUI() {

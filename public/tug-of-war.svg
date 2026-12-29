@@ -1,26 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs>
-    <linearGradient id="tugbg" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#d8ecff"/>
-      <stop offset="50%" stop-color="#fffbef"/>
-      <stop offset="100%" stop-color="#ffe1e1"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="亲子知识拔河">
+<defs>
+    <linearGradient id="tw-l" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="50%" stop-color="#ffffff"/><stop offset="100%" stop-color="#ffedd5"/></linearGradient>
   </defs>
-  <rect width="320" height="180" rx="18" fill="url(#tugbg)"/>
-  <!-- Center line -->
-  <line x1="160" y1="24" x2="160" y2="156" stroke="#202b4c" stroke-width="3" stroke-dasharray="6 6" opacity=".4"/>
-  <!-- Rope -->
-  <line x1="56" y1="104" x2="264" y2="104" stroke="#c98b3c" stroke-width="10" stroke-linecap="round"/>
-  <line x1="56" y1="104" x2="264" y2="104" stroke="#202b4c" stroke-width="3" stroke-dasharray="10 8" opacity=".5"/>
-  <!-- Red ribbon -->
-  <polygon points="160,104 150,130 160,122 170,130" fill="#ff5c5c" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Blue character -->
-  <circle cx="72" cy="78" r="22" fill="#4c8bf5" stroke="#202b4c" stroke-width="4"/>
-  <text x="72" y="85" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="900" fill="#fff">1年级</text>
-  <!-- Red character -->
-  <circle cx="248" cy="78" r="22" fill="#ff6b6b" stroke="#202b4c" stroke-width="4"/>
-  <text x="248" y="85" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="900" fill="#fff">6年级</text>
-  <!-- VS badge -->
-  <circle cx="160" cy="54" r="18" fill="#ffce53" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="160" y="60" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="900" fill="#202b4c">VS</text>
+  <rect width="640" height="360" fill="url(#tw-l)"/>
+  <!-- Stadium Floor -->
+  <rect x="0" y="254" width="640" height="106" fill="#86efac"/>
+  <line x1="320" y1="254" x2="320" y2="360" stroke="#ffffff" stroke-width="8" stroke-dasharray="14 10"/>
+  <!-- Taut Braided Golden Rope -->
+  <line x1="66" y1="204" x2="574" y2="204" stroke="#b45309" stroke-width="18" stroke-linecap="round"/>
+  <line x1="66" y1="204" x2="574" y2="204" stroke="#ffbe2e" stroke-width="12" stroke-dasharray="16 12" stroke-linecap="round"/>
+  <!-- Center Red Ribbon Marker -->
+  <g transform="translate(320 204)">
+    <rect x="-12" y="-14" width="24" height="28" rx="6" fill="#ef4444"/>
+    <polygon points="-10,14 -20,58 -2,44" fill="#ef4444"/><polygon points="10,14 20,58 2,44" fill="#dc2626"/>
+  </g>
+  <!-- Left Child Team Mascot Pulling Left -->
+  <g transform="translate(132 146) rotate(-14)">
+    <rect x="-26" y="34" width="52" height="62" rx="18" fill="#3b82f6"/>
+    <circle cx="0" cy="12" r="28" fill="#fde68a"/>
+    <path d="M-26 6 Q0 -20 26 6 Z" fill="#2563eb"/>
+    <circle cx="8" cy="12" r="4" fill="#1d2747"/>
+  </g>
+  <!-- Right Parent Team Mascot Pulling Right -->
+  <g transform="translate(508 134) rotate(14)">
+    <rect x="-32" y="36" width="64" height="74" rx="20" fill="#ff6b4a"/>
+    <circle cx="0" cy="10" r="32" fill="#fde68a"/>
+    <path d="M-30 2 Q0 -24 30 2 Z" fill="#7c2d12"/>
+    <circle cx="-10" cy="10" r="4.5" fill="#1d2747"/>
+  </g>
+  <!-- Motion Tension Lines -->
+  <g stroke="#5b50e6" stroke-width="5" stroke-linecap="round">
+    <line x1="254" y1="126" x2="226" y2="126"/><line x1="264" y1="146" x2="238" y2="146"/>
+    <line x1="386" y1="126" x2="414" y2="126"/><line x1="376" y1="146" x2="402" y2="146"/>
+  </g>
 </svg>

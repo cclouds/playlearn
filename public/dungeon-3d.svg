@@ -1,23 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2b2054"/>
-      <stop offset="100%" stop-color="#141b32"/>
-    </linearGradient>
-    <linearGradient id="torch" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fff4a3"/>
-      <stop offset="100%" stop-color="#f97316"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="3D地牢大冒险">
+<defs>
+    <linearGradient id="dg-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#121026"/><stop offset="100%" stop-color="#291d46"/></linearGradient>
+    <radialGradient id="dg-torch" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fef08a"/><stop offset="45%" stop-color="#f97316" stop-opacity=".65"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></radialGradient>
+    <radialGradient id="dg-portal" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#c4b5fd"/><stop offset="55%" stop-color="#7c3aed" stop-opacity=".6"/><stop offset="100%" stop-color="#4c1d95" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#bg)" stroke="#202b4c" stroke-width="5"/>
-  <polygon points="18,98 64,74 110,98 64,116" fill="#475569" stroke="#1e293b" stroke-width="3"/>
-  <polygon points="22,42 64,22 106,42 106,86 64,70 22,86" fill="#334155" stroke="#1e293b" stroke-width="3"/>
-  <path d="M52,86 L52,54 Q64,42 76,54 L76,86 Z" fill="#0f172a" stroke="#94a3b8" stroke-width="3"/>
-  <circle cx="64" cy="64" r="10" fill="#7fe4cd" opacity="0.85"/>
-  <path d="M36,68 L44,68 L42,84 L38,84 Z" fill="#78350f"/>
-  <path d="M40,52 Q48,60 40,68 Q32,60 40,52 Z" fill="url(#torch)"/>
-  <path d="M84,68 L92,68 L90,84 L86,84 Z" fill="#78350f"/>
-  <path d="M88,52 Q96,60 88,68 Q80,60 88,52 Z" fill="url(#torch)"/>
-  <path d="M56,95 L72,79 L77,84 L61,100 Z" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
-  <circle cx="94" cy="36" r="9" fill="#c4b5fd" stroke="#202b4c" stroke-width="2.5"/>
+  <rect width="640" height="360" fill="url(#dg-bg)"/>
+  <!-- Perspective Stone Corridor -->
+  <polygon points="0,0 165,72 165,246 0,360" fill="#2c3352"/>
+  <polygon points="640,0 475,72 475,246 640,360" fill="#232944"/>
+  <polygon points="165,246 475,246 640,360 0,360" fill="#333c5e"/>
+  <polygon points="165,72 475,72 475,246 165,246" fill="#1a1736"/>
+  <!-- Floor Flagstones Perspective -->
+  <g stroke="#1b2038" stroke-width="2.5" opacity=".75">
+    <line x1="120" y1="276" x2="520" y2="276"/><line x1="65" y1="314" x2="575" y2="314"/>
+    <line x1="255" y1="246" x2="185" y2="360"/><line x1="320" y1="246" x2="320" y2="360"/><line x1="385" y1="246" x2="455" y2="360"/>
+  </g>
+  <!-- Secret Cracked Purple Rune Wall (Left) -->
+  <path d="M52 145 L72 178 L58 205 L82 232" stroke="#c084fc" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M72 178 L98 188" stroke="#e9d5ff" stroke-width="3" stroke-linecap="round"/>
+  <!-- Torches -->
+  <circle cx="132" cy="140" r="68" fill="url(#dg-torch)"/>
+  <circle cx="508" cy="140" r="68" fill="url(#dg-torch)"/>
+  <rect x="128" y="148" width="8" height="28" rx="3" fill="#78350f"/><path d="M132 120 Q144 136 132 150 Q120 136 132 120 Z" fill="#fde047"/>
+  <rect x="504" y="148" width="8" height="28" rx="3" fill="#78350f"/><path d="M508 120 Q520 136 508 150 Q496 136 508 120 Z" fill="#fde047"/>
+  <!-- Boss Portal Arch -->
+  <circle cx="320" cy="158" r="95" fill="url(#dg-portal)"/>
+  <path d="M238 246 L238 148 A82 78 0 0 1 402 148 L402 246 Z" fill="#312e81" stroke="#6366f1" stroke-width="5"/>
+  <!-- Horned Crystal Boss -->
+  <g transform="translate(262 110)">
+    <polygon points="18,32 0,0 38,22" fill="#f59e0b"/><polygon points="98,32 116,0 78,22" fill="#f59e0b"/>
+    <ellipse cx="58" cy="64" rx="46" ry="42" fill="#dc2626"/>
+    <ellipse cx="58" cy="68" rx="34" ry="26" fill="#ef4444"/>
+    <polygon points="34,54 50,62 36,68" fill="#fef08a"/><polygon points="82,54 66,62 80,68" fill="#fef08a"/>
+    <path d="M38 84 Q58 76 78 84" stroke="#450a0a" stroke-width="5" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- 3D Golden Treasure Chest -->
+  <g transform="translate(454 252)">
+    <ellipse cx="44" cy="58" rx="44" ry="12" fill="#0f172a" opacity=".55"/>
+    <rect x="8" y="22" width="72" height="34" rx="6" fill="#b45309"/>
+    <path d="M6 24 Q44 0 82 24 Z" fill="#f59e0b"/>
+    <rect x="8" y="20" width="72" height="7" fill="#fde047"/>
+    <rect x="38" y="24" width="12" height="14" rx="3" fill="#fef08a"/>
+  </g>
+  <!-- Armored Hero with Glowing Blade & Shield -->
+  <g transform="translate(148 205)">
+    <ellipse cx="42" cy="112" rx="38" ry="11" fill="#0f172a" opacity=".5"/>
+    <path d="M18 46 Q4 82 14 106 L58 100 L52 44 Z" fill="#4f46e5"/>
+    <rect x="26" y="42" width="34" height="46" rx="12" fill="#38bdf8"/>
+    <circle cx="43" cy="24" r="19" fill="#e2e8f0"/>
+    <rect x="30" y="18" width="28" height="9" rx="4" fill="#1e293b"/>
+    <circle cx="40" cy="22" r="2.5" fill="#7fe4cd"/><circle cx="50" cy="22" r="2.5" fill="#7fe4cd"/>
+    <!-- Glowing Sword -->
+    <path d="M68 58 L128 8 L136 16 L76 66 Z" fill="#fef08a"/>
+    <path d="M74 62 L132 12" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+    <rect x="58" y="54" width="20" height="7" rx="3" transform="rotate(42 68 58)" fill="#f59e0b"/>
+    <!-- Shield -->
+    <path d="M6 48 L30 48 L30 76 Q18 92 6 76 Z" fill="#ffbe2e" stroke="#fff" stroke-width="3"/>
+  </g>
 </svg>

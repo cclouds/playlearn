@@ -1,32 +1,63 @@
-/* PlayLearn V5.9 · 全站统一设计语言、弹窗组件、奖励动效、减弱动画与 iPad/横竖屏体验 */
+/* PlayLearn V7.1–V8.0 · 全新柔和立体设计系统、圆润清晰大字号、短中文控件、弹窗、奖励反馈与护眼动效 */
 :root {
-  --pl-bg: #fffbef;
-  --pl-bg-dot: #e5e1d5;
+  /* 主视觉调色盘：明快童趣主机风（低硬黑框噪音，高可读对比） */
+  --pl-bg: #f6f8ff;
+  --pl-bg-warm: #fffcf5;
+  --pl-bg-dot: rgba(91, 80, 230, 0.08);
   --pl-surface: #ffffff;
-  --pl-surface-soft: #faf7ed;
-  --pl-ink: #202b4c;
-  --pl-muted: #51607a;
-  --pl-border: #202b4c;
-  --pl-border-soft: #e4dec9;
-  --pl-primary: #6651ce;
-  --pl-primary-soft: #ede7ff;
-  --pl-gold: #ffce53;
-  --pl-gold-hover: #ffd975;
-  --pl-mint: #7fe4cd;
-  --pl-mint-ink: #115e54;
-  --pl-coral: #e85d3f;
-  --pl-sky: #a5d8ff;
+  --pl-surface-soft: #f4f6fc;
+  --pl-surface-warm: #fff8ea;
+  --pl-ink: #1d2747;
+  --pl-ink-strong: #131b35;
+  --pl-muted: #5a6887;
+  --pl-border: rgba(29, 39, 71, 0.14);
+  --pl-border-strong: rgba(29, 39, 71, 0.24);
+  --pl-border-soft: rgba(29, 39, 71, 0.09);
+
+  /* 品牌强调色 */
+  --pl-primary: #5b50e6;
+  --pl-primary-hover: #4a3fd4;
+  --pl-primary-deep: #3b31ad;
+  --pl-primary-soft: #eeecff;
+  --pl-gold: #ffbe2e;
+  --pl-gold-hover: #ffca52;
+  --pl-gold-deep: #d28a00;
+  --pl-gold-soft: #fff4d4;
+  --pl-mint: #1fc79a;
+  --pl-mint-deep: #118c6c;
+  --pl-mint-soft: #e2faf2;
+  --pl-mint-ink: #0f6853;
+  --pl-coral: #ff6b4a;
+  --pl-coral-deep: #cc4425;
+  --pl-coral-soft: #ffece7;
+  --pl-sky: #3ca7ff;
+  --pl-sky-soft: #e7f5ff;
+
+  /* 圆角与柔和立体阴影 */
+  --pl-radius-xl: 28px;
   --pl-radius-card: 22px;
   --pl-radius-btn: 16px;
-  --pl-shadow-hard: 0 5px #202b4c;
-  --pl-shadow-sm: 0 3px #202b4c;
-  --pl-font: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --pl-radius-sm: 12px;
+  --pl-shadow-card: 0 2px 0 rgba(29, 39, 71, 0.06), 0 10px 26px rgba(29, 39, 71, 0.07);
+  --pl-shadow-hard: 0 4px 0 rgba(29, 39, 71, 0.11), 0 10px 24px rgba(29, 39, 71, 0.08);
+  --pl-shadow-sm: 0 2px 0 rgba(29, 39, 71, 0.1), 0 4px 12px rgba(29, 39, 71, 0.06);
+  --pl-shadow-pop: 0 16px 40px rgba(20, 29, 64, 0.18);
+
+  --pl-font: "SF Pro Rounded", "PingFang SC", "Hiragino Maru Gothic ProN", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --pl-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [hidden] {
   display: none !important;
 }
 
+.pl-ico {
+  display: inline-block;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
+}
+
+/* 顶部栏（轻盈通透，支持各游戏自定义主题） */
 .pl-topbar {
   position: sticky;
   top: 0;
@@ -36,10 +67,12 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 16px;
-  background: rgba(255, 251, 239, 0.94);
-  backdrop-filter: blur(8px);
-  border-bottom: 2.5px solid var(--pl-border);
+  padding: 9px 16px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1.5px solid var(--pl-border);
+  box-shadow: 0 4px 16px rgba(29, 39, 71, 0.05);
 }
 
 .pl-topbar-left,
@@ -51,112 +84,152 @@
 }
 
 .pl-brand-title {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 900;
-  color: var(--pl-ink);
+  color: var(--pl-ink-strong);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
+  letter-spacing: -0.02em;
 }
 
+/* 柔和立体主次按钮 */
 .pl-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   font: inherit;
   font-size: 14px;
   font-weight: 800;
   color: var(--pl-ink);
   background: var(--pl-surface);
-  border: 2px solid var(--pl-border);
+  border: 1.5px solid var(--pl-border-strong);
   border-radius: var(--pl-radius-btn);
-  padding: 7px 14px;
+  padding: 8px 15px;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 2px var(--pl-border);
-  transition: transform 0.12s ease, background 0.12s ease;
+  box-shadow: 0 3px 0 rgba(29, 39, 71, 0.12), 0 4px 12px rgba(29, 39, 71, 0.06);
+  transition: transform 0.14s var(--pl-ease), background 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
 }
 
 .pl-btn:hover,
 .pl-btn:focus-visible {
-  background: #fff4d2;
+  background: #f8faff;
+  border-color: var(--pl-primary);
   transform: translateY(-1px);
   outline: none;
 }
 
 .pl-btn:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px var(--pl-border);
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 rgba(29, 39, 71, 0.14);
 }
 
 .pl-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
 .pl-btn-primary {
-  background: var(--pl-gold);
+  background: linear-gradient(180deg, #ffd257, #ffb627);
+  border-color: #d68e00;
+  color: #3d2400;
+  box-shadow: 0 4px 0 #d68e00, 0 8px 18px rgba(255, 182, 39, 0.3);
 }
 
-.pl-btn-primary:hover {
-  background: var(--pl-gold-hover);
+.pl-btn-primary:hover,
+.pl-btn-primary:focus-visible {
+  background: linear-gradient(180deg, #ffda72, #ffc142);
+  border-color: #c27f00;
+  color: #3d2400;
 }
 
 .pl-btn-mint {
-  background: var(--pl-mint);
+  background: linear-gradient(180deg, #3ee0b4, #1fc79a);
+  border-color: #118c6c;
+  color: #063b2d;
+  box-shadow: 0 4px 0 #118c6c, 0 8px 18px rgba(31, 199, 154, 0.26);
+}
+
+.pl-btn-mint:hover,
+.pl-btn-mint:focus-visible {
+  background: linear-gradient(180deg, #56e8c0, #2cd1a4);
+  border-color: #0f7a5e;
+  color: #063b2d;
 }
 
 .pl-btn-purple {
-  background: var(--pl-primary);
-  color: #fff;
+  background: linear-gradient(180deg, #6e64f4, #5b50e6);
+  border-color: #3b31ad;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #3b31ad, 0 8px 18px rgba(91, 80, 230, 0.28);
 }
 
-.pl-btn-purple:hover {
-  background: #5540bd;
-  color: #fff;
+.pl-btn-purple:hover,
+.pl-btn-purple:focus-visible {
+  background: linear-gradient(180deg, #7c73f8, #6358ec);
+  border-color: #32289a;
+  color: #ffffff;
 }
 
 .pl-btn-coral {
-  background: #ffe7e1;
-  color: #b43419;
+  background: linear-gradient(180deg, #ff8569, #ff6b4a);
+  border-color: #c74122;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #c74122, 0 8px 16px rgba(255, 107, 74, 0.24);
+}
+
+.pl-btn-coral:hover,
+.pl-btn-coral:focus-visible {
+  background: linear-gradient(180deg, #ff947c, #ff785a);
+  color: #ffffff;
+}
+
+.pl-btn-ghost {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: var(--pl-border);
+  box-shadow: none;
 }
 
 .pl-btn-sm {
-  font-size: 12px;
-  padding: 5px 11px;
-  border-radius: 12px;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 13px;
 }
 
+/* 克制轻盈的胶囊标签 */
 .pl-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
+  gap: 5px;
+  padding: 4px 11px;
   border-radius: 999px;
-  border: 2px solid var(--pl-border);
-  background: var(--pl-surface);
+  border: 1px solid var(--pl-border);
+  background: var(--pl-surface-soft);
   font-size: 12px;
   font-weight: 800;
   color: var(--pl-ink);
 }
 
-.pl-pill-gold { background: #fff0be; color: #7c4700; }
-.pl-pill-mint { background: #e2faf3; color: #115e54; }
-.pl-pill-purple { background: var(--pl-primary-soft); color: #432ea3; }
+.pl-pill-gold { background: var(--pl-gold-soft); border-color: rgba(214, 142, 0, 0.25); color: #7c4900; }
+.pl-pill-mint { background: var(--pl-mint-soft); border-color: rgba(17, 140, 108, 0.24); color: var(--pl-mint-ink); }
+.pl-pill-purple { background: var(--pl-primary-soft); border-color: rgba(91, 80, 230, 0.22); color: #4034b8; }
 
+/* 柔和卡片容器 */
 .pl-card {
   background: var(--pl-surface);
-  border: 2.5px solid var(--pl-border);
+  border: 1.5px solid var(--pl-border);
   border-radius: var(--pl-radius-card);
-  box-shadow: var(--pl-shadow-hard);
+  box-shadow: var(--pl-shadow-card);
   padding: 16px;
 }
 
 .pl-card-soft {
   background: var(--pl-surface-soft);
-  border: 2px solid var(--pl-border-soft);
+  border: 1.5px solid var(--pl-border-soft);
   border-radius: 16px;
   padding: 12px 14px;
 }
@@ -173,26 +246,32 @@
   font-weight: 800;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 2px solid var(--pl-border-soft);
+  border: 1.5px solid var(--pl-border);
   background: var(--pl-surface);
   color: var(--pl-muted);
   cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pl-tab:hover {
+  border-color: var(--pl-primary);
+  color: var(--pl-ink);
 }
 
 .pl-tab.is-active {
-  border-color: var(--pl-border);
+  border-color: var(--pl-primary-deep);
   background: var(--pl-primary);
   color: #fff;
-  box-shadow: 0 3px var(--pl-border);
+  box-shadow: 0 3px 0 var(--pl-primary-deep);
 }
 
-/* 奖励弹窗 / Toast 与彩带庆典层 */
+/* V7.9 奖励弹窗 / Toast、金币飞入与柔和彩带庆典 */
 .pl-toast-host {
   position: fixed;
-  top: calc(14px + var(--pl-safe-top, 0px));
+  top: calc(16px + var(--pl-safe-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 1200;
+  z-index: 1400;
   display: grid;
   gap: 8px;
   pointer-events: none;
@@ -203,34 +282,53 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 16px;
+  padding: 12px 16px;
   border-radius: 18px;
-  border: 2.5px solid var(--pl-border);
-  background: #fffdf4;
-  color: var(--pl-ink);
-  box-shadow: 0 5px var(--pl-border);
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  color: var(--pl-ink-strong);
+  box-shadow: 0 4px 0 rgba(29, 39, 71, 0.08), 0 14px 30px rgba(20, 29, 64, 0.16);
   font-weight: 800;
   font-size: 14px;
-  animation: plToastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: plToastIn 0.28s var(--pl-ease);
 }
 
 .pl-toast.is-reward {
-  background: linear-gradient(135deg, #fff5c4, #e7fbf4);
+  background: linear-gradient(135deg, #fff8dc, #e4fcf4);
+  border-color: rgba(214, 142, 0, 0.35);
 }
 
 .pl-toast.is-error {
-  background: #fff0ec;
-  border-color: #c0392b;
-  color: #9e2a1d;
+  background: #fff2ef;
+  border-color: rgba(204, 68, 37, 0.4);
+  color: #a12914;
+}
+
+.pl-toast.is-out {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .pl-toast-icon {
-  font-size: 22px;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(91, 80, 230, 0.1);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
   line-height: 1;
 }
 
+.pl-toast.is-reward .pl-toast-icon {
+  background: rgba(255, 190, 46, 0.28);
+}
+
 @keyframes plToastIn {
-  from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  from { opacity: 0; transform: translateY(-12px) scale(0.94); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -238,7 +336,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 1190;
+  z-index: 1390;
   overflow: hidden;
 }
 
@@ -246,14 +344,44 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
-  border: 1.5px solid #202b4c;
-  animation: plConfettiFall 1.1s ease-out forwards;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(29, 39, 71, 0.18);
+  animation: plConfettiFall 1.15s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 
 @keyframes plConfettiFall {
   0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
-  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 160px)) rotate(320deg) scale(0.5); }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 170px)) rotate(340deg) scale(0.45); }
+}
+
+/* V7.9 页面转场轻入场与加载条 */
+@keyframes plPageEnter {
+  from { opacity: 0.01; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+body.pl-entering main {
+  animation: plPageEnter 0.28s var(--pl-ease) both;
+}
+
+.pl-nav-loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2000;
+  background: linear-gradient(90deg, #5b50e6, #1fc79a, #ffbe2e);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.35s var(--pl-ease), opacity 0.2s ease;
+}
+
+.pl-nav-loader.is-active {
+  opacity: 1;
+  transform: scaleX(0.82);
 }
 
 /* 减弱动画模式：系统偏好或家长/玩家手动开关均完全生效 */
@@ -275,11 +403,12 @@ html[data-reduced-motion="1"] *::after {
   scroll-behavior: auto !important;
 }
 
-html[data-reduced-motion="1"] .pl-confetti-layer {
+html[data-reduced-motion="1"] .pl-confetti-layer,
+html[data-reduced-motion="1"] .pl-evo-overlay-burst {
   display: none !important;
 }
 
-/* iPad 横竖屏与触控优化 */
+/* 触控热区优化 */
 @media (pointer: coarse) {
   .pl-btn,
   .pl-tab {
@@ -291,14 +420,10 @@ html[data-reduced-motion="1"] .pl-confetti-layer {
 }
 
 @media (max-width: 720px) {
-  [hidden] {
-  display: none !important;
-}
-
-.pl-topbar {
-    padding: 8px 10px;
+  .pl-topbar {
+    padding: 7px 10px;
   }
   .pl-brand-title {
-    font-size: 16px;
+    font-size: 15px;
   }
 }

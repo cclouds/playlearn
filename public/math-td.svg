@@ -1,8 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <rect width="320" height="180" rx="18" fill="#a5dc86"/>
-  <path d="M18 55 H250 V120 H70 V155 H302" fill="none" stroke="#e9d8a6" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
-  <circle cx="110" cy="90" r="20" fill="#fff" stroke="#202b4c" stroke-width="3.5"/><text x="110" y="98" text-anchor="middle" font-size="20">🏹</text>
-  <circle cx="200" cy="90" r="20" fill="#fff" stroke="#202b4c" stroke-width="3.5"/><text x="200" y="98" text-anchor="middle" font-size="20">📐</text>
-  <text x="275" y="162" text-anchor="middle" font-size="26">🏰</text>
-  <text x="45" y="63" text-anchor="middle" font-size="24">🦖</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="数学塔防">
+<defs>
+    <linearGradient id="mt-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#22c55e"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#mt-bg)"/>
+  <!-- Winding Defense Road -->
+  <path d="M-20 264 Q140 264 166 174 T364 148 T526 238 L660 238" fill="none" stroke="#fef3c7" stroke-width="58" stroke-linecap="round"/>
+  <path d="M-20 264 Q140 264 166 174 T364 148 T526 238 L660 238" fill="none" stroke="#fde68a" stroke-width="44" stroke-linecap="round"/>
+  <!-- Left Plus/Multiply Crystal Tower -->
+  <g transform="translate(88 68)">
+    <ellipse cx="44" cy="118" rx="42" ry="14" fill="#14532d" opacity=".3"/>
+    <rect x="16" y="44" width="56" height="72" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="4"/>
+    <polygon points="8,48 44,6 80,48" fill="#5b50e6"/>
+    <circle cx="44" cy="80" r="18" fill="#ffbe2e"/>
+    <path d="M36 80 H52 M44 72 V88" stroke="#1d2747" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <!-- Center-Bottom Geometry Tower -->
+  <g transform="translate(274 206)">
+    <ellipse cx="42" cy="108" rx="40" ry="13" fill="#14532d" opacity=".3"/>
+    <rect x="14" y="34" width="56" height="70" rx="10" fill="#ecfdf5" stroke="#0d9488" stroke-width="4"/>
+    <polygon points="6,38 42,0 78,38" fill="#1fc79a"/>
+    <polygon points="42,52 58,82 26,82" fill="#38bdf8"/>
+  </g>
+  <!-- Laser Beams hitting Slime Enemies -->
+  <line x1="168" y1="112" x2="366" y2="148" stroke="#ffbe2e" stroke-width="7" stroke-linecap="round"/>
+  <line x1="316" y1="224" x2="366" y2="156" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="366" cy="150" r="24" fill="#fef08a" opacity=".65"/>
+  <!-- Marching Cube Slimes -->
+  <g transform="translate(342 126)">
+    <rect width="48" height="44" rx="14" fill="#ff6b4a" stroke="#991b1b" stroke-width="3.5"/>
+    <circle cx="16" cy="18" r="4" fill="#fff"/><circle cx="32" cy="18" r="4" fill="#fff"/>
+  </g>
+  <g transform="translate(468 206)">
+    <rect width="52" height="48" rx="16" fill="#a855f7" stroke="#581c87" stroke-width="3.5"/>
+    <circle cx="18" cy="20" r="4.5" fill="#fff"/><circle cx="34" cy="20" r="4.5" fill="#fff"/>
+  </g>
+  <!-- Goal Castle Gate Right -->
+  <g transform="translate(556 146)">
+    <rect x="0" y="28" width="66" height="114" rx="10" fill="#f8fafc" stroke="#1d2747" stroke-width="4"/>
+    <path d="M16 142 V96 A17 17 0 0 1 50 96 V142 Z" fill="#5b50e6"/>
+  </g>
 </svg>

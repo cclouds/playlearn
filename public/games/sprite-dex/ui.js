@@ -1,12 +1,20 @@
 /* PlayLearn V4.1 · 精灵捕捉与进化界面交互 */
 (function () {
   const Sprites = window.PlayLearnSprites60;
+  const SpriteArt = window.PlayLearnSpriteArt;
   const Audio = window.PlayLearnAudio;
   const engine = new window.SpriteDexEngine();
   let currentTab = 'capture';
   let captureMsg = '';
   let captureErr = false;
   let battleMsg = '';
+
+  function spriteGraphic(id, stage, size, fallbackEmoji) {
+    if (SpriteArt && typeof SpriteArt.renderSpriteSvg === 'function') {
+      return SpriteArt.renderSpriteSvg(id, { stage: stage || 1, size: size || 72, animate: true });
+    }
+    return `<span>${fallbackEmoji || '🐾'}</span>`;
+  }
 
   function esc(t) {
     return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -41,8 +49,8 @@
     if (st.activePartner) {
       const p = st.activePartner;
       partnerBox.innerHTML = `
-        <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:40px">${p.displayEmoji}</span>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="display:inline-flex;align-items:center">${spriteGraphic(p.id, p.ownedEntry.stage, 64, p.displayEmoji)}</span>
           <div>
             <strong>${esc(p.displayName)}</strong>（${esc(p.elementName)} · Lv.${p.ownedEntry.level} · 战力 ${p.power}）
             <div style="font-size:12px;color:#5a6585">技能：${esc(p.skillName)} Lv.${p.ownedEntry.skillLevel} · 已自动跟随你探索学习小岛、精灵岛与大世界！</div>
@@ -67,7 +75,7 @@
       <div class="encounter-box">
         <div class="sprite-stage">
           <span class="rarity-tag" style="color:${rar.color};background:${rar.bg}">${esc(rar.label)} · ${esc(sp.elementName)}</span>
-          <div class="sprite-big-emoji">${sp.emoji}</div>
+          <div class="sprite-big-emoji" style="margin:6px auto">${spriteGraphic(sp.id, 1, 112, sp.emoji)}</div>
           <strong style="font-size:18px">${esc(sp.name)}</strong>
           <p style="font-size:12px;color:#5a6585;margin:6px 0">${esc(sp.lore)}</p>
           <div class="stat-chip">收服进度：${enc.hitsDone} / ${enc.hitsNeeded} 题</div>
@@ -140,7 +148,7 @@
             <span class="rarity-tag" style="color:${rar.color};background:${rar.bg}">${esc(rar.label)}</span>
             <small style="font-weight:800">${esc(e.elementName)}</small>
           </div>
-          <div class="sprite-card-ico">${e.displayEmoji}</div>
+          <div class="sprite-card-ico" style="min-height:84px;display:grid;place-items:center">${spriteGraphic(e.id, o ? o.stage : 1, 82, e.displayEmoji)}</div>
           <strong>${e.owned ? esc(e.displayName) : '？？？ · ' + esc(e.name)}</strong>
           <div style="font-size:12px;color:#5a6585">${esc(e.lore)}</div>
           ${o
@@ -185,9 +193,22 @@
     });
     grid.querySelectorAll('[data-evolve]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const res = engine.evolveSprite(btn.dataset.evolve);
-        if (res.ok && Audio) Audio.play('victory');
-        showCodexMsg(res.ok ? `🎉 进化成功！新形态「${res.newName}」${res.newEmoji}，战力飙升至 ${res.power}！` : res.reason, !res.ok);
+        const sid = btn.dataset.evolve;
+        const prevEntry = st.entries.find(item => item.id === sid);
+        const res = engine.evolveSprite(sid);
+        if (res.ok) {
+          if (Audio) Audio.play('victory');
+          if (SpriteArt && typeof SpriteArt.playEvolutionEffect === 'function') {
+            SpriteArt.playEvolutionEffect({
+              spriteId: sid,
+              newStage: (res.ownedEntry && res.ownedEntry.stage) || 2,
+              oldName: prevEntry ? prevEntry.displayName : '',
+              newName: res.newName,
+              subtitle: `战力飙升至 ${res.power}！全新进化形态已同步至全站！`
+            });
+          }
+        }
+        showCodexMsg(res.ok ? `进化成功！新形态「${res.newName}」，战力飙升至 ${res.power}！` : res.reason, !res.ok);
         renderAll();
       });
     });

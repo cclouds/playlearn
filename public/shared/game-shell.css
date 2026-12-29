@@ -1,0 +1,308 @@
+/* PlayLearn V7.4 & V7.7 · 全站统一沉浸式全屏壳层、按需抽屉、统一暂停菜单与结算界面 */
+
+/* 顶部/角落统一主机悬浮控制胶囊（远离底部摇杆与双人触控区） */
+.pl-shell-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pl-shell-bar.is-floating {
+  position: fixed;
+  top: calc(10px + var(--pl-safe-top, 0px));
+  right: calc(10px + var(--pl-safe-right, 0px));
+  z-index: 960;
+  padding: 5px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  box-shadow: 0 4px 16px rgba(20, 29, 64, 0.14);
+}
+
+.pl-shell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  min-height: 34px !important;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  background: #ffffff;
+  color: #1d2747;
+  font: 800 12px/1 var(--pl-font, "PingFang SC", system-ui, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(29, 39, 71, 0.09);
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.pl-shell-btn:hover,
+.pl-shell-btn:focus-visible {
+  background: #f5f3ff;
+  border-color: #5b50e6;
+  outline: none;
+}
+
+.pl-shell-btn.is-primary {
+  background: #5b50e6;
+  border-color: #3b31ad;
+  color: #ffffff;
+}
+
+.pl-shell-btn.is-pulse {
+  background: #ffbe2e;
+  border-color: #d68e00;
+  color: #3d2400;
+}
+
+/* ================= 沉浸式全屏回退模式（适配不支持 Fullscreen API 的 iOS Safari / 移动端） ================= */
+body[data-pl-immersive="1"] {
+  overflow: hidden;
+  height: 100dvh;
+}
+
+body[data-pl-immersive="1"] > header,
+body[data-pl-immersive="1"] .pl-topbar,
+body[data-pl-immersive="1"] .topbar,
+body[data-pl-immersive="1"] .class-bar,
+body[data-pl-immersive="1"] .stage-footer,
+body[data-pl-immersive="1"] .landmark-strip {
+  display: none !important;
+}
+
+body[data-pl-immersive="1"] main {
+  max-width: 100% !important;
+  width: 100% !important;
+  height: 100dvh;
+  padding: calc(4px + var(--pl-safe-top, 0px)) calc(6px + var(--pl-safe-right, 0px)) calc(6px + var(--pl-safe-bottom, 0px)) calc(6px + var(--pl-safe-left, 0px)) !important;
+  margin: 0 !important;
+  overflow: auto;
+}
+
+body[data-pl-immersive="1"] .stage-card {
+  height: 100%;
+  border-radius: 16px;
+  padding: 8px;
+}
+
+body[data-pl-immersive="1"] .w3d-canvas-wrap,
+body[data-pl-immersive="1"] .canvas-wrap {
+  height: calc(100dvh - 76px - var(--pl-safe-top, 0px) - var(--pl-safe-bottom, 0px));
+}
+
+body[data-pl-immersive="1"] #world3d-canvas,
+body[data-pl-immersive="1"] #dungeon-canvas {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto !important;
+}
+
+/* ================= 按需展开侧边抽屉（地图 / 设置 / 任务 / 背包） ================= */
+.pl-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: none;
+}
+
+body.pl-drawer-open .pl-drawer-backdrop {
+  display: block;
+}
+
+.pl-drawer-close-row {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid rgba(29, 39, 71, 0.12);
+}
+
+.pl-drawer-close-row strong {
+  font-size: 15px;
+  font-weight: 900;
+  color: #1d2747;
+}
+
+@media (max-width: 960px) {
+  body[data-pl-has-drawer="1"] aside.pl-collapsible-side {
+    position: fixed !important;
+    top: calc(10px + var(--pl-safe-top, 0px));
+    right: calc(10px + var(--pl-safe-right, 0px));
+    bottom: calc(10px + var(--pl-safe-bottom, 0px));
+    width: min(88vw, 350px);
+    z-index: 1120;
+    background: #f8faff;
+    border: 1.5px solid rgba(29, 39, 71, 0.18);
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+    padding: 14px;
+    overflow-y: auto;
+    transform: translateX(calc(100% + 24px));
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: grid !important;
+    align-content: start;
+    gap: 12px;
+  }
+
+  body[data-pl-has-drawer="1"].pl-drawer-open aside.pl-collapsible-side {
+    transform: translateX(0);
+  }
+
+  body[data-pl-has-drawer="1"] aside.pl-collapsible-side .pl-drawer-close-row {
+    display: flex;
+  }
+}
+
+body[data-pl-immersive="1"][data-pl-has-drawer="1"] aside.pl-collapsible-side {
+  position: fixed !important;
+  top: calc(10px + var(--pl-safe-top, 0px));
+  right: calc(10px + var(--pl-safe-right, 0px));
+  bottom: calc(10px + var(--pl-safe-bottom, 0px));
+  width: min(88vw, 360px);
+  z-index: 1120;
+  background: #f8faff;
+  border: 1.5px solid rgba(29, 39, 71, 0.18);
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+  padding: 14px;
+  overflow-y: auto;
+  transform: translateX(calc(100% + 24px));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid !important;
+  align-content: start;
+  gap: 12px;
+}
+
+body[data-pl-immersive="1"][data-pl-has-drawer="1"].pl-drawer-open aside.pl-collapsible-side {
+  transform: translateX(0);
+}
+
+body[data-pl-immersive="1"][data-pl-has-drawer="1"] aside.pl-collapsible-side .pl-drawer-close-row {
+  display: flex;
+}
+
+/* 横屏紧凑手机适配（高度 <= 460px） */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pl-topbar {
+    padding: 4px 10px !important;
+  }
+  .pl-brand-title { font-size: 14px !important; }
+  .pl-shell-btn { height: 30px; min-height: 30px !important; padding: 0 9px; font-size: 11px; }
+}
+
+/* ================= 统一暂停菜单 & 结算弹窗 ================= */
+.pl-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1320;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pl-modal-card {
+  width: min(94vw, 430px);
+  background: #ffffff;
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  border-radius: 26px;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.3);
+  padding: 22px;
+  color: #1d2747;
+  font-family: var(--pl-font, "PingFang SC", system-ui, sans-serif);
+  display: grid;
+  gap: 14px;
+}
+
+.pl-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pl-modal-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.pl-modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pl-menu-actions {
+  display: grid;
+  gap: 9px;
+}
+
+.pl-menu-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pl-result-stars {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-size: 32px;
+  color: #ffbe2e;
+}
+
+.pl-result-stars .is-off {
+  color: #dbe2f0;
+}
+
+.pl-result-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+.pl-result-stat {
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: #f4f6fc;
+  text-align: center;
+}
+
+.pl-result-stat small {
+  display: block;
+  font-size: 11px;
+  color: #5a6887;
+  font-weight: 700;
+}
+
+.pl-result-stat strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: #1d2747;
+}
+
+/* 隐藏旧版容易遮挡左下角摇杆的底部胶囊（功能已全部整合进顶部统一菜单） */
+body[data-pl-shell-mounted="1"] .pl-polish-dock {
+  display: none !important;
+}
+
+@media (max-width: 560px) {
+  .pl-shell-btn .pl-shell-lbl {
+    display: none;
+  }
+  .pl-shell-btn {
+    padding: 0 9px;
+  }
+}

@@ -1,11 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c3f0ca"/><stop offset="50%" stop-color="#d4f1ff"/><stop offset="100%" stop-color="#efe0ff"/></linearGradient></defs>
-  <rect width="320" height="180" rx="18" fill="url(#g)"/>
-  <circle cx="160" cy="94" r="30" fill="#ffce53" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="160" y="104" text-anchor="middle" font-size="26">🗺️</text>
-  <circle cx="62" cy="52" r="20" fill="#fff" stroke="#2eb872" stroke-width="3.5"/><text x="62" y="59" text-anchor="middle" font-size="18">🐾</text>
-  <circle cx="258" cy="52" r="20" fill="#fff" stroke="#d9532f" stroke-width="3.5"/><text x="258" y="59" text-anchor="middle" font-size="18">🏰</text>
-  <circle cx="62" cy="134" r="20" fill="#fff" stroke="#b83b3b" stroke-width="3.5"/><text x="62" y="141" text-anchor="middle" font-size="18">📜</text>
-  <circle cx="258" cy="134" r="20" fill="#fff" stroke="#1e78c8" stroke-width="3.5"/><text x="258" y="141" text-anchor="middle" font-size="18">✈️</text>
-  <circle cx="160" cy="28" r="18" fill="#fff" stroke="#8a4ec7" stroke-width="3"/><text x="160" y="34" text-anchor="middle" font-size="16">🔬</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="开放式学习世界">
+<defs>
+    <linearGradient id="ow-sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ow-sea)"/>
+  <!-- Lush 4-Biome Fantasy Continent -->
+  <path d="M88 184 Q96 76 238 64 Q388 46 516 96 Q584 152 544 252 Q478 326 322 316 Q166 324 106 258 Z" fill="#fef08a"/>
+  <path d="M108 184 Q116 92 246 80 Q384 64 498 110 Q556 158 522 244 Q464 306 322 298 Q180 304 124 246 Z" fill="#4ade80"/>
+  <!-- Biome 1: Bamboo Grove (Top Left) -->
+  <g stroke="#15803d" stroke-width="7" stroke-linecap="round">
+    <line x1="176" y1="120" x2="176" y2="184"/><line x1="196" y1="108" x2="196" y2="178"/><line x1="216" y1="124" x2="216" y2="182"/>
+  </g>
+  <!-- Biome 2: Volcano Peak (Top Right) -->
+  <polygon points="366,184 422,94 478,184" fill="#9a3412"/>
+  <polygon points="402,126 422,94 442,126" fill="#ff6b4a"/>
+  <!-- Biome 3: Starlight Dome (Bottom Right) -->
+  <g transform="translate(384 206)">
+    <path d="M0 44 A36 34 0 0 1 72 44 Z" fill="#5b50e6"/>
+    <circle cx="36" cy="24" r="10" fill="#ffbe2e"/>
+  </g>
+  <!-- Winding Golden Adventure Trail -->
+  <path d="M178 232 Q264 180 326 208 T432 238" fill="none" stroke="#fffbeb" stroke-width="10" stroke-linecap="round" stroke-dasharray="14 10"/>
+  <!-- Traveler Pin & Compass -->
+  <circle cx="288" cy="198" r="20" fill="#ff6b4a" stroke="#fff" stroke-width="5"/>
+  <circle cx="288" cy="198" r="7" fill="#fff"/>
+  <g transform="translate(80 76)">
+    <circle cx="0" cy="0" r="34" fill="#fff" stroke="#1d2747" stroke-width="4"/>
+    <polygon points="0,-24 8,0 0,6 -8,0" fill="#ef4444"/><polygon points="0,24 8,0 0,-6 -8,0" fill="#3b82f6"/>
+  </g>
 </svg>

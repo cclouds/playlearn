@@ -1,16 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <rect width="320" height="180" rx="18" fill="#fff5e0"/>
-  <!-- Storefront -->
-  <rect x="52" y="64" width="216" height="92" rx="14" fill="#fff" stroke="#202b4c" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="小小经营家">
+<defs>
+    <linearGradient id="ls-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#ffedd5"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ls-bg)"/>
+  <!-- Charming Shopfront -->
+  <rect x="76" y="88" width="488" height="236" rx="22" fill="#ffffff" stroke="#fb923c" stroke-width="5"/>
   <!-- Striped Awning -->
-  <path d="M42 64 L56 32 H264 L278 64 Z" fill="#e85d3f" stroke="#202b4c" stroke-width="3"/>
-  <path d="M84 32 L78 64 H114 L118 32 Z M152 32 L150 64 H186 L184 32 Z M218 32 L222 64 H256 L248 32 Z" fill="#fff" stroke="#202b4c" stroke-width="2"/>
-  <!-- Display Window & Counter -->
-  <rect x="70" y="80" width="96" height="58" rx="10" fill="#dff6ff" stroke="#202b4c" stroke-width="2.5"/>
-  <circle cx="96" cy="116" r="11" fill="#e85d3f" stroke="#202b4c" stroke-width="2"/>
-  <rect x="116" y="102" width="16" height="24" rx="4" fill="#ffce53" stroke="#202b4c" stroke-width="2"/>
-  <rect x="138" y="96" width="18" height="30" rx="4" fill="#7fe4cd" stroke="#202b4c" stroke-width="2"/>
-  <!-- Cash Register / Coin -->
-  <rect x="182" y="92" width="68" height="46" rx="10" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
-  <text x="216" y="121" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="18" fill="#202b4c">¥12.5</text>
+  <g transform="translate(56 44)">
+    <rect x="0" y="0" width="528" height="62" rx="14" fill="#ff6b4a"/>
+    <g fill="#ffffff">
+      <rect x="48" y="0" width="48" height="62"/><rect x="144" y="0" width="48" height="62"/><rect x="240" y="0" width="48" height="62"/><rect x="336" y="0" width="48" height="62"/><rect x="432" y="0" width="48" height="62"/>
+    </g>
+    <path d="M0 56 Q24 78 48 56 Q72 78 96 56 Q120 78 144 56 Q168 78 192 56 Q216 78 240 56 Q264 78 288 56 Q312 78 336 56 Q360 78 384 56 Q408 78 432 56 Q456 78 480 56 Q504 78 528 56" fill="#ff6b4a"/>
+  </g>
+  <!-- Shelves with Fruit & Goods -->
+  <rect x="108" y="186" width="212" height="12" rx="6" fill="#fdba74"/>
+  <circle cx="144" cy="164" r="18" fill="#ef4444"/><rect x="142" y="138" width="5" height="10" fill="#16a34a"/>
+  <circle cx="192" cy="164" r="18" fill="#ffbe2e"/>
+  <circle cx="240" cy="164" r="18" fill="#22c55e"/>
+  <rect x="272" y="146" width="32" height="38" rx="6" fill="#38bdf8"/>
+  <!-- Counter & Cash Register -->
+  <rect x="96" y="250" width="448" height="74" rx="14" fill="#fb923c"/>
+  <g transform="translate(362 152)">
+    <rect x="12" y="34" width="126" height="64" rx="12" fill="#1fc79a"/>
+    <rect x="26" y="10" width="96" height="32" rx="8" fill="#1e293b"/>
+    <text x="74" y="32" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="18" fill="#7fe4cd">¥12.50</text>
+    <rect x="28" y="54" width="22" height="14" rx="4" fill="#fff"/><rect x="58" y="54" width="22" height="14" rx="4" fill="#fff"/><rect x="88" y="54" width="34" height="14" rx="4" fill="#ffbe2e"/>
+  </g>
+  <!-- Stacked Gold Coins -->
+  <g transform="translate(132 232)">
+    <ellipse cx="32" cy="24" rx="28" ry="10" fill="#d97706"/><ellipse cx="32" cy="16" rx="28" ry="10" fill="#ffbe2e"/>
+    <ellipse cx="78" cy="30" rx="24" ry="9" fill="#d97706"/><ellipse cx="78" cy="23" rx="24" ry="9" fill="#fde047"/>
+  </g>
 </svg>

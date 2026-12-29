@@ -303,7 +303,7 @@
         this.record.bestScore = Math.max(this.record.bestScore, s.score);
         if (s.solved >= Math.ceil(s.rounds.length * 0.6)) {
           this.record.modeClears[s.mode] = (this.record.modeClears[s.mode] || 0) + 1;
-          Profile.grantIslandCoins(this.storage, 25, `poetry-clear:${s.mode}:${Date.now()}`);
+          Profile.grantIslandCoins(this.storage, 25, `poetry-clear:${s.mode}:${Date.now()}`, now);
         }
       }
       this.saveRecord();

@@ -59,7 +59,51 @@
     'open-world-3d': '3D 开放学习世界',
     shared: '跨游戏'
   };
+  const GAME_COVERS = {
+    'open-world-3d': 'open-world-3d.svg', 'dungeon-3d': 'dungeon-3d.svg', 'space-explorer': 'space-explorer.svg',
+    'ai-pet': 'ai-pet.svg', 'ai-diagnosis': 'ai-diagnosis.svg', 'civilization-history': 'civilization-history.svg',
+    'alchemy-lab': 'alchemy-lab.svg', 'sports-meet': 'sports-meet.svg', 'ocean-world': 'ocean-world.svg',
+    'dream-city': 'dream-city.svg', 'voxel-sandbox': 'voxel-sandbox.svg', 'knowledge-racing': 'knowledge-racing.svg',
+    'coding-park': 'coding-park.svg', 'china-geo': 'china-geo.svg', 'mental-arena': 'mental-arena.svg',
+    'ai-storybook': 'ai-storybook.svg', 'music-academy': 'music-academy.svg', 'little-shop': 'little-shop.svg',
+    'open-world': 'open-world.svg', 'adventure-world': 'adventure-world.svg', 'sprite-dex': 'sprite-dex.svg',
+    'math-td': 'math-td.svg', 'poetry-jianghu': 'poetry-jianghu.svg', 'weekly-challenge': 'weekly-challenge.svg',
+    'speaking-adventure': 'speaking-adventure.svg', 'ai-coach': 'ai-coach.svg', 'science-lab': 'science-lab.svg',
+    'family-online': 'family-online.svg', 'family-sync': 'family-sync.svg', 'block-academy': 'castle.svg',
+    'island-adventure': 'island.svg', 'spirit-autochess': 'autochess.svg', 'meteor-quiz': 'meteor.svg',
+    'word-duel': 'word-duel.svg', 'word-dictation': 'word-dictation.svg', 'my-island': 'my-island.svg',
+    'tug-of-war': 'tug-of-war.svg'
+  };
   let activeCategory = 'all';
+  let activeConsoleTab = 'home';
+  let searchQuery = '';
+
+  function hydrateIcons() {
+    const Icons = window.PlayLearnIcons;
+    if (!Icons) return;
+    document.querySelectorAll('[data-icon]').forEach(el => {
+      const name = el.dataset.icon;
+      const sz = el.classList.contains('cnav-ico') ? 19 : 16;
+      el.innerHTML = Icons.icon(name, { size: sz });
+    });
+  }
+
+  function switchConsoleTab(tabName) {
+    const valid = ['home', 'games', 'companion', 'me'];
+    const target = valid.includes(tabName) ? tabName : 'home';
+    activeConsoleTab = target;
+    document.querySelectorAll('.console-view').forEach(sec => {
+      sec.hidden = sec.dataset.view !== target;
+    });
+    document.querySelectorAll('[data-console-tab]').forEach(btn => {
+      if (!btn.classList.contains('cnav-btn')) return;
+      const active = btn.dataset.consoleTab === target;
+      btn.classList.toggle('is-active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    if (window.scrollTo) window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 
   function escapeHtml(text) {
     return String(text || '')
@@ -78,10 +122,10 @@
     const btn = document.getElementById('open-profile-btn');
     if (!btn || typeof Profile.listProfiles !== 'function') return;
     const { activeProfile } = Profile.listProfiles(storage);
-    btn.textContent = `${activeProfile.avatar} ${activeProfile.name} ▾`;
+    btn.textContent = `${activeProfile.name} ▾`;
     const greetEl = document.getElementById('desktop-greeting');
     if (greetEl) {
-      greetEl.innerHTML = `${escapeHtml(activeProfile.name)}的<span>学习桌面</span>`;
+      greetEl.innerHTML = `${escapeHtml(activeProfile.name)}的<span>玩学园</span>`;
     }
   }
 
@@ -132,22 +176,25 @@
 
   function refreshHallStrip() {
     const summary = Profile.getSummary(storage);
-    document.getElementById('strip-daily').textContent =
-      `今日目标 ${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' 🎉' : ''}`;
-    document.getElementById('strip-streak').textContent = `🔥 连续打卡 ${summary.streak} 天`;
-    document.getElementById('strip-badges').textContent = `🏅 勋章 ${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`;
-    document.getElementById('strip-packs').textContent = `题库包 ${summary.enabledPackCount} 个`;
-    document.getElementById('strip-wrong').textContent = summary.dueWrongCount > 0
+    const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    setText('strip-daily', `今日目标 ${summary.dailyTotal} / ${summary.dailyGoal} 题${summary.goalReached ? ' ✓' : ''}`);
+    setText('strip-streak', `连续打卡 ${summary.streak} 天`);
+    setText('top-streak-val', `${summary.streak}天`);
+    setText('strip-badges', `勋章 ${summary.unlockedBadgeCount}/${summary.totalBadgeCount}`);
+    setText('strip-packs', `题库包 ${summary.enabledPackCount} 个`);
+    setText('strip-wrong', summary.dueWrongCount > 0
       ? `待复习错题 ${summary.dueWrongCount}/${summary.wrongCount} 道`
-      : `共享错题 ${summary.wrongCount} 道`;
-    document.getElementById('strip-custom').textContent = `自定义题 ${summary.customCount} 道`;
+      : `共享错题 ${summary.wrongCount} 道`);
+    setText('strip-custom', `自定义题 ${summary.customCount} 道`);
 
     const badge = document.getElementById('hall-wrong-badge');
-    if (summary.wrongCount > 0) {
-      badge.hidden = false;
-      badge.textContent = String(summary.wrongCount);
-    } else {
-      badge.hidden = true;
+    if (badge) {
+      if (summary.wrongCount > 0) {
+        badge.hidden = false;
+        badge.textContent = String(summary.wrongCount);
+      } else {
+        badge.hidden = true;
+      }
     }
     renderGrowthAndMissions();
     renderDesktopDashboard();
@@ -160,72 +207,119 @@
       coinsEl.textContent = String((profile.islandHome && profile.islandHome.coins) || 0);
     }
 
-    // 1. 今日推荐 3 项活动
+    // 1. 今日推荐 3 款大封面
     const recEl = document.getElementById('today-recommendations');
     if (recEl && typeof Profile.getRecommendedActivities === 'function') {
-      const recs = Profile.getRecommendedActivities(storage);
-      recEl.innerHTML = recs.map(r => `
+      const recs = Profile.getRecommendedActivities(storage).slice(0, 3);
+      recEl.innerHTML = recs.map(r => {
+        const cover = GAME_COVERS[r.gameId] || 'open-world-3d.svg';
+        return `
         <a class="rec-card" href="${escapeHtml(r.href)}" data-launch-game="${escapeHtml(r.gameId)}" data-launch-name="${escapeHtml(r.title)}">
-          <span class="rec-badge">${escapeHtml(r.badge)}</span>
-          <span class="rec-title">${r.icon} ${escapeHtml(r.title)}</span>
-          <p class="rec-reason">${escapeHtml(r.reason)}</p>
-          <span class="rec-go">立即出发 →</span>
+          <div class="rec-cover-wrap">
+            <img src="${escapeHtml(cover)}" alt="${escapeHtml(r.title)}" width="320" height="180">
+            <span class="rec-badge">${escapeHtml(r.badge)}</span>
+          </div>
+          <div class="rec-body">
+            <span class="rec-title">${escapeHtml(r.title)}</span>
+            <p class="rec-reason">${escapeHtml(r.reason)}</p>
+          </div>
         </a>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    // 2. 继续上次游戏
+    // 2. Hero 继续上次冒险
     const last = typeof Profile.getLastPlayed === 'function' ? Profile.getLastPlayed(storage) : null;
     const lastTitleEl = document.getElementById('continue-last-title');
     const lastMetaEl = document.getElementById('continue-last-meta');
     const lastLinkEl = document.getElementById('continue-last-link');
+    const lastThumbEl = document.getElementById('continue-last-thumb');
     if (last && lastTitleEl && lastMetaEl && lastLinkEl) {
-      const meta = (Profile.CATALOG_GAMES || []).find(g => g.id === last.id);
-      const icon = meta ? meta.icon : '🎮';
-      lastTitleEl.textContent = `${icon} ${last.name}`;
+      lastTitleEl.textContent = last.name;
       const d = new Date(last.playedAt || Date.now());
-      lastMetaEl.textContent = `最近游玩：${d.getMonth() + 1}月${d.getDate()}日 · 一键回到上次进度`;
+      lastMetaEl.textContent = `最近游玩 ${d.getMonth() + 1}月${d.getDate()}日 · 一键继续`;
       lastLinkEl.href = last.href;
       lastLinkEl.dataset.launchGame = last.id;
       lastLinkEl.dataset.launchName = last.name;
+      if (lastThumbEl) lastThumbEl.src = GAME_COVERS[last.id] || 'open-world-3d.svg';
     } else if (lastTitleEl && lastMetaEl && lastLinkEl) {
-      lastTitleEl.textContent = '🏙️ 我的梦想城市';
-      lastMetaEl.textContent = '首次探索推荐：用学习成果建设专属立体城市';
-      lastLinkEl.href = 'games/dream-city/';
-      lastLinkEl.dataset.launchGame = 'dream-city';
-      lastLinkEl.dataset.launchName = '我的梦想城市';
+      lastTitleEl.textContent = '3D 开放学习世界';
+      lastMetaEl.textContent = '自由探索 3D 地形，直达全站 37 款玩法';
+      lastLinkEl.href = 'games/open-world-3d/';
+      lastLinkEl.dataset.launchGame = 'open-world-3d';
+      lastLinkEl.dataset.launchName = '3D 开放学习世界';
+      if (lastThumbEl) lastThumbEl.src = 'open-world-3d.svg';
     }
 
-    // 3. 当前精灵成长
+    // 3. 原创矢量精灵伙伴（贯通首页 Hero 与 伙伴页）
     const spriteBody = document.getElementById('desktop-sprite-body');
-    if (spriteBody) {
-      const codex = profile.spriteCodex || {};
-      const ownedMap = codex.owned || {};
-      const ownedCount = Object.keys(ownedMap).length;
-      const partnerId = codex.activePartnerId || Object.keys(ownedMap)[0] || null;
-      const Sprites = window.PlayLearnSprites60;
-      if (partnerId && ownedMap[partnerId] && Sprites && typeof Sprites.getSpriteById === 'function') {
-        const owned = ownedMap[partnerId];
-        const def = Sprites.getSpriteById(owned.id);
-        if (def) {
-          const st = Sprites.getStageDisplay(def, owned.stage);
-          spriteBody.innerHTML = `
-            <span class="sprite-widget-avatar">${st.emoji}</span>
-            <div>
-              <strong>${escapeHtml(st.name)} · Lv.${owned.level}</strong>
-              <small>${owned.stage}阶形态 · 亲密度 ${owned.bond} · 已收集 ${ownedCount}/60 只</small>
-            </div>
-          `;
-        }
-      } else {
-        spriteBody.innerHTML = `
-          <span class="sprite-widget-avatar">🥚</span>
-          <div>
-            <strong>尚未收服精灵伙伴</strong>
-            <small>已收集 ${ownedCount}/60 只 · 答题收服后陪伴成长！</small>
-          </div>
-        `;
+    const heroStage = document.getElementById('hero-sprite-stage');
+    const heroPartnerName = document.getElementById('hero-partner-name');
+    const heroPartnerSub = document.getElementById('hero-partner-sub');
+    const codex = profile.spriteCodex || {};
+    const ownedMap = codex.owned || {};
+    const ownedCount = Object.keys(ownedMap).length;
+    const partnerId = codex.activePartnerId || Object.keys(ownedMap)[0] || null;
+    const Sprites = window.PlayLearnSprites60;
+    const SpriteArt = window.PlayLearnSpriteArt;
+    let displaySpriteId = 'sp-ch-01';
+    let displayStage = 1;
+    let partnerTitle = '星芽伙伴';
+    let partnerSub = `已收集 ${ownedCount}/60 只 · 点击去收服`;
+
+    if (partnerId && ownedMap[partnerId] && Sprites && typeof Sprites.getSpriteById === 'function') {
+      const owned = ownedMap[partnerId];
+      const def = Sprites.getSpriteById(owned.id);
+      if (def) {
+        const st = Sprites.getStageDisplay(def, owned.stage);
+        displaySpriteId = def.id;
+        displayStage = owned.stage || 1;
+        partnerTitle = `${st.name} Lv.${owned.level}`;
+        partnerSub = `${owned.stage}阶形态 · 图鉴 ${ownedCount}/60`;
       }
+    }
+
+    const svgBig = SpriteArt ? SpriteArt.renderSpriteSvg(displaySpriteId, { stage: displayStage, size: 80, animate: true }) : '';
+    if (heroStage) heroStage.innerHTML = svgBig;
+    if (heroPartnerName) heroPartnerName.textContent = partnerTitle;
+    if (heroPartnerSub) heroPartnerSub.textContent = partnerSub;
+    if (spriteBody) {
+      spriteBody.innerHTML = `
+        <span class="sprite-widget-avatar">${svgBig}</span>
+        <div>
+          <strong style="font-size:18px;display:block">${escapeHtml(partnerTitle)}</strong>
+          <small style="color:var(--pl-muted);font-weight:700">${escapeHtml(partnerSub)} · 答题与探索会持续提升伙伴成长！</small>
+        </div>
+      `;
+    }
+
+    // 4. 最近在玩与收藏快捷架（1 次点击直达）
+    const quickShelf = document.getElementById('quick-shelf');
+    if (quickShelf) {
+      const favIds = typeof Profile.getFavorites === 'function' ? Profile.getFavorites(storage) : [];
+      const picked = [];
+      const seen = new Set();
+      const addItem = (gid, tag, isRecent) => {
+        if (!gid || seen.has(gid) || !GAME_COVERS[gid]) return;
+        seen.add(gid);
+        picked.push({ id: gid, name: GAME_LABELS[gid] || gid, cover: GAME_COVERS[gid], href: `games/${gid}/`, tag, isRecent });
+      };
+      if (last && last.id) addItem(last.id, '最近', true);
+      for (const fid of favIds) addItem(fid, '收藏', false);
+      const defaults = ['open-world-3d', 'dungeon-3d', 'meteor-quiz', 'word-duel', 'mental-arena', 'dream-city', 'sprite-dex', 'space-explorer'];
+      for (const d of defaults) {
+        if (picked.length >= 6) break;
+        addItem(d, '常玩', false);
+      }
+      quickShelf.innerHTML = picked.map(it => `
+        <a class="quick-tile" href="${escapeHtml(it.href)}" data-launch-game="${escapeHtml(it.id)}" data-launch-name="${escapeHtml(it.name)}">
+          <img src="${escapeHtml(it.cover)}" alt="${escapeHtml(it.name)}" loading="lazy" decoding="async" width="200" height="112">
+          <div class="quick-tile-body">
+            <strong>${escapeHtml(it.name)}</strong>
+            <span class="quick-tile-tag${it.isRecent ? ' is-recent' : ''}">${escapeHtml(it.tag)}</span>
+          </div>
+        </a>
+      `).join('');
     }
 
     renderWorksShowcase();
@@ -274,16 +368,18 @@
       }
     });
 
-    // 渲染分类栏及实时数量
+    // 渲染分类栏及实时数量（使用原创矢量图标）
     const tabsEl = document.getElementById('category-tabs');
+    const Icons = window.PlayLearnIcons;
+    const catIconMap = { all: 'games', favorites: 'starFilled', adventure: 'adventure', arena: 'arena', creative: 'creative', subject: 'book', lab: 'lab' };
     const cats = Profile.GAME_CATEGORIES || [
-      { id: 'all', label: '全部玩法', icon: '✨' },
-      { id: 'favorites', label: '我的收藏', icon: '⭐' },
-      { id: 'adventure', label: '冒险', icon: '🗺️' },
-      { id: 'arena', label: '竞技', icon: '🏁' },
-      { id: 'creative', label: '创造', icon: '🎨' },
-      { id: 'subject', label: '学科', icon: '📚' },
-      { id: 'lab', label: '实验', icon: '🔬' }
+      { id: 'all', label: '全部' },
+      { id: 'favorites', label: '收藏' },
+      { id: 'adventure', label: '冒险' },
+      { id: 'arena', label: '竞技' },
+      { id: 'creative', label: '创造' },
+      { id: 'subject', label: '学科' },
+      { id: 'lab', label: '实验' }
     ];
     if (tabsEl) {
       tabsEl.innerHTML = cats.map(c => {
@@ -293,20 +389,25 @@
             ? cards.filter(w => favorites.has(w.dataset.gameId)).length
             : cards.filter(w => w.dataset.category === c.id).length;
         const active = activeCategory === c.id;
-        return `<button type="button" class="cat-tab${active ? ' is-active' : ''}" role="tab" aria-selected="${active}" data-cat-tab="${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.label)}<span class="cat-count">(${count})</span></button>`;
+        const ico = Icons ? Icons.icon(catIconMap[c.id] || 'spark', { size: 14 }) : '';
+        return `<button type="button" class="cat-tab${active ? ' is-active' : ''}" role="tab" aria-selected="${active}" data-cat-tab="${escapeHtml(c.id)}">${ico}<span>${escapeHtml(c.label)}</span><span class="cat-count">(${count})</span></button>`;
       }).join('');
     }
 
-    // 过滤展示卡片
+    // 过滤展示卡片（同时支持分类与搜索关键词）
+    const q = searchQuery.trim().toLowerCase();
     let visibleCount = 0;
     cards.forEach(wrap => {
       const gid = wrap.dataset.gameId;
       const cat = wrap.dataset.category;
-      const show = activeCategory === 'all'
+      const matchCat = activeCategory === 'all'
         ? true
         : activeCategory === 'favorites'
           ? favorites.has(gid)
           : cat === activeCategory;
+      const haystack = `${wrap.textContent || ''} ${wrap.dataset.keywords || ''} ${gid}`.toLowerCase();
+      const matchQuery = !q || haystack.includes(q);
+      const show = matchCat && matchQuery;
       wrap.hidden = !show;
       if (show) visibleCount += 1;
     });
@@ -532,9 +633,32 @@
     }
 
     const statsEl = document.getElementById('subject-stats-list');
+    const ringsEl = document.getElementById('parent-subject-rings');
     const diffMap = typeof Profile.getAdaptiveDifficulty === 'function'
       ? Profile.getAdaptiveDifficulty(storage)
       : {};
+    const ringColors = { chinese: '#1fc79a', math: '#ff6b4a', english: '#38a8ff', science: '#7c5cff' };
+    if (ringsEl) {
+      ringsEl.innerHTML = summary.subjects.map(s => {
+        const pct = s.firstTryRate === null ? 0 : Math.max(0, Math.min(100, s.firstTryRate));
+        const r = 27;
+        const circ = 2 * Math.PI * r;
+        const dash = ((pct / 100) * circ).toFixed(1);
+        const col = ringColors[s.id] || '#5b50e6';
+        return `
+          <div class="ring-card">
+            <svg width="72" height="72" viewBox="0 0 72 72" aria-label="${escapeHtml(s.label)} 首次正确率 ${s.firstTryRate === null ? '暂无' : pct + '%'}">
+              <circle cx="36" cy="36" r="${r}" fill="none" stroke="#eef1f8" stroke-width="7"/>
+              <circle cx="36" cy="36" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"
+                stroke-dasharray="${dash} ${circ.toFixed(1)}" transform="rotate(-90 36 36)"/>
+              <text x="36" y="40" text-anchor="middle" font-size="13" font-weight="900" fill="#1d2747">${s.firstTryRate === null ? '—' : pct + '%'}</text>
+            </svg>
+            <strong>${escapeHtml(s.label)}</strong>
+            <small>${s.effectiveTotal > 0 ? `有效 ${s.effectiveTotal} 题` : '暂无实测'}</small>
+          </div>
+        `;
+      }).join('');
+    }
     statsEl.innerHTML = summary.subjects.map(s => {
       const rateText = s.firstTryRate === null
         ? '暂未作答'
@@ -544,7 +668,7 @@
       return `
         <div class="subject-card">
           <div class="subject-card-head">
-            <span>${escapeHtml(s.label)}<em class="diff-pill">动态难度：${escapeHtml(diffLabel)}</em></span>
+            <span>${escapeHtml(s.label)}<em class="diff-pill">难度：${escapeHtml(diffLabel)}</em></span>
             <span>${escapeHtml(rateText)}</span>
           </div>
           <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
@@ -555,13 +679,27 @@
     const weeklyBox = document.getElementById('weekly-report-box');
     if (weeklyBox && typeof Profile.getWeeklyReport === 'function') {
       const report = Profile.getWeeklyReport(storage);
-      const maxDay = Math.max(1, report.byDay.reduce((m, d) => Math.max(m, d.total), 0));
+      const maxDay = Math.max(summary.dailyGoal || 10, report.byDay.reduce((m, d) => Math.max(m, d.total), 0));
       const deltaFt = report.deltaFirstTryRate !== null
         ? ` (${report.deltaFirstTryRate >= 0 ? '+' : ''}${report.deltaFirstTryRate}%)`
         : '';
       const deltaTot = report.prevWeekTotal > 0
         ? ` (${report.deltaTotal >= 0 ? '+' : ''}${report.deltaTotal})`
         : '';
+      const goalY = Math.round(108 - ((summary.dailyGoal || 20) / maxDay) * 86);
+      const barsSvg = report.byDay.map((d, idx) => {
+        const cx = 36 + idx * 68;
+        const barH = d.total > 0 ? Math.max(8, Math.round((d.total / maxDay) * 86)) : 4;
+        const y = 108 - barH;
+        const fill = d.goalReached ? '#5b50e6' : (d.total > 0 ? '#7fb8ff' : '#e2e8f0');
+        return `
+          <g>
+            <rect x="${cx - 16}" y="${y}" width="32" height="${barH}" rx="7" fill="${fill}"/>
+            ${d.total > 0 ? `<text x="${cx}" y="${Math.max(14, y - 5)}" text-anchor="middle" font-size="11" font-weight="800" fill="#1d2747">${d.total}</text>` : ''}
+            <text x="${cx}" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="#5a6887">周${escapeHtml(d.label)}</text>
+          </g>
+        `;
+      }).join('');
       weeklyBox.innerHTML = `
         <div class="weekly-metrics">
           <div class="weekly-metric"><small>学习天数</small><strong>${report.activeDays}/7 天</strong></div>
@@ -569,19 +707,16 @@
           <div class="weekly-metric"><small>首次正确率</small><strong>${report.firstTryRate !== null ? report.firstTryRate + '%' : '—'}${escapeHtml(deltaFt)}</strong></div>
           <div class="weekly-metric"><small>消灭错题</small><strong>${report.wrongCleared} 道</strong></div>
         </div>
-        <div class="weekly-bars" aria-label="近 7 天答题柱状图">
-          ${report.byDay.map(d => {
-            const h = Math.max(8, Math.round((d.total / maxDay) * 100));
-            return `<div class="weekly-bar-col" title="${d.date}：答 ${d.total} 题，首对率 ${d.firstTryRate ?? '—'}%">
-              <small>${d.total || ''}</small>
-              <div class="weekly-bar-fill${d.goalReached ? ' is-goal' : ''}" style="height:${d.total > 0 ? h : 8}%"></div>
-              <small>周${d.label}</small>
-            </div>`;
-          }).join('')}
+        <div class="weekly-svg-wrap">
+          <svg viewBox="0 0 480 134" width="100%" height="134" role="img" aria-label="近 7 天真实答题趋势柱状图">
+            <line x1="12" y1="${goalY}" x2="468" y2="${goalY}" stroke="#1fc79a" stroke-width="1.6" stroke-dasharray="5 4"/>
+            <text x="466" y="${Math.max(12, goalY - 4)}" text-anchor="end" font-size="10" font-weight="800" fill="#0f6853">每日目标 ${summary.dailyGoal}题</text>
+            ${barsSvg}
+          </svg>
         </div>
         <div class="weekly-notes">
-          ${report.highlights.map(h => `<div>✨ ${escapeHtml(h)}</div>`).join('')}
-          ${report.suggestions.map(s => `<div>💡 ${escapeHtml(s)}</div>`).join('')}
+          ${report.highlights.map(h => `<div>• ${escapeHtml(h)}</div>`).join('')}
+          ${report.suggestions.map(s => `<div>• ${escapeHtml(s)}</div>`).join('')}
         </div>
       `;
     }
@@ -835,6 +970,8 @@
   });
 
   document.getElementById('open-parent-btn').addEventListener('click', () => openParentCenter('overview'));
+  const meOpenParentBtn = document.getElementById('me-open-parent-btn');
+  if (meOpenParentBtn) meOpenParentBtn.addEventListener('click', () => openParentCenter('overview'));
   const openPhotoBtn = document.getElementById('open-photo-btn');
   if (openPhotoBtn) openPhotoBtn.addEventListener('click', () => openParentCenter('photo'));
   document.getElementById('study-strip').addEventListener('click', () => openParentCenter('overview'));
@@ -1846,7 +1983,7 @@
         if (window.PlayLearnUI) {
           window.PlayLearnUI.showToast(res.favorited ? '⭐ 已加入当前小玩家收藏夹！' : '已移出当前小玩家收藏夹', { icon: res.favorited ? '⭐' : '📌' });
         }
-        renderCategoriesAndFavorites();
+        renderDesktopDashboard();
       }
       return;
     }
@@ -1894,6 +2031,38 @@
     });
   }
 
+  // V7.2 主机 4 导航切换与游戏库搜索
+  document.addEventListener('click', e => {
+    const tabTrigger = e.target.closest('[data-console-tab]');
+    if (tabTrigger) {
+      e.preventDefault();
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      switchConsoleTab(tabTrigger.dataset.consoleTab);
+      return;
+    }
+  });
+
+  const searchInput = document.getElementById('game-search-input');
+  const searchClear = document.getElementById('game-search-clear');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value || '';
+      if (searchClear) searchClear.hidden = !searchQuery;
+      renderCategoriesAndFavorites();
+    });
+  }
+  if (searchClear && searchInput) {
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      searchClear.hidden = true;
+      renderCategoriesAndFavorites();
+      searchInput.focus();
+    });
+  }
+
+  hydrateIcons();
+  switchConsoleTab((location.hash || '').replace('#', '') || 'home');
   renderProfileButton();
   renderGradeBar();
   refreshHallStrip();

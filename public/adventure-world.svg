@@ -1,26 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs>
-    <linearGradient id="wbg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c9e9ff"/>
-      <stop offset="50%" stop-color="#e5f9ef"/>
-      <stop offset="100%" stop-color="#f2e6ff"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="学习冒险大世界">
+<defs>
+    <linearGradient id="aw-sea" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
   </defs>
-  <rect width="320" height="180" rx="18" fill="url(#wbg)"/>
-  <!-- Winding adventure path connecting 5 regions -->
-  <path d="M44 134 C84 128, 92 78, 128 84 C162 90, 174 134, 210 120 C244 106, 246 58, 278 52" fill="none" stroke="#ff9f43" stroke-width="7" stroke-dasharray="9 6" stroke-linecap="round"/>
-  <!-- 5 region nodes -->
-  <circle cx="44" cy="134" r="18" fill="#ffe0a3" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="44" y="140" text-anchor="middle" font-size="16">🏰</text>
-  <circle cx="110" cy="78" r="18" fill="#b7f5d8" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="110" y="84" text-anchor="middle" font-size="16">🏝️</text>
-  <circle cx="164" cy="112" r="18" fill="#ddd2ff" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="164" y="118" text-anchor="middle" font-size="16">♟️</text>
-  <circle cx="224" cy="110" r="18" fill="#ffd6e0" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="224" y="116" text-anchor="middle" font-size="16">☄️</text>
-  <circle cx="276" cy="52" r="20" fill="#ffce53" stroke="#202b4c" stroke-width="3.5"/>
-  <text x="276" y="59" text-anchor="middle" font-size="17">⚔️</text>
-  <!-- Compass -->
-  <circle cx="46" cy="40" r="16" fill="#fff" stroke="#202b4c" stroke-width="3"/>
-  <polygon points="46,28 50,40 46,52 42,40" fill="#6651ce"/>
+  <rect width="640" height="360" fill="url(#aw-sea)"/>
+  <!-- Five Kingdom Islands connected by glowing quest trail -->
+  <g stroke="#fff" stroke-width="5" stroke-dasharray="10 10" fill="none" opacity=".9">
+    <path d="M118 240 Q196 146 286 170 T448 124 T536 244"/>
+  </g>
+  <!-- Island 1 -->
+  <ellipse cx="118" cy="252" rx="74" ry="38" fill="#fde68a"/><ellipse cx="118" cy="246" rx="58" ry="26" fill="#4ade80"/>
+  <rect x="98" y="206" width="38" height="38" rx="6" fill="#ff6b4a"/><polygon points="92,208 117,180 142,208" fill="#ffbe2e"/>
+  <!-- Island 2 -->
+  <ellipse cx="268" cy="168" rx="78" ry="40" fill="#fde68a"/><ellipse cx="268" cy="162" rx="62" ry="28" fill="#22c55e"/>
+  <polygon points="244,158 268,108 292,158" fill="#5b50e6"/><circle cx="268" cy="100" r="9" fill="#ffbe2e"/>
+  <!-- Island 3 -->
+  <ellipse cx="448" cy="124" rx="72" ry="36" fill="#fde68a"/><ellipse cx="448" cy="118" rx="56" ry="24" fill="#34d399"/>
+  <rect x="424" y="76" width="48" height="38" rx="8" fill="#fff"/><polygon points="418,78 448,50 478,78" fill="#38bdf8"/>
+  <!-- Island 4 -->
+  <ellipse cx="524" cy="256" rx="76" ry="38" fill="#fde68a"/><ellipse cx="524" cy="250" rx="60" ry="26" fill="#a78bfa"/>
+  <polygon points="502,246 524,196 546,246" fill="#f59e0b"/>
+  <!-- Little Sailing Ship -->
+  <g transform="translate(328 242)">
+    <path d="M0 32 L68 32 L56 50 L12 50 Z" fill="#92400e"/>
+    <line x1="34" y1="0" x2="34" y2="32" stroke="#78350f" stroke-width="4"/>
+    <polygon points="36,2 64,26 36,28" fill="#ffffff"/>
+    <polygon points="32,8 12,26 32,28" fill="#ffbe2e"/>
+  </g>
 </svg>

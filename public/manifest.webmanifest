@@ -1,13 +1,13 @@
 {
   "name": "PlayLearn 玩学园",
   "short_name": "玩学园",
-  "description": "面向小学 1-6 年级家庭的零依赖儿童学习桌面与亲子游戏厅（V7.0）：3D 开放学习世界、全站精品化升级、3D 地牢大冒险、太空探索计划、AI 萌宠伙伴、AI 学习诊断中心、文明发展史、魔法炼金实验室、亲子运动会、海底大世界与全部 37 款亲子学习玩法。",
+  "description": "面向小学 1-6 年级家庭的零依赖儿童学习游戏主机与亲子游戏厅（V8.0）：全新儿童主机式大厅、37 款原创高清手绘矢量封面、沉浸式横竖屏全屏适配、增强 3D 开放世界与 3D 地牢、原创精灵进化动画、独立家长可视化空间与全部 37 款亲子学习玩法。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#6651ce",
-  "background_color": "#fffbef",
+  "theme_color": "#5b50e6",
+  "background_color": "#f6f8ff",
   "lang": "zh-CN",
   "icons": [
     {

@@ -1,4 +1,4 @@
-/* PlayLearn V5.9 · 全站共享交互反馈、奖励动效、减弱动画与最近游玩记录 */
+/* PlayLearn V7.1–V7.9 · 全站共享交互反馈、转场加载、奖励动效、减弱动画与最近游玩记录（零背景音乐） */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
@@ -61,9 +61,16 @@
     if (!button) return null;
     function sync() {
       const reduced = isReducedMotion(customStorage);
-      button.textContent = reduced ? '✨ 减弱动画:开' : '✨ 动效:开';
+      const ico = typeof window !== 'undefined' && window.PlayLearnIcons
+        ? window.PlayLearnIcons.icon('motion', { size: 15 })
+        : '';
+      if (ico) {
+        button.innerHTML = `${ico}<span>${reduced ? '减弱动效' : '动效开'}</span>`;
+      } else {
+        button.textContent = reduced ? '减弱动效' : '动效开';
+      }
       button.setAttribute('aria-pressed', String(reduced));
-      button.title = reduced ? '当前已开启减弱动画，点击恢复完整动效' : '点击开启减弱动画，减少闪烁与飘动';
+      button.title = reduced ? '已开启减弱动画，点击恢复' : '点击开启减弱动画';
     }
     sync();
     button.addEventListener('click', function () {
@@ -90,6 +97,18 @@
     return host;
   }
 
+  function renderToastIcon(opts) {
+    const Icons = typeof window !== 'undefined' ? window.PlayLearnIcons : null;
+    if (opts.iconName && Icons) return Icons.icon(opts.iconName, { size: 18 });
+    if (opts.icon) return String(opts.icon);
+    if (Icons) {
+      if (opts.type === 'reward') return Icons.icon('trophy', { size: 18 });
+      if (opts.type === 'error') return Icons.icon('shield', { size: 18 });
+      return Icons.icon('spark', { size: 18 });
+    }
+    return opts.type === 'reward' ? '★' : opts.type === 'error' ? '!' : '✦';
+  }
+
   function showToast(message, options) {
     if (typeof document === 'undefined' || !message) return;
     const opts = options || {};
@@ -97,28 +116,38 @@
     if (!host) return;
     const el = document.createElement('div');
     el.className = 'pl-toast' + (opts.type === 'reward' ? ' is-reward' : opts.type === 'error' ? ' is-error' : '');
-    el.innerHTML = `<span class="pl-toast-icon">${opts.icon || (opts.type === 'reward' ? '🎉' : opts.type === 'error' ? '⚠️' : '✨')}</span><span></span>`;
-    el.querySelector('span:last-child').textContent = String(message);
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'pl-toast-icon';
+    iconSpan.innerHTML = renderToastIcon(opts);
+    const textSpan = document.createElement('span');
+    textSpan.textContent = String(message);
+    el.appendChild(iconSpan);
+    el.appendChild(textSpan);
     host.appendChild(el);
+    const dur = opts.duration || 2600;
     setTimeout(() => {
-      if (el.parentNode) el.parentNode.removeChild(el);
-    }, opts.duration || 2800);
+      el.classList.add('is-out');
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 220);
+    }, dur);
   }
 
   function burstConfetti(count) {
     if (typeof document === 'undefined' || isReducedMotion()) return;
     const layer = document.createElement('div');
     layer.className = 'pl-confetti-layer';
-    const colors = ['#ffce53', '#6651ce', '#7fe4cd', '#e85d3f', '#a5d8ff'];
+    const colors = ['#ffbe2e', '#5b50e6', '#1fc79a', '#ff6b4a', '#3ca7ff', '#f472b6'];
     const total = Math.min(28, Math.max(8, Number(count) || 18));
     for (let i = 0; i < total; i++) {
       const dot = document.createElement('span');
       dot.className = 'pl-confetti-dot';
-      dot.style.left = (20 + Math.random() * 60) + 'vw';
-      dot.style.top = (14 + Math.random() * 20) + 'vh';
+      dot.style.left = (18 + Math.random() * 64) + 'vw';
+      dot.style.top = (12 + Math.random() * 22) + 'vh';
       dot.style.background = colors[i % colors.length];
-      dot.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 220) + 'px');
-      dot.style.setProperty('--dy', Math.round(120 + Math.random() * 180) + 'px');
+      dot.style.borderRadius = i % 3 === 0 ? '999px' : '3px';
+      dot.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 240) + 'px');
+      dot.style.setProperty('--dy', Math.round(130 + Math.random() * 190) + 'px');
       layer.appendChild(dot);
     }
     document.body.appendChild(layer);
@@ -129,7 +158,7 @@
 
   function celebrateReward(title, detail) {
     const text = detail ? `${title} · ${detail}` : title;
-    showToast(text, { type: 'reward', icon: '🏆', duration: 3200 });
+    showToast(text, { type: 'reward', iconName: 'trophy', duration: 3000 });
     burstConfetti(20);
     if (typeof window !== 'undefined' && window.PlayLearnAudio) {
       window.PlayLearnAudio.play('reward');
@@ -147,9 +176,52 @@
     }
   }
 
-  // 页面加载时自动应用减弱动画状态
+  // V7.9 轻盈导航加载条与页面入场动效（自动尊重减弱动画）
+  function ensureNavLoader() {
+    if (typeof document === 'undefined' || !document.body) return null;
+    let bar = document.getElementById('pl-nav-loader');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'pl-nav-loader';
+      bar.className = 'pl-nav-loader';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
+  function showNavLoading() {
+    const bar = ensureNavLoader();
+    if (!bar) return;
+    bar.classList.add('is-active');
+    setTimeout(() => bar.classList.remove('is-active'), 1600);
+  }
+
+  function initPageTransitions() {
+    if (typeof document === 'undefined') return;
+    const start = () => {
+      if (!isReducedMotion() && document.body) {
+        document.body.classList.add('pl-entering');
+        setTimeout(() => document.body && document.body.classList.remove('pl-entering'), 360);
+      }
+      document.addEventListener('click', e => {
+        const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        const href = a.getAttribute('href') || '';
+        if (!href || href.startsWith('#') || href.startsWith('javascript:') || a.target === '_blank' || a.hasAttribute('download')) return;
+        showNavLoading();
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start);
+    } else {
+      start();
+    }
+  }
+
   if (typeof document !== 'undefined') {
     applyReducedMotionAttr(isReducedMotion());
+    initPageTransitions();
   }
 
   return {
@@ -161,6 +233,7 @@
     showToast,
     burstConfetti,
     celebrateReward,
-    trackCurrentGame
+    trackCurrentGame,
+    showNavLoading
   };
 });

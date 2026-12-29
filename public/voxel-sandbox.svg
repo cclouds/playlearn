@@ -1,35 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#c9eeff"/>
-      <stop offset="100%" stop-color="#fff4d6"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="立体方块沙盒">
+<defs>
+    <linearGradient id="vx-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient>
   </defs>
-  <rect width="320" height="180" rx="18" fill="url(#sky)"/>
-  <circle cx="272" cy="36" r="18" fill="#ffce53" stroke="#202b4c" stroke-width="3"/>
-  <ellipse cx="160" cy="146" rx="116" ry="22" fill="#8ee3b0" stroke="#202b4c" stroke-width="3"/>
-  <!-- 3D Grass & Wood & Stone Voxel House -->
-  <!-- Left Grass Cube -->
-  <polygon points="88,118 118,103 148,118 118,133" fill="#67d47f" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="88,118 118,133 118,155 88,140" fill="#a87449" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="118,133 148,118 148,140 118,155" fill="#845734" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Right Water Cube -->
-  <polygon points="172,118 202,103 232,118 202,133" fill="#66c7ff" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="172,118 202,133 202,155 172,140" fill="#3da4eb" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="202,133 232,118 232,140 202,155" fill="#2b84c8" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Center Wood Cube -->
-  <polygon points="130,96 160,81 190,96 160,111" fill="#f3be72" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="130,96 160,111 160,141 130,126" fill="#d99748" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="160,111 190,96 190,126 160,141" fill="#b77731" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Glass Window Cube on top -->
-  <polygon points="130,66 160,51 190,66 160,81" fill="#d7f6ff" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="130,66 160,81 160,104 130,89" fill="#9de5ff" fill-opacity="0.88" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="160,81 190,66 190,89 160,104" fill="#6dcdf5" fill-opacity="0.88" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Coral Roof Cube -->
-  <polygon points="136,42 160,30 184,42 160,54" fill="#ff7b5c" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="136,42 160,54 160,68 136,56" fill="#e85d3f" stroke="#202b4c" stroke-width="2.5"/>
-  <polygon points="160,54 184,42 184,56 160,68" fill="#c64328" stroke="#202b4c" stroke-width="2.5"/>
-  <!-- Floating Math Cube -->
-  <rect x="34" y="34" width="44" height="32" rx="10" fill="#fff" stroke="#202b4c" stroke-width="2.5"/>
-  <text x="56" y="55" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="14" fill="#6651ce">V=a×b</text>
+  <rect width="640" height="360" fill="url(#vx-sky)"/>
+  <!-- Helper macro style: Isometric Voxel Cubes -->
+  <!-- Floating Base Island -->
+  <g transform="translate(320 202)">
+    <polygon points="0,-60 190,18 0,96 -190,18" fill="#4ade80"/>
+    <polygon points="-190,18 0,96 0,144 -190,66" fill="#92400e"/>
+    <polygon points="0,96 190,18 190,66 0,144" fill="#78350f"/>
+    <!-- Water Cascade -->
+    <polygon points="56,74 96,58 96,158 56,158" fill="#38bdf8"/>
+    <polygon points="56,74 74,82 74,158 56,158" fill="#7dd3fc"/>
+  </g>
+  <!-- Stacked Stone & Wood Voxel Castle -->
+  <g transform="translate(248 112)">
+    <!-- Cube 1 -->
+    <polygon points="44,0 88,22 44,44 0,22" fill="#fde68a"/><polygon points="0,22 44,44 44,90 0,68" fill="#f59e0b"/><polygon points="44,44 88,22 88,68 44,90" fill="#d97706"/>
+    <!-- Cube 2 -->
+    <g transform="translate(-44 22)">
+      <polygon points="44,0 88,22 44,44 0,22" fill="#cbd5e1"/><polygon points="0,22 44,44 44,90 0,68" fill="#94a3b8"/><polygon points="44,44 88,22 88,68 44,90" fill="#64748b"/>
+    </g>
+    <!-- Cube 3 Glass -->
+    <g transform="translate(44 22)">
+      <polygon points="44,0 88,22 44,44 0,22" fill="#bae6fd"/><polygon points="0,22 44,44 44,90 0,68" fill="#38bdf8"/><polygon points="44,44 88,22 88,68 44,90" fill="#0284c7"/>
+    </g>
+    <!-- Top Spire Cube -->
+    <g transform="translate(0 -46)">
+      <polygon points="44,0 88,22 44,44 0,22" fill="#f472b6"/><polygon points="0,22 44,44 44,90 0,68" fill="#ec4899"/><polygon points="44,44 88,22 88,68 44,90" fill="#be185d"/>
+    </g>
+  </g>
+  <!-- Floating Build Cursor Voxel -->
+  <g transform="translate(432 82)">
+    <polygon points="34,0 68,17 34,34 0,17" fill="#fef08a" stroke="#5b50e6" stroke-width="3" stroke-dasharray="6 4"/>
+    <polygon points="0,17 34,34 34,68 0,51" fill="#fde047" fill-opacity=".7" stroke="#5b50e6" stroke-width="3"/>
+    <polygon points="34,34 68,17 68,51 34,68" fill="#facc15" fill-opacity=".7" stroke="#5b50e6" stroke-width="3"/>
+  </g>
+  <!-- Blocky Tree -->
+  <g transform="translate(132 162)">
+    <rect x="20" y="48" width="16" height="34" fill="#78350f"/>
+    <rect x="0" y="8" width="56" height="44" rx="4" fill="#16a34a"/>
+    <rect x="10" y="-12" width="36" height="24" rx="4" fill="#4ade80"/>
+  </g>
 </svg>

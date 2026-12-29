@@ -1,26 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" role="img" aria-label="知识流星雨封面">
-  <rect width="600" height="320" fill="#182144"/>
-  <!-- 星空点缀 -->
-  <g fill="#fff8d6" opacity=".85">
-    <circle cx="65" cy="52" r="3"/><circle cx="145" cy="96" r="2.5"/><circle cx="235" cy="40" r="3.5"/>
-    <circle cx="385" cy="58" r="2.5"/><circle cx="485" cy="44" r="3"/><circle cx="540" cy="110" r="2.5"/>
-    <circle cx="95" cy="195" r="2.5"/><circle cx="515" cy="215" r="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="知识流星雨">
+<defs>
+    <linearGradient id="me-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#090d26"/><stop offset="65%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#3b0764"/></linearGradient>
+    <linearGradient id="me-tail" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#ffbe2e"/><stop offset="100%" stop-color="#ff6b4a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#me-sky)"/>
+  <g fill="#fff" opacity=".85">
+    <circle cx="72" cy="54" r="2"/><circle cx="164" cy="96" r="2.2"/><circle cx="294" cy="48" r="1.8"/><circle cx="512" cy="72" r="2.5"/><circle cx="578" cy="148" r="2"/>
   </g>
-  <!-- 拖尾流星 -->
-  <g stroke-linecap="round">
-    <line x1="170" y1="62" x2="255" y2="128" stroke="#ffce53" stroke-width="14" opacity=".45"/>
-    <circle cx="258" cy="130" r="28" fill="#ff9f43" stroke="#fff" stroke-width="4"/>
-    <text x="258" y="140" text-anchor="middle" font-size="26" font-family="system-ui,sans-serif">☄️</text>
-
-    <line x1="365" y1="54" x2="435" y2="108" stroke="#7fe4cd" stroke-width="10" opacity=".45"/>
-    <circle cx="438" cy="110" r="21" fill="#5ce1e6" stroke="#fff" stroke-width="3.5"/>
-    <text x="438" y="118" text-anchor="middle" font-size="20" font-family="system-ui,sans-serif">⭐</text>
+  <!-- Blazing Meteors -->
+  <g>
+    <polygon points="154,132 252,18 282,42 178,154" fill="url(#me-tail)"/>
+    <circle cx="164" cy="142" r="26" fill="#ff6b4a" stroke="#fef08a" stroke-width="4"/>
+    <polygon points="416,122 522,12 552,38 442,146" fill="url(#me-tail)"/>
+    <circle cx="428" cy="134" r="30" fill="#a855f7" stroke="#f5d0fe" stroke-width="4"/>
+    <polygon points="274,174 366,76 392,98 298,196" fill="url(#me-tail)"/>
+    <circle cx="286" cy="184" r="22" fill="#ffbe2e" stroke="#fff" stroke-width="4"/>
   </g>
-  <!-- 激光束 -->
-  <line x1="300" y1="258" x2="258" y2="156" stroke="#7fe4cd" stroke-width="7" stroke-linecap="round"/>
-  <!-- 底部护盾炮台 -->
-  <path d="M 190 278 Q 300 220 410 278" fill="none" stroke="#7fe4cd" stroke-width="5" stroke-dasharray="10 8" opacity=".8"/>
-  <rect x="264" y="250" width="72" height="36" rx="16" fill="#ffce53" stroke="#fff" stroke-width="4"/>
-  <text x="300" y="276" text-anchor="middle" font-size="22" font-family="system-ui,sans-serif">🚀</text>
-  <text x="300" y="308" text-anchor="middle" font-size="16" font-weight="800" fill="#ffce53" font-family="system-ui,sans-serif">3 分钟连击快刷 · COMBO ×4</text>
+  <!-- Intercepting Cyan Laser Beam -->
+  <line x1="320" y1="314" x2="424" y2="140" stroke="#38bdf8" stroke-width="10" stroke-linecap="round"/>
+  <line x1="320" y1="314" x2="424" y2="140" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="428" cy="134" r="44" fill="#38bdf8" opacity=".32"/>
+  <!-- Observatory Hill & Turret -->
+  <path d="M0 318 Q320 264 640 318 L640 360 L0 360 Z" fill="#1e293b"/>
+  <path d="M274 320 A46 42 0 0 1 366 320 Z" fill="#5b50e6" stroke="#7fe4cd" stroke-width="4"/>
 </svg>

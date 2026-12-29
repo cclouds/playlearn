@@ -1,31 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <defs>
-    <linearGradient id="csky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#c8ebff"/>
-      <stop offset="55%" stop-color="#e5f8e0"/>
-      <stop offset="100%" stop-color="#fff0cc"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="我的梦想城市">
+<defs>
+    <linearGradient id="dc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="65%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#fef9c3"/></linearGradient>
   </defs>
-  <rect width="320" height="180" rx="18" fill="url(#csky)"/>
-  <!-- Isometric City Island Base -->
-  <polygon points="160,164 294,116 160,68 26,116" fill="#8ee3b0" stroke="#202b4c" stroke-width="3"/>
-  <!-- River across city -->
-  <path d="M84 95 Q160 124 236 138" fill="none" stroke="#5ec5ff" stroke-width="14" stroke-linecap="round"/>
-  <!-- Landmark Tower (Center) -->
-  <rect x="142" y="42" width="36" height="64" rx="8" fill="#6651ce" stroke="#202b4c" stroke-width="3"/>
-  <polygon points="160,18 182,44 138,44" fill="#ffce53" stroke="#202b4c" stroke-width="3"/>
-  <rect x="152" y="56" width="16" height="14" rx="3" fill="#fff"/>
-  <!-- Left Creative Building -->
-  <rect x="74" y="72" width="42" height="44" rx="8" fill="#ff8f6b" stroke="#202b4c" stroke-width="2.5"/>
-  <rect x="84" y="84" width="10" height="10" rx="2" fill="#fff"/>
-  <rect x="100" y="84" width="10" height="10" rx="2" fill="#fff"/>
-  <!-- Right Tech Dome -->
-  <path d="M204 114 V86 A22 22 0 0 1 248 86 V114 Z" fill="#7fe4cd" stroke="#202b4c" stroke-width="2.5"/>
-  <circle cx="226" cy="88" r="8" fill="#fff" stroke="#202b4c" stroke-width="2"/>
-  <!-- Hot Air Balloon -->
-  <circle cx="64" cy="40" r="14" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
-  <rect x="60" y="56" width="8" height="6" rx="2" fill="#a87449" stroke="#202b4c" stroke-width="1.5"/>
-  <!-- V6.0 Pill -->
-  <rect x="226" y="18" width="74" height="24" rx="12" fill="#202b4c"/>
-  <text x="263" y="34" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="12" fill="#ffce53">V6.0 梦想城</text>
+  <rect width="640" height="360" fill="url(#dc-sky)"/>
+  <circle cx="536" cy="70" r="32" fill="#fde047"/>
+  <!-- Isometric City Base Diamond -->
+  <polygon points="320,130 610,248 320,356 30,248" fill="#86efac"/>
+  <polygon points="320,130 610,248 320,256 30,248" fill="#a7f3d0" opacity=".45"/>
+  <!-- Winding Blue Canal -->
+  <path d="M135 288 Q285 240 486 296" fill="none" stroke="#38bdf8" stroke-width="22" stroke-linecap="round"/>
+  <!-- Central Isometric Library Tower -->
+  <g transform="translate(260 66)">
+    <polygon points="60,0 116,28 60,56 4,28" fill="#a78bfa"/>
+    <polygon points="4,28 60,56 60,164 4,136" fill="#6366f1"/>
+    <polygon points="60,56 116,28 116,136 60,164" fill="#4f46e5"/>
+    <polygon points="60,-28 92,24 28,24" fill="#ffbe2e"/>
+    <rect x="20" y="64" width="16" height="22" rx="4" fill="#fef08a"/>
+    <rect x="78" y="64" width="16" height="22" rx="4" fill="#bae6fd"/>
+    <rect x="20" y="102" width="16" height="22" rx="4" fill="#fef08a"/>
+  </g>
+  <!-- Left Coral Creative Studio -->
+  <g transform="translate(124 146)">
+    <polygon points="48,0 96,24 48,48 0,24" fill="#fda4af"/>
+    <polygon points="0,24 48,48 48,108 0,84" fill="#ff6b4a"/>
+    <polygon points="48,48 96,24 96,84 48,108" fill="#e11d48"/>
+    <circle cx="48" cy="24" r="14" fill="#fffbeb"/>
+  </g>
+  <!-- Right Mint Science Observatory -->
+  <g transform="translate(414 134)">
+    <polygon points="52,18 104,44 52,70 0,44" fill="#6ee7b7"/>
+    <polygon points="0,44 52,70 52,126 0,100" fill="#1fc79a"/>
+    <polygon points="52,70 104,44 104,100 52,126" fill="#0d9488"/>
+    <path d="M22 44 A30 28 0 0 1 82 44 Z" fill="#ffffff"/>
+    <circle cx="52" cy="30" r="9" fill="#38bdf8"/>
+  </g>
+  <!-- Park Trees & Ferris Wheel -->
+  <g transform="translate(510 184)">
+    <circle cx="28" cy="28" r="24" fill="none" stroke="#ffbe2e" stroke-width="5"/>
+    <line x1="28" y1="4" x2="28" y2="52" stroke="#fff" stroke-width="2"/><line x1="4" y1="28" x2="52" y2="28" stroke="#fff" stroke-width="2"/>
+    <line x1="28" y1="28" x2="14" y2="66" stroke="#475569" stroke-width="4"/><line x1="28" y1="28" x2="42" y2="66" stroke="#475569" stroke-width="4"/>
+  </g>
+  <circle cx="222" cy="264" r="16" fill="#16a34a"/><circle cx="242" cy="272" r="13" fill="#22c55e"/>
 </svg>

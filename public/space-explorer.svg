@@ -1,21 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="sp" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e3a8a"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="太空探索计划">
+<defs>
+    <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b102c"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#312e81"/></linearGradient>
+    <radialGradient id="sp-neb" cx="72%" cy="32%" r="48%"><stop offset="0%" stop-color="#38bdf8" stop-opacity=".42"/><stop offset="55%" stop-color="#8b5cf6" stop-opacity=".22"/><stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sp-flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#sp)" stroke="#202b4c" stroke-width="5"/>
-  <circle cx="28" cy="30" r="3" fill="#fff"/>
-  <circle cx="96" cy="26" r="2.5" fill="#fde047"/>
-  <circle cx="102" cy="72" r="2" fill="#fff"/>
-  <circle cx="32" cy="96" r="14" fill="#d97706" stroke="#202b4c" stroke-width="2.5"/>
-  <ellipse cx="32" cy="96" rx="22" ry="5" fill="none" stroke="#fcd34d" stroke-width="2.5" transform="rotate(-18 32 96)"/>
-  <g transform="translate(68 62) rotate(32)">
-    <path d="M0,-38 C14,-22 14,10 12,24 L-12,24 C-14,10 -14,-22 0,-38 Z" fill="#f8fafc" stroke="#202b4c" stroke-width="3"/>
-    <path d="M-12,12 L-22,28 L-10,24 Z" fill="#ef4444" stroke="#202b4c" stroke-width="2.5"/>
-    <path d="M12,12 L22,28 L10,24 Z" fill="#ef4444" stroke="#202b4c" stroke-width="2.5"/>
-    <circle cx="0" cy="-10" r="7" fill="#38bdf8" stroke="#202b4c" stroke-width="2.5"/>
-    <path d="M-7,24 Q0,44 7,24 Z" fill="#ffce53"/>
+  <rect width="640" height="360" fill="url(#sp-bg)"/>
+  <rect width="640" height="360" fill="url(#sp-neb)"/>
+  <g fill="#fff">
+    <circle cx="52" cy="48" r="2"/><circle cx="136" cy="82" r="1.5"/><circle cx="220" cy="44" r="2.2"/><circle cx="348" cy="56" r="1.8"/><circle cx="564" cy="48" r="2.5"/><circle cx="595" cy="142" r="1.8"/><circle cx="96" cy="168" r="1.6"/><circle cx="430" cy="286" r="2"/>
+  </g>
+  <!-- Ringed Gas Planet -->
+  <g transform="translate(476 118)">
+    <ellipse cx="0" cy="0" rx="108" ry="26" transform="rotate(-18)" fill="none" stroke="#fde68a" stroke-width="10" opacity=".68"/>
+    <circle cx="0" cy="0" r="56" fill="#f97316"/>
+    <path d="M-52 -14 Q0 -26 52 -14 M-55 8 Q0 -2 55 8 M-44 30 Q0 22 44 30" stroke="#fdba74" stroke-width="7" fill="none" opacity=".75"/>
+    <path d="M-98 22 A108 26 -18 0 0 98 -22" fill="none" stroke="#fef08a" stroke-width="10" opacity=".88"/>
+  </g>
+  <!-- Moon Surface Horizon -->
+  <path d="M0 284 Q180 242 380 296 T640 278 L640 360 L0 360 Z" fill="#cbd5e1"/>
+  <path d="M0 306 Q200 264 410 318 T640 298 L640 360 L0 360 Z" fill="#94a3b8"/>
+  <ellipse cx="122" cy="316" rx="34" ry="11" fill="#64748b" opacity=".55"/>
+  <ellipse cx="478" cy="328" rx="44" ry="13" fill="#64748b" opacity=".5"/>
+  <!-- Orbital Trajectory Arc -->
+  <path d="M210 290 Q245 160 390 105" fill="none" stroke="#7fe4cd" stroke-width="3" stroke-dasharray="8 8" opacity=".8"/>
+  <!-- Multi-Stage Rocket Launching -->
+  <g transform="translate(238 148) rotate(24)">
+    <path d="M-16 86 Q0 175 16 86 Z" fill="url(#sp-flame)"/>
+    <path d="M-8 84 Q0 142 8 84 Z" fill="#fffbeb"/>
+    <polygon points="-24,52 -46,84 -18,78" fill="#ef4444"/>
+    <polygon points="24,52 46,84 18,78" fill="#ef4444"/>
+    <path d="M-24 72 L-24 -12 Q0 -76 24 -12 L24 72 Z" fill="#f8fafc"/>
+    <path d="M0 -56 Q24 -12 24 72 L0 72 Z" fill="#e2e8f0"/>
+    <path d="M-16 -36 Q0 -74 16 -36 Z" fill="#ef4444"/>
+    <rect x="-24" y="48" width="48" height="12" fill="#3b82f6"/>
+    <circle cx="0" cy="6" r="15" fill="#38bdf8" stroke="#1e293b" stroke-width="4"/>
+    <circle cx="-4" cy="2" r="4" fill="#fff" opacity=".8"/>
+  </g>
+  <!-- Mars Base Dome -->
+  <g transform="translate(490 250)">
+    <path d="M0 44 A42 34 0 0 1 84 44 Z" fill="#38bdf8" opacity=".78" stroke="#e0f2fe" stroke-width="3"/>
+    <rect x="-6" y="42" width="96" height="12" rx="6" fill="#475569"/>
+    <rect x="26" y="24" width="32" height="18" rx="4" fill="#fef08a"/>
   </g>
 </svg>

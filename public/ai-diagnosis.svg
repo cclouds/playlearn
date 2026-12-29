@@ -1,14 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="dg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#e0f2fe"/>
-      <stop offset="100%" stop-color="#ede9fe"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="AI学习诊断中心">
+<defs>
+    <linearGradient id="ad-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eef2ff"/><stop offset="50%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#ecfdf5"/></linearGradient>
+    <linearGradient id="ad-bar" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#5b50e6"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#dg)" stroke="#202b4c" stroke-width="5"/>
-  <rect x="24" y="72" width="16" height="32" rx="6" fill="#60a5fa" stroke="#202b4c" stroke-width="3"/>
-  <rect x="48" y="54" width="16" height="50" rx="6" fill="#7fe4cd" stroke="#202b4c" stroke-width="3"/>
-  <rect x="72" y="38" width="16" height="66" rx="6" fill="#ffce53" stroke="#202b4c" stroke-width="3"/>
-  <polyline points="26,56 52,40 76,28 102,22" fill="none" stroke="#6651ce" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="102" cy="22" r="7" fill="#ef4444" stroke="#202b4c" stroke-width="2.5"/>
+  <rect width="640" height="360" fill="url(#ad-bg)"/>
+  <!-- Main Dashboard Console Frame -->
+  <rect x="44" y="38" width="552" height="284" rx="28" fill="#ffffff" stroke="#c7d2fe" stroke-width="3"/>
+  <!-- Left Radar Chart -->
+  <g transform="translate(185 182)">
+    <polygon points="0,-92 88,-28 54,76 -54,76 -88,-28" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="2"/>
+    <polygon points="0,-60 58,-18 35,50 -35,50 -58,-18" fill="none" stroke="#c4b5fd" stroke-width="1.8"/>
+    <polygon points="0,-30 29,-9 18,25 -18,25 -29,-9" fill="none" stroke="#c4b5fd" stroke-width="1.5"/>
+    <polygon points="0,-78 68,-12 42,58 -46,36 -66,-22" fill="#5b50e6" fill-opacity=".28" stroke="#5b50e6" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="0" cy="-78" r="7" fill="#ffbe2e" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="68" cy="-12" r="7" fill="#1fc79a" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="42" cy="58" r="7" fill="#38bdf8" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="-46" cy="36" r="7" fill="#ff6b4a" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="-66" cy="-22" r="7" fill="#5b50e6" stroke="#fff" stroke-width="2.5"/>
+  </g>
+  <!-- Right 7-Day Rising Bars & Accuracy Ring -->
+  <g transform="translate(322 76)">
+    <rect width="240" height="96" rx="18" fill="#f8fafc"/>
+    <circle cx="52" cy="48" r="32" fill="none" stroke="#e2e8f0" stroke-width="10"/>
+    <circle cx="52" cy="48" r="32" fill="none" stroke="#1fc79a" stroke-width="10" stroke-dasharray="155 201" stroke-linecap="round" transform="rotate(-90 52 48)"/>
+    <rect x="104" y="26" width="110" height="14" rx="7" fill="#5b50e6" opacity=".2"/>
+    <rect x="104" y="26" width="84" height="14" rx="7" fill="#5b50e6"/>
+    <rect x="104" y="54" width="110" height="14" rx="7" fill="#ffbe2e" opacity=".25"/>
+    <rect x="104" y="54" width="66" height="14" rx="7" fill="#ffbe2e"/>
+  </g>
+  <g transform="translate(322 188)">
+    <rect width="240" height="106" rx="18" fill="#f8fafc"/>
+    <rect x="20" y="60" width="22" height="32" rx="7" fill="#a5b4fc"/>
+    <rect x="52" y="44" width="22" height="48" rx="7" fill="#818cf8"/>
+    <rect x="84" y="52" width="22" height="40" rx="7" fill="#6366f1"/>
+    <rect x="116" y="30" width="22" height="62" rx="7" fill="url(#ad-bar)"/>
+    <rect x="148" y="22" width="22" height="70" rx="7" fill="url(#ad-bar)"/>
+    <rect x="180" y="14" width="22" height="78" rx="7" fill="#1fc79a"/>
+    <polyline points="31,56 63,40 95,48 127,26 159,18 191,10" fill="none" stroke="#ffbe2e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Magnifying Glass -->
+  <g transform="translate(245 215)">
+    <line x1="42" y1="42" x2="72" y2="72" stroke="#1d2747" stroke-width="12" stroke-linecap="round"/>
+    <circle cx="20" cy="20" r="30" fill="#bae6fd" fill-opacity=".45" stroke="#1d2747" stroke-width="8"/>
+    <path d="M8 8 A18 18 0 0 1 28 6" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  </g>
 </svg>

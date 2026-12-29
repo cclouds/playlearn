@@ -1,14 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="spt" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#bbf7d0"/>
-      <stop offset="100%" stop-color="#fef08a"/>
-    </linearGradient>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="亲子运动会">
+<defs>
+    <linearGradient id="sm-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0284c7"/><stop offset="60%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#e0f2fe"/></linearGradient>
+    <linearGradient id="sm-track" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#ef4444"/></linearGradient>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#spt)" stroke="#202b4c" stroke-width="5"/>
-  <circle cx="46" cy="52" r="24" fill="#fff" stroke="#202b4c" stroke-width="3.5"/>
-  <polygon points="46,38 56,46 52,58 40,58 36,46" fill="#202b4c"/>
-  <circle cx="86" cy="76" r="22" fill="#f97316" stroke="#202b4c" stroke-width="3.5"/>
-  <path d="M64,76 L108,76 M86,54 L86,98" stroke="#202b4c" stroke-width="2.5"/>
-  <circle cx="88" cy="34" r="10" fill="#ffce53" stroke="#202b4c" stroke-width="2.5"/>
+  <rect width="640" height="360" fill="url(#sm-sky)"/>
+  <!-- Stadium Arch & Banners -->
+  <path d="M40 165 Q320 68 600 165" fill="none" stroke="#fff" stroke-width="10" opacity=".4"/>
+  <g opacity=".95">
+    <polygon points="90,52 118,52 104,76" fill="#ffbe2e"/><polygon points="150,42 178,42 164,66" fill="#ff6b4a"/><polygon points="210,36 238,36 224,60" fill="#1fc79a"/>
+    <polygon points="402,36 430,36 416,60" fill="#5b50e6"/><polygon points="462,42 490,42 476,66" fill="#ffbe2e"/><polygon points="522,52 550,52 536,76" fill="#ff6b4a"/>
+  </g>
+  <!-- Grass Field & Running Track -->
+  <rect x="0" y="196" width="640" height="164" fill="#22c55e"/>
+  <path d="M0 286 L640 256 L640 360 L0 360 Z" fill="url(#sm-track)"/>
+  <line x1="0" y1="316" x2="640" y2="290" stroke="#fff" stroke-width="4" stroke-dasharray="16 12"/>
+  <line x1="0" y1="344" x2="640" y2="322" stroke="#fff" stroke-width="4"/>
+  <!-- Left Soccer Goal & Flying Soccer Ball -->
+  <g transform="translate(36 140)">
+    <rect x="0" y="0" width="132" height="96" fill="none" stroke="#fff" stroke-width="7" rx="6"/>
+    <path d="M26 0 V96 M54 0 V96 M82 0 V96 M110 0 V96 M0 32 H132 M0 64 H132" stroke="#fff" stroke-width="2" opacity=".5"/>
+  </g>
+  <g transform="translate(205 215)">
+    <path d="M-80 28 Q-40 10 -6 4" stroke="#fef08a" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8"/>
+    <circle cx="0" cy="0" r="34" fill="#fff" stroke="#1d2747" stroke-width="4"/>
+    <polygon points="0,-14 13,-4 8,12 -8,12 -13,-4" fill="#1d2747"/>
+    <polygon points="0,-34 10,-26 -10,-26" fill="#1d2747"/><polygon points="32,-8 22,-14 22,2" fill="#1d2747"/><polygon points="-32,-8 -22,-14 -22,2" fill="#1d2747"/>
+  </g>
+  <!-- Right Basketball Hoop & Arcing Basketball -->
+  <g transform="translate(476 86)">
+    <rect x="76" y="34" width="14" height="162" fill="#e2e8f0"/>
+    <rect x="24" y="16" width="76" height="58" rx="8" fill="#ffffff" stroke="#1d2747" stroke-width="4"/>
+    <rect x="44" y="34" width="36" height="26" fill="none" stroke="#ff6b4a" stroke-width="4"/>
+    <ellipse cx="48" cy="76" rx="28" ry="7" fill="none" stroke="#f97316" stroke-width="6"/>
+    <path d="M24 78 L34 114 L62 114 L72 78" fill="none" stroke="#fff" stroke-width="3"/>
+  </g>
+  <path d="M320 220 Q412 52 510 132" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="9 8" opacity=".85"/>
+  <g transform="translate(418 118)">
+    <circle cx="0" cy="0" r="28" fill="#f97316" stroke="#7c2d12" stroke-width="3.5"/>
+    <path d="M-28 0 H28 M0 -28 V28 M-18 -20 Q0 0 -18 20 M18 -20 Q0 0 18 20" stroke="#7c2d12" stroke-width="2.5" fill="none"/>
+  </g>
+  <!-- Ping-Pong Paddle Foreground -->
+  <g transform="translate(324 272) rotate(-22)">
+    <rect x="-8" y="28" width="16" height="32" rx="6" fill="#d97706"/>
+    <ellipse cx="0" cy="0" rx="28" ry="32" fill="#ef4444" stroke="#fff" stroke-width="3"/>
+    <circle cx="42" cy="-22" r="10" fill="#fef08a"/>
+  </g>
 </svg>
