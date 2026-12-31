@@ -1,7 +1,7 @@
 {
   "name": "playlearn",
-  "version": "8.0.0",
-  "description": "面向小学 1-6 年级家庭的开源亲子学习儿童游戏主机（零第三方运行依赖），涵盖 V7.1–V8.0 全站十项视觉与交互升级、37 款原创高清矢量封面、儿童主机式大厅、横竖屏沉浸全屏、3D 开放世界与 3D 地牢画质升级、原创精灵动画进化及独立家长可视化空间。",
+  "version": "9.0.0",
+  "description": "PlayLearn V9.0 亲子学习平台，支持教材进度、知识地图、个性化练习、手写、家庭任务、关卡创作和 37 种游戏。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -25,6 +25,7 @@
   "scripts": {
     "start": "python3 -m http.server 8787 --bind 127.0.0.1 --directory public",
     "server": "node server/family-hub.cjs",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "test:study": "node scripts/study-smoke.cjs"
   }
 }

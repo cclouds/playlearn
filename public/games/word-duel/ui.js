@@ -508,7 +508,21 @@
   document.getElementById('btn-close-wrong').addEventListener('click', () => wrongDialog.close());
 
   // 电脑键盘支持：蓝方 1-4 / QWAS，橙方 7/8/9/0 / UIJK，P / Escape 暂停恢复
+  let pausedByMenu = false;
+  window.PlayLearnShell?.setHandlers({
+    onPauseChange(open) {
+      if (open) {
+        pausedByMenu = engine.state.status === 'playing';
+        if (pausedByMenu) { pauseBattle(); }
+      } else if (pausedByMenu) {
+        pausedByMenu = false;
+        resumeBattle();
+      }
+    }
+  });
+
   window.addEventListener('keydown', e => {
+    if (pausedByMenu || document.getElementById('pl-pause-overlay')) return;
     if (screenBattle.hidden || resultDialog.open || wrongDialog.open) return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     const key = String(e.key || '').toLowerCase();

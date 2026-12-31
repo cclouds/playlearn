@@ -222,6 +222,19 @@
     drawBoard();
   });
 
+  let pausedByMenu = false;
+  window.PlayLearnShell?.setHandlers({
+    onPauseChange(open) {
+      if (open) {
+        pausedByMenu = engine.state.status === 'playing';
+        if (pausedByMenu) { engine.togglePause(); renderHud(); }
+      } else if (pausedByMenu) {
+        pausedByMenu = false;
+        if (engine.state.status === 'paused') engine.togglePause(); renderHud();
+      }
+    }
+  });
+
   document.getElementById('btn-wave').addEventListener('click', () => {
     const res = engine.startNextWave();
     if (!res.ok) engine.pushLog(res.reason);

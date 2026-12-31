@@ -380,7 +380,7 @@
     if (!game.race) return;
     const dt = lastTs ? (ts - lastTs) / 1000 : 0.033;
     lastTs = ts;
-    if (!pausedForAction && !game.race.finished) {
+    if (!pausedForAction && !document.getElementById('pl-pause-overlay') && !game.race.finished) {
       applyInputs();
       game.step(dt);
     }

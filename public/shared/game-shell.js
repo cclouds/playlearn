@@ -394,6 +394,7 @@
 
     window.addEventListener('keydown', e => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         if (document.body.classList.contains('pl-drawer-open')) {
           setDrawerOpen(false);

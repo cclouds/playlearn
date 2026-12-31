@@ -448,7 +448,7 @@
     if (!isPlainObject(p)) return true;
     const statsTotal = ['chinese', 'math', 'english', 'science']
       .reduce((sum, s) => sum + (Number(p.stats?.[s]?.total) || 0), 0);
-    if (statsTotal > 0) return false;
+    if (statsTotal > 0 || p.study) return false;
     if (Array.isArray(p.wrongPool) && p.wrongPool.length > 0) return false;
     if (Array.isArray(p.customQuestions) && p.customQuestions.length > 0) return false;
     if (Array.isArray(p.customPacks) && p.customPacks.length > 0) return false;
@@ -476,6 +476,16 @@
       return adopted;
     }
     const merged = cloneDeep(localP);
+    // Keep each workspace independently, so a new paper cannot replace a family task.
+    if (remoteP.study) {
+      merged.study = merged.study || {};
+      for (const key of ['course', 'family', 'papers', 'creations', 'schedule']) {
+        const incoming = remoteP.study[key];
+        if (incoming && (!merged.study[key] || incoming.updated > merged.study[key].updated)) {
+          merged.study[key] = cloneDeep(incoming);
+        }
+      }
+    }
 
     merged.checkInDates = mergeArraysUnique(localP.checkInDates, remoteP.checkInDates).sort();
     merged.gamesPlayed = mergeArraysUnique(localP.gamesPlayed, remoteP.gamesPlayed);

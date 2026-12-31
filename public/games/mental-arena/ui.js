@@ -110,7 +110,7 @@
     speedFb.textContent = '冲刺开始，全力答题！';
     nextSpeedProblem();
     speedTimerId = setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || menuOpen) return;
       speedTime -= 1;
       document.getElementById('speed-timer').textContent = `⏱️ ${speedTime}s`;
       if (speedTime <= 0) endSpeedSession();
@@ -118,7 +118,7 @@
   });
 
   function submitSpeedAnswer() {
-    if (!speedRunning || !speedProb) return;
+    if (menuOpen || !speedRunning || !speedProb) return;
     if (!speedInput.value.trim()) return;
     const responseMs = speedQuestionTimer ? speedQuestionTimer.consumeFirstAttemptMs() : null;
     const res = game.recordProblemAnswer(speedProb, speedInput.value, '极速心算', { responseMs });
@@ -297,6 +297,16 @@
   let pkParentScore = 0;
   let pkChildProb = null;
   let pkChildTimer = null;
+  let menuOpen = false;
+  window.PlayLearnShell?.setHandlers({
+    onPauseChange(open) {
+      menuOpen = open;
+      for (const timer of [speedQuestionTimer, dailyQuestionTimer, pkChildTimer]) {
+        if (open) timer?.pause();
+        else timer?.resume();
+      }
+    }
+  });
   let pkParentProb = null;
 
   function drawPkSide(side) {

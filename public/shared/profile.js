@@ -682,6 +682,7 @@
   function normalizeProfile(raw, now) {
     const profile = createEmptyProfile(now);
     if (!isPlainObject(raw)) return profile;
+    if (isPlainObject(raw.study)) profile.study = raw.study;
 
     if (Number.isInteger(raw.dailyGoal) && raw.dailyGoal >= 5 && raw.dailyGoal <= 200) {
       profile.dailyGoal = raw.dailyGoal;
@@ -1341,6 +1342,9 @@
     if (!saved.ok) return { ok: false, error: saved.error };
 
     if (storage && typeof storage.removeItem === 'function') {
+      if (typeof indexedDB !== 'undefined' && storage === globalThis.localStorage) {
+        indexedDB.deleteDatabase('playlearn-sketches-' + profileId);
+      }
       const keysToClean = [
         getProfileStorageKey(profileId),
         getScopedStorageKey(storage, AI_CACHE_BASE_KEY, profileId),
@@ -2349,6 +2353,10 @@
     }
     const profile = loadProfile(storage, now);
     profile.enabledPacks = cleaned;
+    if (profile.study?.course?.enabled && !cleaned.includes(profile.study.course.pack)) {
+      profile.study.course.enabled = false;
+      profile.study.course.updated = Date.now();
+    }
     const saveRes = saveProfile(storage, profile);
     if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, enabledPacks: cleaned };
@@ -2363,6 +2371,10 @@
     const preserved = (profile.enabledPacks || []).filter(pid => !gradeSet.has(pid));
     const next = Array.from(new Set([id, ...preserved]));
     profile.enabledPacks = next;
+    if (profile.study?.course?.enabled && profile.study.course.pack !== id) {
+      profile.study.course.enabled = false;
+      profile.study.course.updated = Date.now();
+    }
     const saveRes = saveProfile(storage, profile);
     if (!saveRes.ok) return { ok: false, error: saveRes.error };
     return { ok: true, enabledPacks: next };

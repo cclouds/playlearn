@@ -1,11 +1,12 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 作用域内预缓存导航离线回退） */
 const CACHE_PREFIX = 'playlearn-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v8.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v9.0`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './hall.css',
   './hall.js',
+  './study/', './study/index.html', './study/app.js', './study/core.js', './study/style.css', './study/ink.js', './study/workshop.js',
   './icon.svg',
   './apple-touch-icon.png',
   './icon-192.png',
@@ -357,4 +358,14 @@ self.addEventListener('fetch', event => {
         )
       )
   );
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'study-assets' && event.ports[0]) {
+    event.ports[0].postMessage({
+      name: CACHE_NAME,
+      base: getScopeUrl().href,
+      assets: PRECACHE_ASSETS.filter(path => path.startsWith('./games/'))
+    });
+  }
 });

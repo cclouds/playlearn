@@ -331,7 +331,21 @@
   });
 
   // 实体键盘快捷键：数字键 1-4 / A-D 选答案，口算模式直接敲 0-9 / Backspace / Enter，空格键放脉冲，P/Esc 暂停恢复
+  let pausedByMenu = false;
+  window.PlayLearnShell?.setHandlers({
+    onPauseChange(open) {
+      if (open) {
+        pausedByMenu = engine.state.phase === 'playing' && !engine.state.paused;
+        if (pausedByMenu) { engine.pause(); renderFrame(); }
+      } else if (pausedByMenu) {
+        pausedByMenu = false;
+        engine.resume(); renderFrame();
+      }
+    }
+  });
+
   window.addEventListener('keydown', e => {
+    if (pausedByMenu || document.getElementById('pl-pause-overlay')) return;
     if (engine.state.phase !== 'playing') return;
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
