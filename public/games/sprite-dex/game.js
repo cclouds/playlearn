@@ -148,6 +148,64 @@
       };
     }
 
+    startTrail() {
+      this.trail = { pos:12, cleared:[], hp:100, focus:0, foe:null, message:'点相邻地块出发，找到四角的守卫。' };
+      return this.trail;
+    }
+
+    walk(to) {
+      const t = this.trail;
+      if (!t || t.foe || !Number.isInteger(to) || to < 0 || to >= 25) return false;
+      if (Math.abs(to%5-t.pos%5) + Math.abs(Math.floor(to/5)-Math.floor(t.pos/5)) !== 1) return false;
+      t.pos = to;
+      if (to === 12) {
+        t.hp = 100;
+        t.message = '回到营地，体力已恢复。';
+      } else if (t.cleared.includes(to)) t.message = '安全小径';
+      else {
+        const subject = ['chinese','english','math','science'][to%4];
+        if ([0,4,20,24].includes(to)) {
+          const type = ['chinese','english','math','science'][[0,4,20,24].indexOf(to)];
+          t.foe = { subject:type, hp:120, turn:0 };
+          t.focus = 0;
+          t.message = '守卫出现！草克水、水克火、火克电、电克草。';
+        } else {
+          this.startEncounter(subject);
+          t.message = '发现野生精灵，在下方答题收服，或继续前进。';
+        }
+      }
+      return true;
+    }
+
+    trailAction(id, action) {
+      const t = this.trail;
+      if (!t?.foe || !['hit','guard','burst'].includes(action)) return false;
+      const team = this.getState().ownedList;
+      const unit = team.find(x => x.id === id) || (!team.length && Sprites.SPRITES[0]);
+      if (!unit || (action === 'burst' && t.focus < 2)) return false;
+      const enemy = t.foe;
+      const guard = action === 'guard';
+      const mult = Sprites.getTypeEffectiveness(unit.subject, enemy.subject).multiplier;
+      const damage = guard ? 0 : Math.round((unit.power || unit.basePower) * 0.52 * mult * (action === 'burst' ? 2.6 : 1));
+      enemy.hp -= damage;
+      t.focus = action === 'burst' ? 0 : Math.min(2,t.focus+1);
+      const received = enemy.hp <= 0 || guard ? 0 : enemy.turn%3 === 1 ? 45 : 15;
+      t.hp -= received;
+      enemy.turn++;
+      t.message = guard ? '格挡成功，积蓄能量。' : `造成 ${damage} 伤害，损失 ${received} 体力。`;
+      if (enemy.hp <= 0) {
+        t.cleared.push(t.pos);
+        t.foe = null;
+        t.message = t.cleared.length === 4 ? '四座守卫塔已点亮，远征成功！' : '已点亮守卫塔，回到营地可恢复体力。';
+      } else if (t.hp <= 0) {
+        t.foe = null;
+        t.hp = 100;
+        t.pos = 12;
+        t.message = '撤回营地，下次试试格挡重击。';
+      }
+      return true;
+    }
+
     startEncounter(subject, now, preferredSpriteId) {
       const profile = Profile.loadProfile(this.storage, now);
       const codex = ensureCodex(profile);

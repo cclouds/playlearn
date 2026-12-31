@@ -56,3 +56,10 @@ main{max-width:1120px;margin:0 auto;padding:16px}
 @media (max-width:780px){
   .hero-strip,.encounter-box,.battle-arena,.habitat-grid,.quiz-options{grid-template-columns:1fr}
 }
+
+.trail-layout {display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px;color:#233462}
+.trail-layout > div:last-child {flex:1 1 220px}
+.trail-grid {display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;background:#b0e3d1;border-radius:18px;width:min(100%,310px);box-sizing:border-box}
+.trail-grid button {aspect-ratio:1;min-width:0;border:0;border-radius:10px;font-size:clamp(18px,5vw,26px);padding:0;background:#fbffed;box-shadow:0 3px #438a75;cursor:pointer}
+.trail-grid button:disabled {background:#d6f4df;box-shadow:none;cursor:default}
+.trail-grid button:not(:disabled) {outline:2px solid #168562}

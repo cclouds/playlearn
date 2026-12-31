@@ -255,9 +255,20 @@
       return { ok: true, paint };
     }
 
-    startRace(mode, trackId) {
+    startCup() {
+      this.cup = { round: 0, points: { p1:0, ai1:0, ai2:0, ai3:0 } };
+      return this.nextRound();
+    }
+
+    nextRound() {
+      if (!this.cup || this.cup.round >= TRACKS.length || (this.cup.round && !this.race.finished)) return;
+      return this.startRace('ai', TRACKS[this.cup.round++].id, true);
+    }
+
+    startRace(mode, trackId, cupRound = false) {
+      if (!cupRound) this.cup = null;
       const tracks = this.getTrackStatuses();
-      const track = tracks.find(t => t.id === trackId && t.unlocked) || tracks[0];
+      const track = tracks.find(t => t.id === trackId && (cupRound || t.unlocked)) || tracks[0];
       const paint = PAINTS.find(p => p.id === this.saveData.equippedPaint) || PAINTS[0];
       const pStats = this.getPlayerStats();
 
@@ -275,12 +286,20 @@
       for (let d = 190; d < track.length - 120; d += 210) {
         hazards.push({
           pos: d,
-          lane: ((hazards.length % 3) - 1) * 0.58,
+          lane: (Math.floor(this.rng() * 3) - 1) * 0.58,
           hitBy: {}
         });
       }
 
+      const gates = [];
+      for (let pos = 480; pos < track.length - 80; pos += 560) {
+        const a = 2 + Math.floor(this.rng()*8), b = 1 + Math.floor(this.rng()*9);
+        const left = this.rng() < 0.5;
+        gates.push({pos, sum:a+b, text:`${a} + ${b}`, left:left ? a+b : a+b+1, right:left ? a+b-1 : a+b});
+      }
       this.race = {
+        curveScale: 0.85 + this.rng() * 0.3,
+        gates,
         mode: mode || 'ai',
         track,
         racers,
@@ -296,7 +315,7 @@
 
     getTrackCurveAt(pos) {
       if (!this.race) return 0;
-      return Math.sin(pos * this.race.track.curveFreq) * this.race.track.curveAmp;
+      return Math.sin(pos * this.race.track.curveFreq * this.race.curveScale) * this.race.track.curveAmp;
     }
 
     step(dt) {
@@ -320,7 +339,8 @@
         }
 
         // 弯道离心力 + 转向
-        r.lane += (r.steerInput * 1.65 - curve * 0.32) * safeDt;
+        r.steering = (r.steering || 0) + (r.steerInput - (r.steering || 0)) * Math.min(1, safeDt * 12);
+        r.lane += (r.steering * 1.8 - curve * 0.32) * safeDt;
         r.lane = Math.max(-1.15, Math.min(1.15, r.lane));
         const offRoad = Math.abs(r.lane) > 0.92;
 
@@ -346,7 +366,18 @@
         if (r.slowTimer > 0) targetSpeed *= 0.62;
 
         r.speed += (targetSpeed - r.speed) * Math.min(1, safeDt * 3.5);
+        const before = r.pos;
         r.pos += r.speed * safeDt;
+        const gate = this.race.gates.find(g => before < g.pos && r.pos >= g.pos);
+        if (gate && !r.isAI && Math.abs(r.lane) > 0.12) {
+          const hit = (r.lane < 0 ? gate.left : gate.right) === gate.sum;
+          if (hit) {
+            r.boostTimer = 1.8;
+            r.shield = true;
+            r.gates = (r.gates || 0) + 1;
+          } else r.slowTimer = 0.6;
+          this.race.log = r.name + (hit ? ' 穿过捷径！加速并获得护盾' : ' 绕路减速，正确答案 ' + gate.sum);
+        }
 
         // 路障碰撞检测
         for (const h of this.race.hazards) {
@@ -413,6 +444,12 @@
         firstClearBonus: !firstClear.duplicate,
         standings: sorted.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, pos: Math.round(r.pos), finishTime: r.finishTime }))
       };
+      if (this.cup) {
+        sorted.forEach((r,i) => { this.cup.points[r.id] += [5,3,2,1][i]; });
+        this.cup.table = sorted.map(r => ({name:r.name, points:this.cup.points[r.id]}))
+          .sort((a,b) => b.points-a.points);
+        this.cup.done = this.cup.round === TRACKS.length;
+      }
       return this.race.result;
     }
 

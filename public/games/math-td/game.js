@@ -247,7 +247,7 @@
         gold: 110,
         lives: 12,
         score: 0,
-        wave: 0,
+        wave: 0, offers: [], perks: [], bursts: 0, heroReady: true,
         maxWaves: WAVES.length,
         energy: 20,
         damageMultiplier: 1.0,
@@ -333,6 +333,38 @@
       return { ok: true, refund };
     }
 
+    increaseDamage() {
+      const s = this.state;
+      const cap = 2.5 + s.perks.filter(k => k === 'power').length * 0.25;
+      s.damageMultiplier = Math.min(cap, s.damageMultiplier + 0.5);
+    }
+
+    choosePerk(key) {
+      const s = this.state;
+      if (s.status !== 'ready' || !s.offers.includes(key)) return false;
+      s.offers = [];
+      s.perks.push(key);
+      if (key === 'gold') s.gold += 65;
+      if (key === 'range') s.rangeMultiplier = +(s.rangeMultiplier + 0.15).toFixed(2);
+      if (key === 'power') s.damageMultiplier += 0.25;
+      if (key === 'life') s.lives += 3;
+      return true;
+    }
+
+    castRune(n) {
+      const s = this.state;
+      if (!s.heroReady || s.status !== 'playing' || ![2,3,5].includes(n)) return false;
+      const targets = s.enemies.filter(e => e.hp % n === 0);
+      if (!targets.length) return false;
+      s.heroReady = false;
+      for (const e of targets) {
+        e.hp = Math.floor(e.hp / 2);
+        e.shield = 0;
+      }
+      this.cleanupDeadEnemies();
+      return true;
+    }
+
     startNextWave() {
       if (this.state.status === 'victory' || this.state.status === 'defeat') {
         return { ok: false, reason: '本局已结束，请重新开局！' };
@@ -345,6 +377,8 @@
       }
       const def = WAVES[this.state.wave];
       this.state.wave += 1;
+      this.state.offers = [];
+      this.state.heroReady = true;
       this.state.status = 'playing';
       const queue = [];
       for (let i = 0; i < def.count; i++) {
@@ -432,10 +466,10 @@
           this.state.energy = Math.min(100, this.state.energy + 45);
           effectText = `乘除充能成功！防线能量 ${this.state.energy}%（≥80% 全塔射速 ×1.4）！`;
         } else if (aq.mode === 'fraction') {
-          this.state.damageMultiplier = Number(Math.min(2.5, this.state.damageMultiplier + 0.5).toFixed(2));
+          this.increaseDamage();
           effectText = `分数倍率激活！全塔伤害倍率提升至 ×${this.state.damageMultiplier}！`;
         } else if (aq.mode === 'geometry') {
-          this.state.rangeMultiplier = Number(Math.min(1.5, this.state.rangeMultiplier + 0.15).toFixed(2));
+          this.state.rangeMultiplier = Number(Math.min(1.5 + this.state.perks.filter(x=>x==="range").length * 0.15, this.state.rangeMultiplier + 0.15).toFixed(2));
           effectText = `几何射程拓展！全塔射程提升至 ×${this.state.rangeMultiplier}！`;
         } else if (aq.mode === 'word') {
           let hit = 0;
@@ -451,7 +485,7 @@
           if (hit === 0) this.state.gold += 35;
         } else if (aq.mode === 'mixed') {
           this.state.gold += 60;
-          this.state.damageMultiplier = Number(Math.min(2.5, this.state.damageMultiplier + 0.5).toFixed(2));
+          this.increaseDamage();
           let brokeBoss = false;
           for (const e of this.state.enemies) {
             if (e.isBoss && e.shield > 0) {
@@ -572,6 +606,13 @@
         }
         if (target) {
           let dmg = Math.round(t.damage * this.state.damageMultiplier);
+          if (t.typeId === 'tesla' && target.slowTimer > 0) {
+            dmg *= 2;
+            this.state.bursts++;
+            target.slowTimer = 0;
+          }
+          if (t.typeId === 'laser' && target.hp % 2 === 0) dmg += 12;
+          if (target.isBoss && target.shield > 0 && t.typeId === 'tesla') dmg *= 2;
           if (target.shield > 0) {
             const absorb = Math.min(target.shield, dmg);
             target.shield -= absorb;
@@ -598,6 +639,9 @@
         } else {
           this.state.status = 'ready';
           this.state.gold += 30;
+          const choices = ['gold','range','power','life'];
+          choices.splice(Math.floor(this.rng() * choices.length), 1);
+          this.state.offers = choices;
           this.pushLog(`✅ 第 ${this.state.wave} 波防守成功！奖励 +30 金币，准备迎接下一波！`);
         }
         this.saveRecord();

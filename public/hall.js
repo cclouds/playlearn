@@ -74,7 +74,7 @@
     'word-duel': 'word-duel.svg', 'word-dictation': 'word-dictation.svg', 'my-island': 'my-island.svg',
     'tug-of-war': 'tug-of-war.svg'
   };
-  let activeCategory = 'all';
+  let activeCategory = 'featured';
   let activeConsoleTab = 'home';
   let searchQuery = '';
 
@@ -201,6 +201,7 @@
   }
 
   function renderDesktopDashboard() {
+    window.PlayWorld?.render();
     const profile = Profile.loadProfile(storage);
     const coinsEl = document.getElementById('desktop-coins-val');
     if (coinsEl) {
@@ -372,14 +373,18 @@
     const tabsEl = document.getElementById('category-tabs');
     const Icons = window.PlayLearnIcons;
     const catIconMap = { all: 'games', favorites: 'starFilled', adventure: 'adventure', arena: 'arena', creative: 'creative', subject: 'book', lab: 'lab' };
-    const cats = Profile.GAME_CATEGORIES || [
+    const groups = {
+      featured: ['math-td','knowledge-racing','little-shop','sprite-dex','voxel-sandbox'],
+      practice: ['word-dictation','mental-arena','word-duel','speaking-adventure','meteor-quiz','poetry-jianghu','ai-coach','ai-diagnosis'],
+      family: ['family-sync','family-online','weekly-challenge','tug-of-war','sprite-dex','sports-meet'],
+      tools: ['coding-park','block-academy','voxel-sandbox','music-academy','ai-storybook','science-lab']
+    };
+    const matches = (card, key) => groups[key]?.includes(card.dataset.gameId);
+    const cats = [
+      {id:'featured', label:'精品推荐'}, {id:'practice', label:'学习训练'},
+      {id:'family', label:'亲子互动'}, {id:'tools', label:'创作工具'},
       { id: 'all', label: '全部' },
-      { id: 'favorites', label: '收藏' },
-      { id: 'adventure', label: '冒险' },
-      { id: 'arena', label: '竞技' },
-      { id: 'creative', label: '创造' },
-      { id: 'subject', label: '学科' },
-      { id: 'lab', label: '实验' }
+      { id: 'favorites', label: '收藏' }
     ];
     if (tabsEl) {
       tabsEl.innerHTML = cats.map(c => {
@@ -387,7 +392,7 @@
           ? cards.length
           : c.id === 'favorites'
             ? cards.filter(w => favorites.has(w.dataset.gameId)).length
-            : cards.filter(w => w.dataset.category === c.id).length;
+            : cards.filter(w => matches(w, c.id)).length;
         const active = activeCategory === c.id;
         const ico = Icons ? Icons.icon(catIconMap[c.id] || 'spark', { size: 14 }) : '';
         return `<button type="button" class="cat-tab${active ? ' is-active' : ''}" role="tab" aria-selected="${active}" data-cat-tab="${escapeHtml(c.id)}">${ico}<span>${escapeHtml(c.label)}</span><span class="cat-count">(${count})</span></button>`;
@@ -399,12 +404,11 @@
     let visibleCount = 0;
     cards.forEach(wrap => {
       const gid = wrap.dataset.gameId;
-      const cat = wrap.dataset.category;
       const matchCat = activeCategory === 'all'
         ? true
         : activeCategory === 'favorites'
           ? favorites.has(gid)
-          : cat === activeCategory;
+          : matches(wrap, activeCategory);
       const haystack = `${wrap.textContent || ''} ${wrap.dataset.keywords || ''} ${gid}`.toLowerCase();
       const matchQuery = !q || haystack.includes(q);
       const show = matchCat && matchQuery;
@@ -2037,6 +2041,12 @@
     if (tabTrigger) {
       e.preventDefault();
       if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      if (tabTrigger.id === 'btn-goto-all-games') {
+        activeCategory = 'all';
+        searchQuery = searchInput.value = '';
+        searchClear.hidden = true;
+        renderCategoriesAndFavorites();
+      }
       switchConsoleTab(tabTrigger.dataset.consoleTab);
       return;
     }
@@ -2047,6 +2057,7 @@
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       searchQuery = searchInput.value || '';
+      if (searchQuery.trim()) activeCategory = 'all';
       if (searchClear) searchClear.hidden = !searchQuery;
       renderCategoriesAndFavorites();
     });

@@ -106,6 +106,7 @@
         if (!res.ok) return;
         captureErr = !res.correct;
         if (res.captured) {
+          window.PlayWorld?.earn('sprite-dex',1);
           if (Audio) Audio.play('victory');
           captureMsg = res.isNew
             ? `新精灵加入图鉴！奖励 +${res.bonusCoins} 金币（${res.explain}）`
@@ -290,6 +291,39 @@
     });
   }
 
+  let trail = engine.startTrail();
+  const map = document.createElement('section');
+  document.getElementById('panel-capture').prepend(map);
+  let leader = '';
+  const symbols = {chinese:'🌿',english:'💧',math:'🔥',science:'⚡'};
+  function renderTrail(st) {
+    const team = st.ownedList.length ? st.ownedList : [Sprites.SPRITES[0]];
+    const foe = trail.foe;
+    const corners = [0,4,20,24];
+    map.innerHTML = `<div class="trail-layout"><div class="trail-grid">${Array.from({length:25},(_,i)=>{
+      const near = Math.abs(i%5-trail.pos%5)+Math.abs(Math.floor(i/5)-Math.floor(trail.pos/5))===1;
+      const symbol = i===trail.pos?'🧭':i===12?'⛺':trail.cleared.includes(i)?'⭐':corners.includes(i)?'🏯':Object.values(symbols)[i%4];
+      return `<button data-step="${i}" aria-label="地块 ${i} ${symbol}" ${!near||foe?'disabled':''}>${symbol}</button>`;
+    }).join('')}</div><div><h3>四境远征 · ${trail.cleared.length}/4</h3>
+    <p>❤️ ${trail.hp}　⚡ ${trail.focus}/2</p><p role="status">${trail.message}</p>
+    ${foe?`<b>${symbols[foe.subject]} 守卫 ${foe.hp} HP · 下次攻击 ${foe.turn%3===1?45:15}</b>
+    <p>出战 <select aria-label="出战精灵">${team.map(x=>`<option value="${x.id}" ${leader===x.id?'selected':''}>${symbols[x.subject]} ${esc(x.displayName||x.name)}</option>`).join('')}</select></p>
+    <button class="pill-btn" data-move="hit">进攻</button> <button class="pill-btn" data-move="guard">格挡</button>
+    <button class="pill-btn primary" data-move="burst" ${trail.focus<2?'disabled':''}>爆发</button>`:'🏯 守卫塔　⛺ 营地　🧭 你'}
+    ${trail.cleared.length===4?'<button class="pill-btn" data-replay>再来一次</button>':''}</div></div>`;
+  }
+  map.onclick = e => {
+    const d = e.target.dataset;
+    if (d.step) { captureMsg = ''; engine.walk(Number(d.step)); }
+    else if (d.move) {
+      leader = map.querySelector('select').value;
+      engine.trailAction(leader,d.move);
+      if (!trail.foe && trail.cleared.length) window.PlayWorld?.earn('sprite-dex',trail.cleared.length+1);
+    } else if ('replay' in d) trail = engine.startTrail();
+    else return;
+    renderAll();
+  };
+
   function renderAll() {
     const st = engine.getState({
       subject: document.getElementById('filter-subject').value,
@@ -297,7 +331,7 @@
       onlyOwned: document.getElementById('filter-owned').checked
     });
     renderHeader(st);
-    if (currentTab === 'capture') renderEncounter(st);
+    if (currentTab === 'capture') { renderTrail(st); renderEncounter(st); }
     if (currentTab === 'codex') renderCodex(st);
     if (currentTab === 'battle') renderBattle(st);
   }

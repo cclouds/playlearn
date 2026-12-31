@@ -142,6 +142,7 @@
     document.getElementById('tray-val').textContent = '¥0';
     document.getElementById('cashier-fb').textContent = '';
     const res = game.generateCustomer();
+    if (!res.ok) document.getElementById('cashier-fb').textContent = res.error;
     if (!res.ok && UI) UI.showToast(res.error, { type: 'error' });
     renderCustomer();
   }
@@ -156,6 +157,7 @@
       return;
     }
     if (res.exact) {
+      window.PlayWorld?.earn('little-shop', Math.min(6, game.saveData.customersServed));
       if (Audio) Audio.play('cash');
       fb.style.color = '#16766b';
       fb.textContent = `🎉 找零分毫不差！收款 ¥${res.earned}（本单毛利 ¥${res.profitOnSale}），奖励 🪙+6 学习金币！`;
@@ -200,7 +202,20 @@
     }
   });
 
+  const store = document.createElement('section');
+  document.querySelector('main').prepend(store);
+  store.onclick = e => {
+    if (!e.target.dataset.buy) return;
+    if (game.invest(e.target.dataset.buy)) refreshAll();
+    else store.querySelector('small').textContent = '现金不足或保存失败，暂未扣费';
+  };
   function refreshAll() {
+    const n = game.saveData.branches || 0;
+    store.innerHTML = `<strong>商业街 · ${n+1} 家店</strong>
+      <button class="pl-btn" data-buy="branch" ${n>=3?'disabled':''}>${n>=3?'已满级':'开分店 ¥'+60*(n+1)}</button>
+      <button class="pl-btn" data-buy="staff" ${game.saveData.staff?'disabled':''}>${game.saveData.staff?'店员在岗':'雇店员 ¥35'}</button>
+      <p>每家分店让顾客多选一种商品，日租 +¥2。店员每天补两件热门商品。</p><small role="status"></small>`;
+
     refreshHud();
     renderProducts();
     renderCustomer();

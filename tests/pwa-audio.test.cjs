@@ -209,7 +209,7 @@ test('Service Worker activate only deletes PlayLearn-prefixed old caches and pre
   await sw.runInstall();
   await sw.runActivate();
 
-  assert.equal(sw.cacheStores.has('playlearn-cache-v9.0.1'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v10.0'), true);
   assert.equal(sw.cacheStores.has('playlearn-cache-v7.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v6.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v5.0'), false);

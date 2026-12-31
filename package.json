@@ -1,7 +1,7 @@
 {
   "name": "playlearn",
-  "version": "9.0.0",
-  "description": "PlayLearn V9.0 亲子学习平台，支持教材进度、知识地图、个性化练习、手写、家庭任务、关卡创作和 37 种游戏。",
+  "version": "10.0.0",
+  "description": "PlayLearn V10.0 亲子学习平台，支持教材进度、知识地图、个性化练习、手写、家庭任务、关卡创作和 37 种游戏。",
   "license": "MIT",
   "repository": {
     "type": "git",

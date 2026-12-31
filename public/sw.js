@@ -1,11 +1,11 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 作用域内预缓存导航离线回退） */
 const CACHE_PREFIX = 'playlearn-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v9.0.1`;
+const CACHE_NAME = `${CACHE_PREFIX}v10.0`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
   './hall.css',
-  './hall.js',
+  './hall.js', './shared/world.js',
   './study/', './study/index.html', './study/app.js', './study/core.js', './study/style.css', './study/ink.js', './study/workshop.js',
   './icon.svg',
   './apple-touch-icon.png',

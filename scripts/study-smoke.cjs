@@ -7,7 +7,7 @@ const server = require('node:http').createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost').pathname;
   const file = path.resolve(
     root,
-    url.replace(/^\/playlearn\//, '') + (url.endsWith('/') ? 'index.html' : ''),
+    url.replace(/^\/playlearn\//, '') + (url.endsWith('/') ? 'index.html' : '')
   );
   if (!file.startsWith(root + '/') || !fs.existsSync(file) || !fs.statSync(file).isFile())
     return res.writeHead(404).end();
@@ -19,7 +19,7 @@ const server = require('node:http').createServer((req, res) => {
       '.svg': 'image/svg+xml',
       '.html': 'text/html; charset=utf-8',
       '.webmanifest': 'application/manifest+json',
-    }[path.extname(file)] || 'application/octet-stream',
+    }[path.extname(file)] || 'application/octet-stream'
   );
   fs.createReadStream(file).pipe(res);
 });
@@ -66,6 +66,65 @@ server.listen(0, '127.0.0.1', async () => {
     await p.goto(base);
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);
+    await p.click('#world-map button');
+    await p.reload();
+    assert.match(await p.innerText('#world-map'), /智星小法师/);
+    await p.click('[data-console-tab="games"]:visible:not(#btn-goto-all-games)');
+    assert.equal(await p.locator('#games-grid .game-card-wrap:visible').count(), 5);
+    await p.fill('#game-search-input', '拔河');
+    await p.waitForSelector('#games-grid [data-game-id="tug-of-war"]');
+    await p.goto(base + '?view=home');
+    await p.click('#btn-goto-all-games');
+    assert.equal(await p.locator('#games-grid .game-card-wrap:visible').count(), 37);
+    await p.goto(base + 'games/math-td/');
+    await p.click('#btn-wave');
+    await p.waitForFunction(() => document.querySelector('[data-rune="5"]').textContent.includes('1只'));
+    await p.click('[data-rune="5"]');
+    assert.ok(await p.isDisabled('[data-rune="5"]'));
+    await p.goto(base + 'games/little-shop/');
+    await p.click('[data-buy="branch"]');
+    await p.reload();
+    assert.match(await p.innerText('main'), /2 家店/);
+    await p.click('#goto-cashier-btn');
+    const order = await p.innerText('#customer-stage');
+    const paid = Number(order.match(/付款：¥([\d.]+)/)[1]);
+    const due = Array.from(order.matchAll(/× (\d+)\s*单价 ¥([\d.]+)/g)).reduce(
+      (sum, m) => sum + Number(m[1]) * Number(m[2]),
+      0
+    );
+    assert.ok(due > 0);
+    let change = paid - due;
+    for (const n of [50, 20, 10, 5, 1, 0.5]) {
+      while (change >= n) {
+        await p.click('[data-denom="' + n + '"]');
+        change -= n;
+      }
+    }
+    await p.click('#btn-checkout');
+    assert.match(await p.innerText('#cashier-fb'), /分毫不差/);
+    await p.goto(base + 'games/knowledge-racing/');
+    await p.click('#cup');
+    await p.waitForSelector('#race-canvas');
+    await p.goto(base + 'games/sprite-dex/');
+    for (const i of [7, 2, 1, 0]) await p.click('[data-step="' + i + '"]');
+    for (const act of ['hit', 'guard', 'burst', 'hit', 'guard', 'burst']) {
+      if (!(await p.locator('[data-move]').count())) break;
+      await p.click('[data-move="' + act + '"]');
+    }
+    await p.goto(base);
+    assert.match(await p.innerText('#world-map'), /3\/24/);
+    await p.evaluate(() => {
+      const P = PlayLearnProfile;
+      const id = P.getActiveProfileId(localStorage);
+      P.createProfile(localStorage, { name: '小云' });
+      sessionStorage.setItem('first', id);
+    });
+    await p.reload();
+    assert.match(await p.innerText('#world-map'), /0\/24/);
+    await p.evaluate(() => PlayLearnProfile.switchProfile(localStorage, sessionStorage.getItem('first')));
+    await p.reload();
+    assert.match(await p.innerText('#world-map'), /3\/24/);
+
     await p.click('a[href="study/"]');
     await p.waitForSelector('main h1');
     await nav('course');
@@ -81,7 +140,7 @@ server.listen(0, '127.0.0.1', async () => {
     assert.match(await p.innerText('main'), /时间练习/);
     assert.equal(
       await p.evaluate(() => PlayLearnQuestions.pickQuestion('math', { storage: localStorage }).tag),
-      '时间换算',
+      '时间换算'
     );
     await click('练这一点 →');
     await p.locator('.choices button').first().click();
@@ -95,7 +154,7 @@ server.listen(0, '127.0.0.1', async () => {
     await click('举一反三');
     await nav('exam');
     await p.evaluate(
-      () => (window.print = () => (window.paperCount = document.querySelectorAll('.sheet article').length)),
+      () => (window.print = () => (window.paperCount = document.querySelectorAll('.sheet article').length))
     );
     await click('生成试卷');
     await click('打印空白卷');
@@ -150,7 +209,7 @@ server.listen(0, '127.0.0.1', async () => {
     await p.goto(base + 'study/');
     await context.setOffline(false);
     await p.route('https://mock.invalid/**', async (route) =>
-      route.fulfill({ json: { choices: [{ message: { content: '模拟老师：先找出已知条件。' } }] } }),
+      route.fulfill({ json: { choices: [{ message: { content: '模拟老师：先找出已知条件。' } }] } })
     );
     await p.evaluate(() =>
       PlayLearnAI.saveConfig(localStorage, {
@@ -158,7 +217,7 @@ server.listen(0, '127.0.0.1', async () => {
         model: 'mock',
         baseUrl: 'https://mock.invalid',
         apiKey: 'test',
-      }),
+      })
     );
     await click('家长同意并生成时间建议');
     await p.waitForSelector('.reply:text("模拟老师")');
@@ -200,14 +259,14 @@ server.listen(0, '127.0.0.1', async () => {
             game,
             loadMs: Math.round(nav.loadEventEnd),
             firstPaintMs: Math.round(
-              performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1,
+              performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? -1
             ),
             frameMs: Math.round((frames.at(-1) - frames[0]) / 5),
             heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576),
             resources: performance.getEntriesByType('resource').length,
             longestTaskMs: Math.max(0, ...window.longTasks),
           };
-        }, game),
+        }, game)
       );
       if (game === 'mental-arena') {
         await p.click('#speed-start-btn');
@@ -218,7 +277,7 @@ server.listen(0, '127.0.0.1', async () => {
         await p.click('#pl-pause-resume');
         await p.waitForFunction(
           (value) => document.querySelector('#speed-timer').innerText !== value,
-          before,
+          before
         );
       }
       assert(await p.locator('body').isVisible());

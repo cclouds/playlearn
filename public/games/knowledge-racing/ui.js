@@ -350,6 +350,23 @@
     }
 
     const p1 = game.race.racers[0];
+    const pilots = game.race.racers.filter(r => !r.isAI);
+    pilots.forEach((r,i) => {
+      const gate = game.race.gates.find(g => g.pos > r.pos);
+      if (!gate) return;
+      const w = canvas.width / pilots.length;
+      const x = w * (i + 0.5);
+      ctx.save();
+      ctx.fillStyle = '#132445ed';
+      ctx.fillRect(x - 178, 54, 356, 44);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`← ${gate.left}    ${gate.text} = ?   ${gate.right} →    ${Math.ceil(gate.pos-r.pos)}m`, x, 83);
+      ctx.fillStyle = '#55e6bc';
+      ctx.fillRect(x + r.lane * 130 - 9, 93, 18, 5);
+      ctx.restore();
+    });
     document.getElementById('race-speed-pill').textContent = `速度 ${Math.round(p1.speed * 1.4)} km/h`;
     document.getElementById('race-dur-pill').textContent = `耐久 ${Math.round(p1.durability)}%`;
     document.getElementById('race-streak-pill').textContent = `🔥 ${p1.streak} 连对`;
@@ -403,15 +420,23 @@
       `<div class="standing-row"><span>#${s.rank} ${escapeHtml(s.name)}</span><span>${s.finishTime ? s.finishTime + 's' : s.pos + 'm'}</span></div>`
     ).join('');
     refreshTopHud();
+    window.PlayWorld?.earn('knowledge-racing', game.cup?.done ? 4 : res.won ? 2 : 1);
+    const cup = game.cup;
+    document.getElementById('race-again-btn').textContent = cup && !cup.done ? '下一站 →' : '再跑一局';
+    if (cup) document.getElementById('finish-summary').textContent +=
+      ` · ${cup.done ? '总排名' : '第 '+cup.round+' 站'} · ` + cup.table.map(t => t.name+' '+t.points+'分').join(' / ');
     finishDialog.showModal();
   }
 
-  function launchRace() {
+  function launchRace(cupAction) {
     if (rafId) cancelAnimationFrame(rafId);
-    game.startRace(selectedMode, selectedTrackId);
+    if (cupAction === 'cup') game.startCup();
+    else if (cupAction === 'next') game.nextRound();
+    else game.startRace(selectedMode, selectedTrackId);
+    for (const r of game.race.racers) if (!r.isAI) r.driftRate *= 1 + ((window.PlayWorld?.level() || 1)-1)*0.02;
     lobbyView.hidden = true;
     raceView.hidden = false;
-    document.getElementById('p2-controls').hidden = selectedMode !== 'split';
+    document.getElementById('p2-controls').hidden = game.race.mode !== 'split';
     document.getElementById('race-track-pill').textContent = game.race.track.name;
     renderMathQuiz();
     lastTs = 0;
@@ -420,6 +445,10 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  document.getElementById('start-race-btn').insertAdjacentHTML('afterend',
+    '<button class="pl-btn" id="cup">🏆 四站锦标赛</button><p>按算式驶向左或右车道，穿过捷径获得护盾与加速。居中可跳过。锦标赛每站按名次获得 5、3、2、1 分。</p>');
+  document.getElementById('cup').onclick = () => launchRace('cup');
+  actionDialog.addEventListener('close', () => { pausedForAction = false; });
   document.getElementById('start-race-btn').addEventListener('click', launchRace);
   document.getElementById('exit-race-btn').addEventListener('click', () => {
     if (rafId) cancelAnimationFrame(rafId);
@@ -431,7 +460,7 @@
 
   document.getElementById('race-again-btn').addEventListener('click', () => {
     finishDialog.close();
-    launchRace();
+    launchRace(game.cup ? (game.cup.done ? 'cup' : 'next') : null);
   });
   document.getElementById('back-garage-btn').addEventListener('click', () => {
     finishDialog.close();

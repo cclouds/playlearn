@@ -479,6 +479,13 @@
     // Keep each workspace independently, so a new paper cannot replace a family task.
     if (remoteP.study) {
       merged.study = merged.study || {};
+      if (remoteP.study.world) {
+        const a = merged.study.world || {};
+        const b = remoteP.study.world;
+        const marks = { ...a.marks };
+        for (const [id,n] of Object.entries(b.marks || {})) marks[id] = Math.max(marks[id] || 0,n);
+        merged.study.world = { ...((a.updated || 0) > b.updated ? a : b), marks };
+      }
       for (const key of ['course', 'family', 'papers', 'creations', 'schedule']) {
         const incoming = remoteP.study[key];
         if (incoming && (!merged.study[key] || incoming.updated > merged.study[key].updated)) {

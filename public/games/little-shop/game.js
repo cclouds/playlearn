@@ -84,6 +84,8 @@
         const base = createEmptySave();
         return {
           version: 1,
+          branches: Math.min(3, Math.max(0, Math.floor(raw.branches) || 0)),
+          staff: Boolean(raw.staff),
           day: Math.max(1, Number(raw.day) || 1),
           cash: roundMoney(raw.cash ?? base.cash),
           totalRevenue: roundMoney(raw.totalRevenue || 0),
@@ -134,8 +136,25 @@
       const p = roundMoney(Math.max(prod.cost, Math.min(prod.cost * 3, Number(price) || prod.defaultPrice)));
       this.saveData.prices[productId] = p;
       this.save();
-      const rating = p <= prod.defaultPrice ? '🔥 抢手实惠' : (p <= prod.maxFair ? '✅ 定价合理' : '⚠️ 偏贵少人买');
+      const rating = p <= prod.defaultPrice ? '🔥 抢手实惠' : (p <= prod.maxFair ? '✅ 定价合理' : '⚠️ 超出预算');
       return { ok: true, price: p, margin: roundMoney(p - prod.cost), rating };
+    }
+
+    invest(kind) {
+      if (!['branch','staff'].includes(kind)) return false;
+      const s = this.saveData;
+      const level = s.branches || 0;
+      const cost = kind === 'staff' ? 35 : 60 * (level + 1);
+      if (kind === 'staff' ? s.staff : level >= 3) return false;
+      if (s.cash < cost) return false;
+      s.cash = roundMoney(s.cash - cost);
+      if (kind === 'staff') s.staff = true;
+      else s.branches = level + 1;
+      if (this.save()) return true;
+      s.cash = roundMoney(s.cash + cost);
+      if (kind === 'staff') s.staff = false;
+      else s.branches = level;
+      return false;
     }
 
     generateCustomer() {
@@ -150,15 +169,21 @@
       const customerName = names[Math.floor(this.rng() * names.length)];
 
       // Prefer reasonably priced & hot-category items
-      const fairPool = available.filter(p => (this.saveData.prices[p.id] || p.defaultPrice) <= p.maxFair);
-      const pool = fairPool.length > 0 ? fairPool : available;
-      const itemCount = Math.min(pool.length, 1 + (this.rng() > 0.45 ? 1 : 0));
+      const pool = available.filter(p => (this.saveData.prices[p.id] || p.defaultPrice) <= p.maxFair);
+
+      if (!pool.length) {
+        this.currentCustomer = null;
+        return {ok:false, error:'顾客觉得太贵，空手离开了。请调低售价。'};
+      }
+      const bargain = this.rng() < 0.45;
+      if (bargain) pool.sort((a,b) => this.saveData.prices[a.id]/a.defaultPrice - this.saveData.prices[b.id]/b.defaultPrice);
+      const itemCount = Math.min(pool.length, 1 + (this.saveData.branches || 0) + (this.rng() > 0.45 ? 1 : 0));
       const chosen = [];
       const copy = pool.slice();
       for (let i = 0; i < itemCount; i++) {
         // Favor hot category
-        copy.sort((a, b) => (b.category === event.hotCategory ? 1 : 0) - (a.category === event.hotCategory ? 1 : 0));
-        const pickIdx = Math.min(copy.length - 1, Math.floor(this.rng() * Math.min(copy.length, 3)));
+        if (!bargain) copy.sort((a, b) => (b.category === event.hotCategory ? 1 : 0) - (a.category === event.hotCategory ? 1 : 0));
+        const pickIdx = Math.min(copy.length - 1, bargain ? 0 : Math.floor(this.rng() * Math.min(copy.length, 3)));
         const prod = copy.splice(pickIdx, 1)[0];
         const maxQ = Math.min(2, this.saveData.inventory[prod.id]);
         const qty = Math.max(1, Math.min(maxQ, 1 + (this.rng() > 0.65 ? 1 : 0)));
@@ -186,7 +211,7 @@
       const expectedChange = roundMoney(paid - totalDue);
       this.currentCustomer = {
         id: 'cust-' + Date.now() + '-' + Math.floor(this.rng() * 1000),
-        name: customerName,
+        name: customerName + (bargain ? ' · 比价达人' : ' · 追赶潮流'),
         items: chosen,
         totalDue,
         totalCogs,
@@ -254,7 +279,7 @@
     getTodayLedger() {
       const revenue = roundMoney(this.saveData.today.revenue);
       const cogs = roundMoney(this.saveData.today.cogs);
-      const rent = this.saveData.rentPerDay;
+      const rent = this.saveData.rentPerDay + (this.saveData.branches || 0) * 2;
       const netProfit = roundMoney(revenue - cogs - rent);
       return {
         day: this.saveData.day,
@@ -299,8 +324,13 @@
       this.saveData.cash = roundMoney(Math.max(15, this.saveData.cash - ledger.rent));
       this.saveData.totalProfit = roundMoney(this.saveData.totalProfit + ledger.netProfit);
       const settledDay = this.saveData.day;
+      this.currentCustomer = null;
       this.saveData.day += 1;
       this.saveData.today = { revenue: 0, cogs: 0, served: 0, closed: false };
+      if (this.saveData.staff) {
+        const hot = PRODUCTS.find(p => p.category === this.getTodayEvent().hotCategory) || PRODUCTS[0];
+        this.saveData.inventory[hot.id] += 2;
+      }
       this.save();
 
       const reward = Profile.grantRewardOnce(this.storage, `shop-day-settle:${settledDay}`, {

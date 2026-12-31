@@ -536,6 +536,7 @@
     if (!btn) return;
     const res = game.claimTaskReward(btn.dataset.claimTask);
     if (res.ok && !res.duplicate) {
+      window.PlayWorld?.earn('voxel-sandbox',game.evaluateTasks().tasks.filter(t=>t.claimed).length);
       if (UI) UI.celebrateReward('空间任务达成！', `+${res.addedCoins} 金币 · +${res.addedXp} XP · 全材料礼盒 +3`);
       refreshUI();
     } else if (res.duplicate && UI) {

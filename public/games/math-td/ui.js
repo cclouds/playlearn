@@ -3,6 +3,8 @@
   const Data = window.MathTDData;
   const Audio = window.PlayLearnAudio;
   const engine = new window.MathTDEngine();
+  function applyLevel() { engine.state.gold += ((window.PlayWorld?.level() || 1)-1)*5; }
+  applyLevel();
   const canvas = document.getElementById('td-canvas');
   const ctx = canvas.getContext('2d');
   const quizDialog = document.getElementById('td-quiz-dialog');
@@ -12,7 +14,41 @@
     return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
+  const powers = document.createElement('div');
+  canvas.parentElement.before(powers);
+  const perks = { gold:'金币 +65', range:'射程 +15%', power:'伤害 +25%', life:'生命 +3' };
+  const runes = document.createElement('div');
+  runes.innerHTML = `冰冻后雷击伤害翻倍 · 光塔打偶数 +12 · 已引爆 <strong>0</strong> 次<br>
+    每波一次，选倍数破盾并减半生命 ${[2,3,5].map(n => `<button class="pill-btn" data-rune="${n}"></button>`).join('')}`;
+  const choices = document.createElement('div');
+  powers.append(runes, choices);
+  const buttons = runes.querySelectorAll('button');
+  const burstCount = runes.querySelector('strong');
+  function renderPowers(s) {
+    runes.hidden = s.offers.length > 0;
+    choices.hidden = !runes.hidden;
+    if (runes.hidden) {
+      choices.innerHTML = '本波奖励 · 选一项 ' + s.offers.map(k =>
+        `<button class="pill-btn teal" data-perk="${k}">${perks[k]}</button>`).join('');
+      return;
+    }
+    for (const b of buttons) {
+      const n = Number(b.dataset.rune);
+      const count = s.enemies.filter(e => e.hp % n === 0).length;
+      b.disabled = !s.heroReady || s.status !== 'playing' || !count;
+      const text = `${n} 的倍数 · ${count}只`;
+      if (b.textContent !== text) b.textContent = text;
+    }
+    if (burstCount.textContent !== String(s.bursts)) burstCount.textContent = s.bursts;
+  }
+  powers.onclick = e => {
+    if (e.target.dataset.perk) engine.choosePerk(e.target.dataset.perk);
+    if (e.target.dataset.rune) engine.castRune(Number(e.target.dataset.rune));
+    renderHud();
+  };
+
   function renderHud() {
+    renderPowers(engine.state);
     const s = engine.state;
     document.getElementById('td-hud').innerHTML = `
       <span class="hud-chip">🪙 金币 ${s.gold}</span>
@@ -24,7 +60,9 @@
       <span class="hud-chip">🏆 积分 ${s.score}</span>
     `;
     const waveBtn = document.getElementById('btn-wave');
-    if (s.status === 'victory') waveBtn.textContent = '🎉 全部通关';
+    waveBtn.disabled = s.offers.length > 0;
+    if (s.offers.length) waveBtn.textContent = '先选本波奖励';
+    else if (s.status === 'victory') waveBtn.textContent = '🎉 全部通关';
     else if (s.status === 'defeat') waveBtn.textContent = '💔 防线失守';
     else if (s.enemies.length > 0 || s.spawnQueue.length > 0) waveBtn.textContent = `⚔️ 第 ${s.wave} 波激战中`;
     else waveBtn.textContent = `🚀 开始第 ${Math.min(s.maxWaves, s.wave + 1)} 波`;
@@ -185,6 +223,9 @@
       const y = (e.y + 0.5) * ch;
       ctx.font = e.isBoss ? '46px sans-serif' : '32px sans-serif';
       ctx.fillText(e.emoji, x, y);
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillStyle = '#15244b';
+      ctx.fillText(String(e.hp), x, y + 27);
       const bw = e.isBoss ? 72 : 46;
       const bx = x - bw / 2;
       const by = y - (e.isBoss ? 34 : 26);
@@ -247,6 +288,7 @@
   document.getElementById('btn-reset').addEventListener('click', () => {
     inspectedTowerId = null;
     engine.resetRun();
+    applyLevel();
     renderHud();
     renderSelectedTower();
   });
@@ -261,6 +303,7 @@
     lastTs = ts;
     if (engine.state.status === 'playing') {
       engine.tick(dt);
+      if (['ready','victory'].includes(engine.state.status)) window.PlayWorld?.earn('math-td',engine.state.wave);
       renderHud();
     }
     drawBoard();
