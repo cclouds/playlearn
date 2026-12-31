@@ -42,6 +42,27 @@ server.listen(0, '127.0.0.1', async () => {
       await p.waitForSelector('nav a.active[href="#' + key + '"]');
       assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), key);
     };
+    // 首次进入考试中心，模拟浏览器仍在使用没有 coursePool 的旧题库。
+    const exam = await browser.newPage({ serviceWorkers: 'block' });
+    exam.on('pageerror', (e) => errors.push(e.message));
+    await exam.route('**/shared/questions.js', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace('    coursePool,', '');
+      await route.fulfill({ response, body });
+    });
+    await exam.goto(base + 'study/#exam');
+    assert.equal(await exam.evaluate(() => typeof PlayLearnQuestions.coursePool), 'undefined');
+    const generate = exam.getByRole('button', { name: '生成试卷' });
+    await generate.click();
+    assert.match(await exam.locator('main p').innerText(), /^5 题/);
+    await exam.getByText('开始考试').click();
+    await exam.waitForSelector('.choices button');
+    await exam.route('**/study/core.js', (route) => route.abort());
+    await exam.reload();
+    await generate.click();
+    assert.match(await exam.getByRole('alert').innerText(), /联网刷新/);
+    await exam.close();
+
     await p.goto(base);
     await p.waitForFunction(() => !!navigator.serviceWorker.controller);
     await context.setOffline(true);

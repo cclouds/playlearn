@@ -121,7 +121,8 @@ function createMockServiceWorkerHarness(scope = 'http://127.0.0.1:8787/playlearn
     return {
       async addAll(assets) {
         for (const a of assets) {
-          const full = new URL(a, scope).href;
+          const full = a instanceof Request ? a.url : new URL(a, scope).href;
+          if (full.endsWith('.js')) assert.equal(a.cache, 'no-cache');
           map.set(full, { ok: true, status: 200, type: 'basic', body: `CACHED:${full}`, clone() { return this; } });
         }
       },
@@ -163,6 +164,7 @@ function createMockServiceWorkerHarness(scope = 'http://127.0.0.1:8787/playlearn
     self: selfObj,
     caches,
     URL,
+    Request,
     fetch: (...args) => fetchImpl(...args)
   };
   vm.runInNewContext(swSource, sandbox);
@@ -207,7 +209,7 @@ test('Service Worker activate only deletes PlayLearn-prefixed old caches and pre
   await sw.runInstall();
   await sw.runActivate();
 
-  assert.equal(sw.cacheStores.has('playlearn-cache-v9.0'), true);
+  assert.equal(sw.cacheStores.has('playlearn-cache-v9.0.1'), true);
   assert.equal(sw.cacheStores.has('playlearn-cache-v7.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v6.0'), false);
   assert.equal(sw.cacheStores.has('playlearn-cache-v5.0'), false);

@@ -73,7 +73,9 @@ function course() {
 }
 function pool(c = course()) {
   const qs = Q.getActivePool(c.subject, [c.pack]);
-  const selected = Q.coursePool(c);
+  if (!c.tags.length) return qs;
+  // 升级期间旧题库只有基础题，仍按已选知识点组卷。
+  const selected = Q.coursePool ? Q.coursePool(c) : qs.filter((q) => c.tags.includes(q.tag));
   return selected.length ? selected : qs;
 }
 function caption(c = course()) {
@@ -393,22 +395,37 @@ function exam() {
   const b = block(
     '<select aria-label="试卷类型" id="kind"><option>单元测试</option><option>薄弱点专项</option><option>年级四科模拟</option></select><select id="count" aria-label="题量"><option>5</option><option>10</option><option>20</option></select>',
   );
+  const message = document.createElement('p');
+  message.setAttribute('role', 'alert');
   button(b, '生成试卷', () => {
     const kind = $('#kind').selectedIndex,
-      count = Number($('#count').value),
-      p = profile();
-    const qs =
-      kind === 2
-        ? Object.keys(subjects).flatMap((s, i) =>
-            Study.paper(Q.getActivePool(s, [course().pack]), p, Math.floor((count + 3 - i) / 4)),
-          )
-        : Study.paper(pool(), p, count, kind === 1);
+      count = Number($('#count').value);
+    let qs;
+    try {
+      const p = profile();
+      qs =
+        kind === 2
+          ? Object.keys(subjects).flatMap((s, i) =>
+              Study.paper(Q.getActivePool(s, [course().pack]), p, Math.floor((count + 3 - i) / 4)),
+            )
+          : Study.paper(pool(), p, count, kind === 1);
+    } catch (error) {
+      console.error('组卷失败', error);
+      message.textContent = '生成试卷失败，请联网刷新后重试。';
+      return;
+    }
+    if (!qs.length) {
+      message.textContent = '当前范围没有可用题目，请在教材进度中调整选题范围。';
+      return;
+    }
     const label = $('#kind').value;
     title(label, qs.length + ' 题 · 交卷后统一批改');
     const actions = block();
     button(actions, '开始考试', () => start(qs, label, false, true), 'primary');
     button(actions, '打印空白卷', () => printSheet(qs, label));
-  });
+    window.scrollTo(0, 0);
+  }, 'primary');
+  b.append(message);
   for (const x of read('papers')?.items || []) {
     const row = block(`<small>${esc(x.date)}</small><h2>${esc(x.name)}　${x.score} / ${x.total}</h2>`);
     if (x.misses.length) button(row, '重练错题', () => start(x.misses, '错题回顾'));
