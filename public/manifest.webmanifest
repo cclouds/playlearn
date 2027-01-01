@@ -1,7 +1,7 @@
 {
   "name": "PlayLearn 玩学园",
   "short_name": "玩学园",
-  "description": "PlayLearn V10.0 亲子学习平台，支持教材进度、知识地图、个性化练习、手写、家庭任务、关卡创作和 37 种游戏。",
+  "description": "PlayLearn V11.0 三端自适应亲子学习平台，支持手机/iPad/电脑识别与切换、五中心、统一操控、亲子分屏、创造工作台、手写中心、跨设备接力与 37 款游戏。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

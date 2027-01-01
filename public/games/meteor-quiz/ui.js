@@ -68,6 +68,7 @@
       }
       if (res && res.ended) {
         stopLoop();
+        window.PlayLearnShell?.clearCheckpoint?.();
         playSfx(res.reason === 'time' ? 'victory' : 'wrong');
         if (window.PlayLearnShell && typeof window.PlayLearnShell.showResult === 'function') {
           const s = engine.state;
@@ -156,7 +157,12 @@
       } else {
         playSfx('wrong');
       }
-      if (res.ended) stopLoop();
+      if (res.ended) {
+        stopLoop();
+        window.PlayLearnShell?.clearCheckpoint?.();
+      } else {
+        window.PlayLearnShell?.saveCheckpoint?.('answer');
+      }
       renderFrame();
     };
 
@@ -268,6 +274,7 @@
       return false;
     }
     playSfx('click');
+    window.PlayLearnShell?.saveCheckpoint?.('start');
     renderFrame();
     startLoop();
     return true;
@@ -285,6 +292,7 @@
     if (!res.ok) return;
     flashLaser();
     playSfx('victory');
+    window.PlayLearnShell?.saveCheckpoint?.('pulse');
     renderFrame();
   });
 
@@ -296,6 +304,7 @@
     stopLoop();
     engine.state.paused = false;
     engine.state.phase = 'ready';
+    window.PlayLearnShell?.clearCheckpoint?.();
     renderFrame();
   });
 
@@ -303,6 +312,7 @@
   if (pauseBtn) {
     pauseBtn.addEventListener('click', () => {
       engine.togglePause();
+      if (engine.state.paused) window.PlayLearnShell?.saveCheckpoint?.('pause');
       renderFrame();
     });
   }
@@ -319,6 +329,7 @@
       stopLoop();
       engine.state.paused = false;
       engine.state.phase = 'ready';
+      window.PlayLearnShell?.clearCheckpoint?.();
       renderFrame();
     });
   }
@@ -333,6 +344,19 @@
   // 实体键盘快捷键：数字键 1-4 / A-D 选答案，口算模式直接敲 0-9 / Backspace / Enter，空格键放脉冲，P/Esc 暂停恢复
   let pausedByMenu = false;
   window.PlayLearnShell?.setHandlers({
+    getCheckpoint() {
+      const s = engine.state;
+      if (s.phase === 'ended') return { clear: true };
+      const snap = engine.exportSnapshot();
+      if (!snap) return null;
+      return {
+        active: true,
+        runId: s.runId,
+        href: 'games/meteor-quiz/?resume=1',
+        summary: `得分 ${s.score} · 击碎 ${s.cleared} 颗 · 剩余 ${formatTime(s.timeLeft)}`,
+        snapshot: snap
+      };
+    },
     onPauseChange(open) {
       if (open) {
         pausedByMenu = engine.state.phase === 'playing' && !engine.state.paused;
@@ -428,6 +452,9 @@
   const params = new URLSearchParams(window.location.search);
   const urlMode = params.get('mode');
   const urlSubject = params.get('subject');
+  const savedCp = Profile && typeof Profile.getCheckpoint === 'function'
+    ? Profile.getCheckpoint(window.localStorage, 'meteor-quiz')
+    : null;
   if (urlMode === 'wrong') {
     engine.setPreferences({ subjectFilter: 'wrong' });
     if (!launchRun({ subjectFilter: 'wrong' })) {
@@ -436,6 +463,10 @@
   } else if (urlSubject && ['all', 'chinese', 'math', 'english', 'science'].includes(urlSubject)) {
     engine.setPreferences({ subjectFilter: urlSubject });
     renderFrame();
+  } else if (savedCp && savedCp.kind === 'snapshot' && savedCp.snapshot && engine.restoreSnapshot(savedCp.snapshot).ok) {
+    renderedMeteorUid = null;
+    renderFrame();
+    startLoop();
   } else {
     renderFrame();
   }

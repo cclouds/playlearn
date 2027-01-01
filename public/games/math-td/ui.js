@@ -42,8 +42,8 @@
     if (burstCount.textContent !== String(s.bursts)) burstCount.textContent = s.bursts;
   }
   powers.onclick = e => {
-    if (e.target.dataset.perk) engine.choosePerk(e.target.dataset.perk);
-    if (e.target.dataset.rune) engine.castRune(Number(e.target.dataset.rune));
+    if (e.target.dataset.perk) { engine.choosePerk(e.target.dataset.perk); window.PlayLearnShell?.saveCheckpoint?.('perk'); }
+    if (e.target.dataset.rune) { engine.castRune(Number(e.target.dataset.rune)); window.PlayLearnShell?.saveCheckpoint?.('rune'); }
     renderHud();
   };
 
@@ -149,6 +149,7 @@
         const r = engine.submitMathQuiz(Number(btn.dataset.qopt));
         if (Audio) Audio.play(r.correct ? 'correct' : 'wrong');
         if (quizDialog.open) quizDialog.close();
+        window.PlayLearnShell?.saveCheckpoint?.('quiz');
         renderHud();
         renderSelectedTower();
       });
@@ -255,6 +256,7 @@
     if (res.ok) {
       inspectedTowerId = res.tower.id;
       if (Audio) Audio.play('click');
+      window.PlayLearnShell?.saveCheckpoint?.('tower');
     } else {
       engine.pushLog(res.reason);
     }
@@ -265,6 +267,19 @@
 
   let pausedByMenu = false;
   window.PlayLearnShell?.setHandlers({
+    getCheckpoint() {
+      const s = engine.state;
+      if (s.status === 'victory' || s.status === 'defeat') return { clear: true };
+      const snap = engine.exportSnapshot();
+      if (!snap) return null;
+      return {
+        active: true,
+        runId: s.runId,
+        href: 'games/math-td/?resume=1',
+        summary: `第 ${s.wave}/${s.maxWaves} 波 · ${s.towers.length} 座塔 · 金币 ${s.gold} · 生命 ${s.lives}`,
+        snapshot: snap
+      };
+    },
     onPauseChange(open) {
       if (open) {
         pausedByMenu = engine.state.status === 'playing';
@@ -279,16 +294,19 @@
   document.getElementById('btn-wave').addEventListener('click', () => {
     const res = engine.startNextWave();
     if (!res.ok) engine.pushLog(res.reason);
+    else window.PlayLearnShell?.saveCheckpoint?.('wave');
     renderHud();
   });
   document.getElementById('btn-pause').addEventListener('click', () => {
     engine.togglePause();
+    if (engine.state.status === 'paused') window.PlayLearnShell?.saveCheckpoint?.('pause');
     renderHud();
   });
   document.getElementById('btn-reset').addEventListener('click', () => {
     inspectedTowerId = null;
     engine.resetRun();
     applyLevel();
+    window.PlayLearnShell?.clearCheckpoint?.();
     renderHud();
     renderSelectedTower();
   });
@@ -304,10 +322,22 @@
     if (engine.state.status === 'playing') {
       engine.tick(dt);
       if (['ready','victory'].includes(engine.state.status)) window.PlayWorld?.earn('math-td',engine.state.wave);
+      if (engine.state.status === 'victory' || engine.state.status === 'defeat') {
+        window.PlayLearnShell?.clearCheckpoint?.();
+      } else if (engine.state.status === 'ready') {
+        window.PlayLearnShell?.saveCheckpoint?.('wave-clear');
+      }
       renderHud();
     }
     drawBoard();
     requestAnimationFrame(loop);
+  }
+
+  const savedTdCp = window.PlayLearnProfile && typeof window.PlayLearnProfile.getCheckpoint === 'function'
+    ? window.PlayLearnProfile.getCheckpoint(window.localStorage, 'math-td')
+    : null;
+  if (savedTdCp && savedTdCp.kind === 'snapshot' && savedTdCp.snapshot && engine.restoreSnapshot(savedTdCp.snapshot).ok) {
+    window.PlayLearnUI?.showToast?.('⏯️ 已恢复上次数学塔防阵型与波次', { duration: 2200 });
   }
 
   renderTowerPicker();

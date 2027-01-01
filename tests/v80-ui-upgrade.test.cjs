@@ -12,7 +12,7 @@ const Shell = require('../public/shared/game-shell.js');
 
 test('V7.1 & V8.0: Zero third-party runtime dependencies & complete vector icon set', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '10.0.0');
+  assert.equal(pkg.version, '11.0.0');
   assert.equal(pkg.dependencies, undefined, 'must remain zero third-party runtime dependencies');
 
   const names = Icons.listNames();
@@ -60,7 +60,7 @@ test('V7.3: All 37 games have unique, hand-crafted 640x360 original SVG covers (
   }
 });
 
-test('V7.4, V7.7 & V8.0: Unified immersive shell, design system, icons, and SW v10.0 precache cover all 37 games', () => {
+test('V7.4, V7.7 & V8.0: Unified immersive shell, design system, icons, and SW v11.0 precache cover all 37 games', () => {
   const gamesDir = path.join(publicDir, 'games');
   const slugs = fs.readdirSync(gamesDir).filter(d => fs.statSync(path.join(gamesDir, d)).isDirectory()).sort();
   assert.equal(slugs.length, 37);
@@ -73,7 +73,7 @@ test('V7.4, V7.7 & V8.0: Unified immersive shell, design system, icons, and SW v
   }
 
   const sw = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("v10.0"), 'sw.js should bump cache name to v10.0');
+  assert.ok(sw.includes("v11.0"), 'sw.js should bump cache name to v11.0');
   for (const asset of ['./shared/icons.js', './shared/sprite-art.js', './shared/game-shell.css', './shared/game-shell.js']) {
     assert.ok(sw.includes(asset), `sw.js PRECACHE_ASSETS missing ${asset}`);
   }

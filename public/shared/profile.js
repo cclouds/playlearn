@@ -527,6 +527,11 @@
       onboardingDone: {},
       answerTelemetry: [],
       favorites: [],
+      interests: [],
+      age: null,
+      checkpoints: {},
+      phoneDailyChallenge: { date: '', completed: false, score: 0, total: 5 },
+      familyCoopStats: { matches: 0, coopWins: 0, bestCombo: 0 },
       lastPlayedGame: null,
       claimedUniversalRewards: {},
       dailyPlan: null,
@@ -1159,6 +1164,67 @@
 
     if (Array.isArray(raw.favorites)) {
       profile.favorites = Array.from(new Set(raw.favorites.map(String).filter(Boolean))).slice(0, 40);
+    }
+
+    if (Array.isArray(raw.interests)) {
+      profile.interests = Array.from(new Set(raw.interests.map(String).filter(Boolean))).slice(0, 12);
+    }
+
+    if (Number.isFinite(Number(raw.age)) && Number(raw.age) >= 4 && Number(raw.age) <= 15) {
+      profile.age = Math.round(Number(raw.age));
+    }
+
+    if (isPlainObject(raw.checkpoints)) {
+      const cps = {};
+      for (const [cid, cp] of Object.entries(raw.checkpoints)) {
+        if (!cid || !isPlainObject(cp)) continue;
+        const gid = String(cp.gameId || cid);
+        if (cp.cleared) {
+          cps[gid] = {
+            gameId: gid,
+            cleared: true,
+            clearedAt: Number(cp.clearedAt) || Number(cp.updatedAt) || Date.now(),
+            updatedAt: Number(cp.updatedAt) || Number(cp.clearedAt) || Date.now()
+          };
+          continue;
+        }
+        const safeHref = sanitizeCheckpointHref(gid, cp.href);
+        if (!safeHref) continue;
+        const safeSnap = sanitizeCheckpointSnapshot(cp.snapshot);
+        const kind = safeSnap
+          ? 'snapshot'
+          : (cp.kind === 'persistent-save' ? 'persistent-save' : 'recent');
+        cps[gid] = {
+          gameId: gid,
+          name: String(cp.name || gid).slice(0, 32),
+          href: safeHref,
+          summary: String(cp.summary || (kind === 'recent' ? '最近打开 · 返回游戏' : '已保存进度，点击继续')).slice(0, 96),
+          deviceMode: String(cp.deviceMode || '').slice(0, 16),
+          kind,
+          resumable: kind === 'snapshot' || kind === 'persistent-save',
+          runId: cp.runId ? String(cp.runId).slice(0, 48) : '',
+          snapshot: safeSnap,
+          updatedAt: Number(cp.updatedAt) || Date.now()
+        };
+      }
+      profile.checkpoints = cps;
+    }
+
+    if (isPlainObject(raw.phoneDailyChallenge)) {
+      profile.phoneDailyChallenge = {
+        date: String(raw.phoneDailyChallenge.date || ''),
+        completed: Boolean(raw.phoneDailyChallenge.completed),
+        score: Math.max(0, Number(raw.phoneDailyChallenge.score) || 0),
+        total: Math.max(1, Number(raw.phoneDailyChallenge.total) || 5)
+      };
+    }
+
+    if (isPlainObject(raw.familyCoopStats)) {
+      profile.familyCoopStats = {
+        matches: Math.max(0, Number(raw.familyCoopStats.matches) || 0),
+        coopWins: Math.max(0, Number(raw.familyCoopStats.coopWins) || 0),
+        bestCombo: Math.max(0, Number(raw.familyCoopStats.bestCombo) || 0)
+      };
     }
 
     if (isPlainObject(raw.lastPlayedGame) && raw.lastPlayedGame.id && raw.lastPlayedGame.href) {
@@ -3184,6 +3250,239 @@
     return works.slice(0, 12);
   }
 
+  function getInterests(storage) {
+    return (loadProfile(storage).interests || []).slice();
+  }
+
+  function setInterests(storage, tags) {
+    if (!storage) return { ok: false, error: STORAGE_WRITE_ERROR };
+    const profile = loadProfile(storage);
+    profile.interests = Array.from(new Set((Array.isArray(tags) ? tags : []).map(String).filter(Boolean))).slice(0, 12);
+    const res = saveProfile(storage, profile);
+    return res.ok ? { ok: true, interests: profile.interests.slice() } : { ok: false, error: res.error };
+  }
+
+  function setAge(storage, age) {
+    if (!storage) return { ok: false, error: STORAGE_WRITE_ERROR };
+    const profile = loadProfile(storage);
+    const n = Number(age);
+    profile.age = Number.isFinite(n) && n >= 4 && n <= 15 ? Math.round(n) : null;
+    const res = saveProfile(storage, profile);
+    return res.ok ? { ok: true, age: profile.age } : { ok: false, error: res.error };
+  }
+
+  const VALID_CHECKPOINT_GAME_IDS = new Set(CATALOG_GAMES.map(g => g.id).filter(id => id !== 'family-sync'));
+  const SAFE_QUERY_KEYS = new Set(['resume', 'subject', 'mode', 'layout', 'sport']);
+  const FORBIDDEN_SNAPSHOT_KEYS = new Set([
+    'apiKey', 'apikey', 'api_key', 'token', 'passcode', 'password', 'secret',
+    'audioBlob', 'recording', 'recordings', 'voiceData', 'rawAudio',
+    'petChatHistory', 'chatHistory', 'chatLogs', 'privateChat', 'privateMessages'
+  ]);
+
+  function sanitizeCheckpointHref(gameId, href) {
+    const gid = String(gameId || '').trim();
+    if (!VALID_CHECKPOINT_GAME_IDS.has(gid)) return '';
+    const base = `games/${gid}/`;
+    if (typeof href !== 'string' || !href.trim()) return base;
+    const raw = href.trim();
+    // 严格拒绝外链、协议相对、javascript:、路径穿越与非当前 gameId 的路径
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw) || raw.includes('..') || raw.includes('\\')) {
+      return '';
+    }
+    const clean = raw.replace(/^\.?\//, '');
+    const qIdx = clean.indexOf('?');
+    const pathPart = (qIdx >= 0 ? clean.slice(0, qIdx) : clean).split('#')[0];
+    if (pathPart !== base && pathPart !== `${base}index.html`) {
+      return '';
+    }
+    if (qIdx < 0) return base;
+    const qsRaw = clean.slice(qIdx + 1).split('#')[0];
+    const safePairs = [];
+    for (const part of qsRaw.split('&')) {
+      if (!part) continue;
+      const eq = part.indexOf('=');
+      const k = decodeURIComponent(eq >= 0 ? part.slice(0, eq) : part);
+      const v = eq >= 0 ? decodeURIComponent(part.slice(eq + 1)) : '';
+      if (SAFE_QUERY_KEYS.has(k) && /^[a-zA-Z0-9_-]{1,24}$/.test(v)) {
+        safePairs.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+      }
+    }
+    return safePairs.length > 0 ? `${base}?${safePairs.join('&')}` : base;
+  }
+
+  function stripSensitiveSnapshot(val, depth) {
+    if (depth > 8 || val === null || val === undefined) return val === undefined ? null : val;
+    if (typeof val === 'string') {
+      if (/^data:audio\//i.test(val)) return '';
+      return val.slice(0, 1200);
+    }
+    if (typeof val === 'number' || typeof val === 'boolean') return val;
+    if (Array.isArray(val)) return val.slice(0, 80).map(item => stripSensitiveSnapshot(item, depth + 1));
+    if (typeof val === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(val)) {
+        if (FORBIDDEN_SNAPSHOT_KEYS.has(k)) continue;
+        out[k] = stripSensitiveSnapshot(v, depth + 1);
+      }
+      return out;
+    }
+    return null;
+  }
+
+  function sanitizeCheckpointSnapshot(snapshot) {
+    if (!isPlainObject(snapshot)) return null;
+    try {
+      const cleaned = stripSensitiveSnapshot(snapshot, 0);
+      const serialized = JSON.stringify(cleaned);
+      if (!serialized || serialized.length > 32000) return null;
+      return JSON.parse(serialized);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveCheckpoint(storage, gameId, data) {
+    if (!storage || !gameId) return { ok: false, error: '无效断点' };
+    const d = data || {};
+    const gid = String(gameId).trim();
+    if (!VALID_CHECKPOINT_GAME_IDS.has(gid)) {
+      return { ok: false, error: '不支持记录该入口断点' };
+    }
+    // 跨档案隔离保护：若旧标签页后台触发写入时当前档案已切换，静默拒绝避免污染新档案
+    if (d.expectedProfileId && getActiveProfileId(storage) !== d.expectedProfileId) {
+      return { ok: false, skipped: true, reason: 'profile-switched' };
+    }
+    const safeHref = sanitizeCheckpointHref(gid, d.href || `games/${gid}/`);
+    if (!safeHref) return { ok: false, error: '非法断点路径' };
+
+    const safeSnap = sanitizeCheckpointSnapshot(d.snapshot);
+    const kind = safeSnap
+      ? 'snapshot'
+      : (d.kind === 'persistent-save' ? 'persistent-save' : 'recent');
+    const resumable = kind === 'snapshot' || kind === 'persistent-save';
+
+    const profile = loadProfile(storage);
+    profile.checkpoints = isPlainObject(profile.checkpoints) ? profile.checkpoints : {};
+    profile.checkpoints[gid] = {
+      gameId: gid,
+      name: String(d.name || gid).slice(0, 32),
+      href: safeHref,
+      summary: String(d.summary || (resumable ? '已保存进度，点击继续' : '最近打开 · 返回游戏')).slice(0, 96),
+      deviceMode: String(d.deviceMode || '').slice(0, 16),
+      kind,
+      resumable,
+      runId: d.runId ? String(d.runId).slice(0, 48) : '',
+      snapshot: safeSnap,
+      updatedAt: Number(d.updatedAt) || Date.now()
+    };
+    const entries = Object.entries(profile.checkpoints)
+      .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0))
+      .slice(0, 16);
+    profile.checkpoints = Object.fromEntries(entries);
+    const res = saveProfile(storage, profile);
+    return res.ok ? { ok: true, checkpoint: profile.checkpoints[gid] } : { ok: false, error: res.error };
+  }
+
+  function getCheckpoint(storage, gameId) {
+    if (!storage || !gameId) return null;
+    const cp = loadProfile(storage).checkpoints?.[String(gameId)];
+    if (!cp || cp.cleared) return null;
+    return cp;
+  }
+
+  function getCheckpoints(storage) {
+    const cps = loadProfile(storage).checkpoints || {};
+    return Object.values(cps)
+      .filter(cp => cp && !cp.cleared && VALID_CHECKPOINT_GAME_IDS.has(cp.gameId))
+      .sort((a, b) => {
+        if (Boolean(b.resumable) !== Boolean(a.resumable)) return b.resumable ? 1 : -1;
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+  }
+
+  function clearCheckpoint(storage, gameId, opts) {
+    if (!storage || !gameId) return false;
+    const o = opts || {};
+    if (o.expectedProfileId && getActiveProfileId(storage) !== o.expectedProfileId) {
+      return false;
+    }
+    const gid = String(gameId);
+    const profile = loadProfile(storage);
+    profile.checkpoints = isPlainObject(profile.checkpoints) ? profile.checkpoints : {};
+    const nowMs = Date.now();
+    profile.checkpoints[gid] = {
+      gameId: gid,
+      cleared: true,
+      clearedAt: nowMs,
+      updatedAt: nowMs
+    };
+    return saveProfile(storage, profile).ok;
+  }
+
+  function getPhoneDailyChallenge(storage, now) {
+    const todayKey = formatDateKey(now);
+    const profile = loadProfile(storage, now);
+    const cur = profile.phoneDailyChallenge || {};
+    if (cur.date !== todayKey) {
+      return { date: todayKey, completed: false, score: 0, total: 5 };
+    }
+    return {
+      date: todayKey,
+      completed: Boolean(cur.completed),
+      score: Math.max(0, Number(cur.score) || 0),
+      total: Math.max(1, Number(cur.total) || 5)
+    };
+  }
+
+  function recordPhoneDailyChallenge(storage, result, now) {
+    if (!storage) return { ok: false, error: STORAGE_WRITE_ERROR };
+    const todayKey = formatDateKey(now);
+    const profile = loadProfile(storage, now);
+    const score = Math.max(0, Number(result?.score) || 0);
+    const total = Math.max(1, Number(result?.total) || 5);
+    const prev = profile.phoneDailyChallenge || {};
+    const alreadyDoneToday = prev.date === todayKey && prev.completed;
+    profile.phoneDailyChallenge = {
+      date: todayKey,
+      completed: true,
+      score: prev.date === todayKey ? Math.max(Number(prev.score) || 0, score) : score,
+      total
+    };
+    let rewardGranted = false;
+    if (!alreadyDoneToday) {
+      profile.growth = isPlainObject(profile.growth) ? profile.growth : bootstrapGrowthFromLegacy(profile);
+      profile.growth.xp = (profile.growth.xp || 0) + 25 + score * 4;
+      profile.growth.stars = (profile.growth.stars || 0) + 1;
+      profile.islandHome = isPlainObject(profile.islandHome) ? profile.islandHome : createEmptyIslandHome();
+      profile.islandHome.coins = (profile.islandHome.coins || 0) + 20;
+      profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + 20;
+      rewardGranted = true;
+    }
+    const res = saveProfile(storage, profile);
+    return res.ok ? { ok: true, rewardGranted, record: profile.phoneDailyChallenge } : { ok: false, error: res.error };
+  }
+
+  function recordFamilyCenterSession(storage, result) {
+    if (!storage) return { ok: false, error: STORAGE_WRITE_ERROR };
+    const profile = loadProfile(storage);
+    profile.familyCoopStats = isPlainObject(profile.familyCoopStats)
+      ? profile.familyCoopStats
+      : { matches: 0, coopWins: 0, bestCombo: 0 };
+    profile.familyCoopStats.matches += 1;
+    if (result && result.coopWin) profile.familyCoopStats.coopWins += 1;
+    if (result && Number(result.combo) > (profile.familyCoopStats.bestCombo || 0)) {
+      profile.familyCoopStats.bestCombo = Number(result.combo);
+    }
+    profile.growth = isPlainObject(profile.growth) ? profile.growth : bootstrapGrowthFromLegacy(profile);
+    profile.growth.xp = (profile.growth.xp || 0) + (result?.coopWin ? 30 : 15);
+    if (result?.coopWin) profile.growth.stars = (profile.growth.stars || 0) + 1;
+    profile.islandHome = isPlainObject(profile.islandHome) ? profile.islandHome : createEmptyIslandHome();
+    profile.islandHome.coins = (profile.islandHome.coins || 0) + (result?.coopWin ? 20 : 10);
+    profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + (result?.coopWin ? 20 : 10);
+    const res = saveProfile(storage, profile);
+    return res.ok ? { ok: true, stats: profile.familyCoopStats } : { ok: false, error: res.error };
+  }
+
   return {
     PROFILE_KEY,
     PROFILES_META_KEY,
@@ -3239,6 +3538,18 @@
     grantRewardOnce,
     getFavorites,
     toggleFavorite,
+    getInterests,
+    setInterests,
+    setAge,
+    sanitizeCheckpointHref,
+    sanitizeCheckpointSnapshot,
+    saveCheckpoint,
+    getCheckpoint,
+    getCheckpoints,
+    clearCheckpoint,
+    getPhoneDailyChallenge,
+    recordPhoneDailyChallenge,
+    recordFamilyCenterSession,
     recordLastPlayed,
     getLastPlayed,
     getRecommendedActivities,

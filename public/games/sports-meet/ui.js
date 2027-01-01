@@ -329,6 +329,16 @@
     }
   });
 
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const reqMode = sp.get('mode');
+    if (reqMode === '2p' || reqMode === 'ai') game.mode = reqMode;
+    const reqSport = sp.get('sport');
+    if (['soccer', 'basketball', 'pingpong', 'relay'].includes(reqSport)) {
+      const tab = document.querySelector(`#sports-tabs [data-sport="${reqSport}"]`);
+      if (tab) tab.click();
+    }
+  } catch (_) {}
   refreshHud();
   renderControlsForSport();
   loop.start();

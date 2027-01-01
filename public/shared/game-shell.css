@@ -189,7 +189,7 @@ body[data-pl-immersive="1"][data-pl-has-drawer="1"] aside.pl-collapsible-side .p
   display: flex;
 }
 
-/* 横屏紧凑手机适配（高度 <= 460px） */
+/* 横屏紧凑手机适配（高度 <= 480px） */
 @media (max-height: 480px) and (orientation: landscape) {
   .pl-topbar {
     padding: 4px 10px !important;
@@ -197,6 +197,131 @@ body[data-pl-immersive="1"][data-pl-has-drawer="1"] aside.pl-collapsible-side .p
   .pl-brand-title { font-size: 14px !important; }
   .pl-shell-btn { height: 30px; min-height: 30px !important; padding: 0 9px; font-size: 11px; }
 }
+
+/* ================= V10.3 统一虚拟摇杆、旋转适配、单手模式 & V10.8 低画质降级 ================= */
+.pl-unified-pad {
+  position: fixed;
+  left: calc(14px + var(--pl-safe-left, 0px));
+  right: calc(14px + var(--pl-safe-right, 0px));
+  bottom: calc(16px + var(--pl-safe-bottom, 0px));
+  z-index: 940;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.pl-unified-pad[hidden] {
+  display: none !important;
+}
+
+.pl-vpad-stick {
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  background: rgba(29, 39, 71, 0.24);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+  position: relative;
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.pl-vpad-ring {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+}
+
+.pl-vpad-knob {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #ffffff, #e0e7ff);
+  border: 2px solid #5b50e6;
+  box-shadow: 0 4px 12px rgba(20, 29, 64, 0.28);
+  transition: transform 0.04s linear;
+}
+
+.pl-vpad-actions {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.pl-vpad-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  background: rgba(29, 39, 71, 0.72);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+}
+
+.pl-vpad-btn.is-primary {
+  background: linear-gradient(145deg, #6d62f5, #4f46e5);
+}
+
+.pl-vpad-btn.is-pressed,
+.pl-vpad-btn:active {
+  transform: scale(0.92);
+}
+
+/* 单手模式：将虚拟摇杆与主按钮聚拢到惯用手下拇指热区 */
+body[data-pl-onehand="right"] .pl-unified-pad {
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+body[data-pl-onehand="left"] .pl-unified-pad {
+  justify-content: flex-start;
+  flex-direction: row-reverse;
+  gap: 14px;
+}
+
+/* 横屏建议非阻塞提示条 */
+.pl-rotate-banner {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(12px + var(--pl-safe-bottom, 0px));
+  z-index: 955;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: rgba(29, 39, 71, 0.92);
+  color: #ffffff;
+  font: 800 12px/1.4 var(--pl-font, "PingFang SC", system-ui, sans-serif);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+}
+
+/* V10.8 低性能降级：关闭耗电的高斯模糊与多余阴影过渡 */
+[data-pl-reduce-blur="1"] .pl-shell-bar.is-floating,
+[data-pl-reduce-blur="1"] .pl-modal-backdrop,
+[data-pl-reduce-blur="1"] .pl-drawer-backdrop,
+[data-pl-reduce-blur="1"] .console-header,
+[data-pl-reduce-blur="1"] .console-nav-bottom {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+[data-pl-quality="low"] * {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+}
+
 
 /* ================= 统一暂停菜单 & 结算弹窗 ================= */
 .pl-modal-backdrop {

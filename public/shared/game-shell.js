@@ -11,6 +11,27 @@
   let pauseOpen = false;
   let customRestartFn = null;
   let customPauseCb = null;
+  let customCheckpointProvider = null;
+  let ownerProfileId = null;
+
+  const PERSISTENT_SAVE_KEY_MAP = {
+    'block-academy': 'playlearn-block-save-v1',
+    'island-adventure': 'playlearn-island-save-v1',
+    'spirit-autochess': 'playlearn-autochess-save-v1',
+    'little-shop': 'playlearn-little-shop-v1',
+    'voxel-sandbox': 'playlearn-voxel-sandbox-v1',
+    'dream-city': 'playlearn-dream-city-v1',
+    'dungeon-3d': 'playlearn-dungeon-3d-v1',
+    'space-explorer': 'playlearn-space-explorer-v1',
+    'ocean-world': 'playlearn-ocean-world-v1',
+    'civilization-history': 'playlearn-civilization-history-v1',
+    'alchemy-lab': 'playlearn-alchemy-lab-v1',
+    'coding-park': 'playlearn-coding-park-v1',
+    'china-geo': 'playlearn-china-geo-v1',
+    'music-academy': 'playlearn-music-academy-v1',
+    'ai-storybook': 'playlearn-ai-storybook-v1',
+    'open-world-3d': 'playlearn-open-world-3d-v1'
+  };
 
   function ico(name, size) {
     if (typeof window !== 'undefined' && window.PlayLearnIcons && typeof window.PlayLearnIcons.icon === 'function') {
@@ -170,6 +191,82 @@
     window.dispatchEvent(new CustomEvent('playlearn:pause-change', { detail: { paused: false } }));
   }
 
+  function isProfileStillActive() {
+    if (typeof localStorage === 'undefined') return false;
+    const Profile = window.PlayLearnProfile;
+    if (!Profile || typeof Profile.getActiveProfileId !== 'function') return true;
+    if (!ownerProfileId) ownerProfileId = Profile.getActiveProfileId(localStorage);
+    return Profile.getActiveProfileId(localStorage) === ownerProfileId;
+  }
+
+  function clearCurrentCheckpoint() {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false;
+    const gameId = detectGameId();
+    if (!gameId || gameId === 'family-sync') return false;
+    const Profile = window.PlayLearnProfile;
+    if (!Profile || typeof Profile.clearCheckpoint !== 'function') return false;
+    if (!isProfileStillActive()) return false;
+    return Profile.clearCheckpoint(localStorage, gameId, { expectedProfileId: ownerProfileId });
+  }
+
+  function saveCurrentCheckpoint(reason) {
+    if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
+    const gameId = detectGameId();
+    if (!gameId || gameId === 'family-sync') return null;
+    const Profile = window.PlayLearnProfile;
+    if (!Profile || typeof Profile.saveCheckpoint !== 'function') return null;
+    // 严格防止跨档案污染：旧标签页在档案切换后触发的后台/离开事件不得写入新档案
+    if (!isProfileStillActive()) return null;
+
+    const devMode = window.PlayLearnDevice && typeof window.PlayLearnDevice.getDeviceState === 'function'
+      ? window.PlayLearnDevice.getDeviceState(localStorage).mode
+      : '';
+    const title = getGameTitle(gameId);
+
+    // 1. 若当前游戏注册了真实局内断点提供器（如流星雨、单词听写、数学塔防）
+    if (typeof customCheckpointProvider === 'function') {
+      const provided = customCheckpointProvider(reason);
+      if (provided && provided.clear) {
+        Profile.clearCheckpoint(localStorage, gameId, { expectedProfileId: ownerProfileId });
+        return { cleared: true };
+      }
+      if (provided && provided.active && provided.snapshot) {
+        return Profile.saveCheckpoint(localStorage, gameId, {
+          name: title,
+          href: provided.href || `games/${gameId}/?resume=1`,
+          summary: provided.summary || '已保存本局断点，点击继续',
+          deviceMode: devMode,
+          kind: 'snapshot',
+          runId: provided.runId || '',
+          snapshot: provided.snapshot,
+          expectedProfileId: ownerProfileId,
+          updatedAt: Date.now()
+        });
+      }
+      // 尚未开局或刚进入准备页时，不覆盖已有的真实局内断点
+      const existing = typeof Profile.getCheckpoint === 'function' ? Profile.getCheckpoint(localStorage, gameId) : null;
+      if (existing && existing.kind === 'snapshot') return { ok: true, preserved: true };
+    }
+
+    // 2. 已有独立持久化存档的游戏，复用其存档状态标为可续玩
+    const persistentBaseKey = PERSISTENT_SAVE_KEY_MAP[gameId];
+    const hasPersistentSave = Boolean(
+      persistentBaseKey &&
+      typeof Profile.getScopedStorageKey === 'function' &&
+      localStorage.getItem(Profile.getScopedStorageKey(localStorage, persistentBaseKey, ownerProfileId))
+    );
+
+    return Profile.saveCheckpoint(localStorage, gameId, {
+      name: title,
+      href: `games/${gameId}/`,
+      summary: hasPersistentSave ? '已有本地进度存档，点击继续' : '最近打开 · 返回游戏',
+      deviceMode: devMode,
+      kind: hasPersistentSave ? 'persistent-save' : 'recent',
+      expectedProfileId: ownerProfileId,
+      updatedAt: Date.now()
+    });
+  }
+
   function openPauseMenu() {
     if (typeof document === 'undefined') return;
     if (document.getElementById('pl-pause-overlay')) {
@@ -177,6 +274,7 @@
       return;
     }
     pauseOpen = true;
+    saveCurrentCheckpoint('pause');
     if (typeof customPauseCb === 'function') customPauseCb(true);
     window.dispatchEvent(new CustomEvent('playlearn:pause-change', { detail: { paused: true } }));
 
@@ -191,6 +289,16 @@
       ? window.PlayLearnAudio.isMuted() : false;
     const reduced = window.PlayLearnUI && typeof window.PlayLearnUI.isReducedMotion === 'function'
       ? window.PlayLearnUI.isReducedMotion() : false;
+    const perfProf = window.PlayLearnPerf && typeof window.PlayLearnPerf.getPerfProfile === 'function'
+      ? window.PlayLearnPerf.getPerfProfile(st) : { setting: 'auto', label: '均衡' };
+    const oneHand = window.PlayLearnControls && typeof window.PlayLearnControls.getOneHandMode === 'function'
+      ? window.PlayLearnControls.getOneHandMode(st) : 'off';
+    const devState = window.PlayLearnDevice && typeof window.PlayLearnDevice.getDeviceState === 'function'
+      ? window.PlayLearnDevice.getDeviceState(st) : { shortLabel: '电脑' };
+    const padOn = window.PlayLearnControls && typeof window.PlayLearnControls.isVirtualPadVisible === 'function'
+      ? window.PlayLearnControls.isVirtualPadVisible() : false;
+    const qLabels = { auto: '自动(' + perfProf.label + ')', high: '高画质', medium: '均衡', low: '省电流畅' };
+    const ohLabels = { off: '双手默认', right: '右手单手', left: '左手单手' };
 
     const overlay = document.createElement('div');
     overlay.id = 'pl-pause-overlay';
@@ -198,6 +306,10 @@
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', `${title} 暂停菜单`);
+
+    const cpSaved = typeof customCheckpointProvider === 'function'
+      ? Boolean(window.PlayLearnProfile?.getCheckpoint?.(st, gameId)?.kind === 'snapshot')
+      : Boolean(PERSISTENT_SAVE_KEY_MAP[gameId]);
 
     overlay.innerHTML = `
       <div class="pl-modal-card">
@@ -207,7 +319,8 @@
         </div>
         <div class="pl-modal-meta">
           <span class="pl-pill pl-pill-purple">难度：${diff ? diff.label : '常规'}</span>
-          <span class="pl-pill pl-pill-mint">存档保护已开启</span>
+          <span class="pl-pill pl-pill-mint">设备：${devState.shortLabel}</span>
+          <span class="pl-pill pl-pill-gold">${cpSaved ? '本局进度已保存' : '进度自动保护'}</span>
         </div>
         <div class="pl-menu-actions">
           <button type="button" class="pl-btn pl-btn-primary" id="pl-pause-resume">${ico('play', 16)}<span>继续游玩</span></button>
@@ -219,7 +332,14 @@
             <button type="button" class="pl-btn" id="pl-pause-audio">${ico(audioMuted ? 'audioOff' : 'audioOn', 15)}<span>${audioMuted ? '音效关' : '音效开'}</span></button>
             <button type="button" class="pl-btn" id="pl-pause-motion">${ico('motion', 15)}<span>${reduced ? '减弱动效' : '动效开'}</span></button>
           </div>
-          <a class="pl-btn pl-btn-ghost" id="pl-pause-home" href="${ret.href}">${ico('home', 15)}<span>${ret.label}</span></a>
+          <div class="pl-menu-row">
+            <button type="button" class="pl-btn" id="pl-pause-quality"><span>画质：${qLabels[perfProf.setting] || perfProf.label}</span></button>
+            <button type="button" class="pl-btn" id="pl-pause-onehand"><span>操控：${ohLabels[oneHand] || '双手默认'}</span></button>
+          </div>
+          <div class="pl-menu-row">
+            <button type="button" class="pl-btn" id="pl-pause-vpad"><span>虚拟摇杆：${padOn ? '开' : '关'}</span></button>
+            <a class="pl-btn pl-btn-ghost" id="pl-pause-home" href="${ret.href}">${ico('home', 15)}<span>${ret.label}</span></a>
+          </div>
         </div>
       </div>
     `;
@@ -249,6 +369,31 @@
         const r = window.PlayLearnUI.toggleReducedMotion();
         motionBtn.innerHTML = `${ico('motion', 15)}<span>${r ? '减弱动效' : '动效开'}</span>`;
       }
+    });
+    const qualityBtn = overlay.querySelector('#pl-pause-quality');
+    qualityBtn.addEventListener('click', () => {
+      if (!window.PlayLearnPerf) return;
+      const order = ['auto', 'high', 'medium', 'low'];
+      const cur = window.PlayLearnPerf.loadSetting(st).quality;
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      const p = window.PlayLearnPerf.setQuality(st, next);
+      const map = { auto: '自动(' + p.label + ')', high: '高画质', medium: '均衡', low: '省电流畅' };
+      qualityBtn.innerHTML = `<span>画质：${map[p.setting] || p.label}</span>`;
+    });
+    const ohBtn = overlay.querySelector('#pl-pause-onehand');
+    ohBtn.addEventListener('click', () => {
+      if (!window.PlayLearnControls) return;
+      const order = ['off', 'right', 'left'];
+      const cur = window.PlayLearnControls.getOneHandMode(st);
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      window.PlayLearnControls.setOneHandMode(st, next);
+      ohBtn.innerHTML = `<span>操控：${ohLabels[next]}</span>`;
+    });
+    const vpadBtn = overlay.querySelector('#pl-pause-vpad');
+    vpadBtn.addEventListener('click', () => {
+      if (!window.PlayLearnControls) return;
+      const next = window.PlayLearnControls.setVirtualPadVisible(!window.PlayLearnControls.isVirtualPadVisible(), true);
+      vpadBtn.innerHTML = `<span>虚拟摇杆：${next ? '开' : '关'}</span>`;
     });
   }
 
@@ -319,6 +464,9 @@
     const gameId = detectGameId();
     if (!gameId) return; // 仅在 37 款游戏子页挂载，大厅有自己的主机外壳
     shellMounted = true;
+    if (typeof localStorage !== 'undefined' && window.PlayLearnProfile && typeof window.PlayLearnProfile.getActiveProfileId === 'function') {
+      ownerProfileId = window.PlayLearnProfile.getActiveProfileId(localStorage);
+    }
     document.body.setAttribute('data-pl-shell-mounted', '1');
     if (document.querySelector('canvas')) {
       document.body.setAttribute('data-pl-has-stage', '1');
@@ -348,6 +496,24 @@
         if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
       });
       bar.appendChild(drBtn);
+    }
+
+    if (window.PlayLearnControls && typeof window.PlayLearnControls.initForGame === 'function') {
+      window.PlayLearnControls.initForGame(gameId);
+      if (window.PlayLearnControls.isJoystickApplicable(gameId)) {
+        const padBtn = document.createElement('button');
+        padBtn.type = 'button';
+        padBtn.id = 'pl-shell-pad-btn';
+        padBtn.className = 'pl-shell-btn';
+        padBtn.setAttribute('aria-pressed', String(window.PlayLearnControls.isVirtualPadVisible()));
+        padBtn.innerHTML = `<span class="pl-shell-lbl">摇杆</span>`;
+        padBtn.title = '显示/隐藏虚拟摇杆与动作键';
+        padBtn.addEventListener('click', () => {
+          window.PlayLearnControls.setVirtualPadVisible(!window.PlayLearnControls.isVirtualPadVisible(), true);
+          if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+        });
+        bar.appendChild(padBtn);
+      }
     }
 
     const fsBtn = document.createElement('button');
@@ -392,6 +558,12 @@
       syncFullscreenUI();
     });
 
+    saveCurrentCheckpoint('enter');
+    window.addEventListener('pagehide', () => saveCurrentCheckpoint('leave'));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') saveCurrentCheckpoint('background');
+    });
+
     window.addEventListener('keydown', e => {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (e.defaultPrevented) return;
@@ -429,9 +601,13 @@
     openPauseMenu,
     closePauseMenu,
     showResult,
+    saveCheckpoint: saveCurrentCheckpoint,
+    clearCheckpoint: clearCurrentCheckpoint,
+    getOwnerProfileId: () => ownerProfileId,
     setHandlers(opts) {
       if (opts && typeof opts.onRestart === 'function') customRestartFn = opts.onRestart;
       if (opts && typeof opts.onPauseChange === 'function') customPauseCb = opts.onPauseChange;
+      if (opts && typeof opts.getCheckpoint === 'function') customCheckpointProvider = opts.getCheckpoint;
     }
   };
 });

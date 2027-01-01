@@ -3,7 +3,7 @@
   const Questions = window.PlayLearnQuestions;
   const Profile = window.PlayLearnProfile;
   const Backup = window.PlayLearnBackup;
-  const AIEngine = window.PlayLearnAI;
+  let AIEngine = window.PlayLearnAI;
   const storage = window.localStorage;
 
   const helpDialog = document.getElementById('help-dialog');
@@ -75,8 +75,15 @@
     'tug-of-war': 'tug-of-war.svg'
   };
   let activeCategory = 'featured';
+  let activeDeviceFilter = 'none';
   let activeConsoleTab = 'home';
   let searchQuery = '';
+  let dailyRun = null;
+
+  const Device = window.PlayLearnDevice;
+  const Perf = window.PlayLearnPerf;
+  const Controls = window.PlayLearnControls;
+  const Recommender = window.PlayLearnRecommender;
 
   function hydrateIcons() {
     const Icons = window.PlayLearnIcons;
@@ -208,12 +215,32 @@
       coinsEl.textContent = String((profile.islandHome && profile.islandHome.coins) || 0);
     }
 
-    // 1. 今日推荐 3 款大封面
+    // 1. V11.0 今日智能推荐（综合设备、年级/年龄、兴趣与学习表现）
     const recEl = document.getElementById('today-recommendations');
-    if (recEl && typeof Profile.getRecommendedActivities === 'function') {
-      const recs = Profile.getRecommendedActivities(storage).slice(0, 3);
+    const recFactorsEl = document.getElementById('rec-factors-bar');
+    const recHintEl = document.getElementById('desktop-rec-hint');
+    if (recEl) {
+      const devState = Device ? Device.getDeviceState(storage) : { mode: 'desktop', shortLabel: '电脑' };
+      let recs = [];
+      if (Recommender && typeof Recommender.recommend === 'function') {
+        const res = Recommender.recommend(storage, { deviceMode: devState.mode, limit: 3 });
+        recs = res.items;
+        if (recHintEl) {
+          recHintEl.textContent = `按「${devState.shortLabel} · ${res.grade}年级 · ${res.interests.length ? res.interests.length + '项兴趣' : '全科探索'} · 实测学情」精选`;
+        }
+        if (recFactorsEl) {
+          recFactorsEl.innerHTML = [
+            `设备：${devState.shortLabel}`,
+            `年级：${res.grade}年级`,
+            res.dueWrongCount > 0 ? `到期错题：${res.dueWrongCount}道` : '学情：均衡巩固',
+            res.interests.length > 0 ? `兴趣：${res.interests.slice(0, 2).map(id => Recommender.INTEREST_OPTIONS.find(x => x.id === id)?.label || id).join('/')}` : '兴趣：可在我的家园定制'
+          ].map(t => `<span class="rec-factor-pill">${escapeHtml(t)}</span>`).join('');
+        }
+      } else if (typeof Profile.getRecommendedActivities === 'function') {
+        recs = Profile.getRecommendedActivities(storage).slice(0, 3);
+      }
       recEl.innerHTML = recs.map(r => {
-        const cover = GAME_COVERS[r.gameId] || 'open-world-3d.svg';
+        const cover = r.cover || GAME_COVERS[r.gameId] || 'open-world-3d.svg';
         return `
         <a class="rec-card" href="${escapeHtml(r.href)}" data-launch-game="${escapeHtml(r.gameId)}" data-launch-name="${escapeHtml(r.title)}">
           <div class="rec-cover-wrap">
@@ -324,7 +351,199 @@
     }
 
     renderWorksShowcase();
+    renderDeviceModeUI();
+    renderPhoneLightCenter();
+    renderMePreferences();
     renderCategoriesAndFavorites();
+  }
+
+  function renderDeviceModeUI() {
+    if (!Device) return;
+    const state = Device.getDeviceState(storage);
+    const chip = document.getElementById('device-mode-chip');
+    const lbl = document.getElementById('device-detect-label');
+    const icons = { phone: '📱', ipad: '📟', desktop: '💻' };
+    if (chip) {
+      chip.textContent = `${icons[state.mode] || '💻'} ${state.shortLabel}`;
+      chip.title = state.reason;
+    }
+    if (lbl) {
+      const orient = state.capabilities?.orientation === 'portrait' ? '竖屏' : '横屏';
+      const touchTxt = state.capabilities?.hasTouch ? '触控' : '键鼠';
+      lbl.textContent = `${icons[state.mode] || '💻'} ${state.label}（${orient} · ${touchTxt} · ${state.isManual ? '手动切换' : '自动识别'}）`;
+    }
+    document.querySelectorAll('[data-set-device]').forEach(btn => {
+      const v = btn.dataset.setDevice;
+      if (v === 'auto') {
+        btn.classList.toggle('is-auto', !state.isManual);
+        btn.setAttribute('aria-pressed', String(!state.isManual));
+      } else {
+        btn.classList.toggle('is-active', state.mode === v);
+        btn.setAttribute('aria-pressed', String(state.mode === v));
+      }
+    });
+  }
+
+  function buildDailySeedQuestions() {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let seed = 0;
+    for (let i = 0; i < todayStr.length; i++) seed = (seed * 31 + todayStr.charCodeAt(i)) >>> 0;
+    const enabled = Profile.getEnabledPacks(storage);
+    const subjects = ['math', 'chinese', 'english', 'science'];
+    const pool = [];
+    for (const s of subjects) {
+      if (Questions && typeof Questions.getActivePool === 'function') {
+        pool.push(...Questions.getActivePool(s, enabled));
+      }
+    }
+    const picked = [];
+    const seen = new Set();
+    for (let i = 0; i < 5 && pool.length > 0; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      let idx = seed % pool.length;
+      for (let t = 0; t < pool.length && seen.has(pool[idx].id); t++) idx = (idx + 1) % pool.length;
+      const q = pool[idx];
+      if (q && !seen.has(q.id)) {
+        seen.add(q.id);
+        picked.push(q);
+      }
+    }
+    return picked;
+  }
+
+  function renderPhoneDailyStage() {
+    const stage = document.getElementById('phone-daily-stage');
+    const statusPill = document.getElementById('phone-daily-status');
+    const descEl = document.getElementById('phone-daily-desc');
+    if (!stage) return;
+
+    const saved = typeof Profile.getPhoneDailyChallenge === 'function'
+      ? Profile.getPhoneDailyChallenge(storage)
+      : { completed: false, score: 0, total: 5 };
+
+    if (statusPill) {
+      statusPill.textContent = saved.completed ? `已完成 ${saved.score}/${saved.total}` : '未完成';
+    }
+
+    if (!dailyRun) {
+      if (descEl) {
+        descEl.textContent = saved.completed
+          ? `今日 5 题轻挑战已达标（最佳 ${saved.score}/${saved.total}），可随时再刷热身！`
+          : '3 分钟单手速答，完成奖励 +20 金币与成长星星。';
+      }
+      stage.innerHTML = `<button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-start-phone-daily">${saved.completed ? '再练一轮轻挑战' : '开始今日轻挑战'}</button>`;
+      return;
+    }
+
+    if (dailyRun.idx >= dailyRun.questions.length) {
+      stage.innerHTML = `
+        <div class="phone-daily-done">
+          <strong>🎉 今日轻挑战完成：答对 ${dailyRun.score} / ${dailyRun.questions.length} 题！</strong>
+          <small style="display:block;color:var(--pl-muted);margin:4px 0 8px">${dailyRun.rewardGranted ? '已发放 +20 金币与成长星星！' : '今日奖励已领取，坚持热身真棒！'}</small>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-start-phone-daily">再来一轮</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = dailyRun.questions[dailyRun.idx];
+    const sLbl = Profile.SUBJECT_LABELS[q.subject] || q.subject;
+    stage.innerHTML = `
+      <div class="phone-daily-q">
+        <small style="color:var(--pl-muted);font-weight:800">第 ${dailyRun.idx + 1}/${dailyRun.questions.length} 题 · ${escapeHtml(sLbl)}</small>
+        <div style="font-weight:900;font-size:14px;margin:4px 0">${escapeHtml(q.prompt)}</div>
+        <div class="phone-daily-opts">
+          ${q.options.map((opt, oi) => `<button type="button" class="pl-btn pl-btn-sm" data-daily-opt="${oi}">${escapeHtml(opt)}</button>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPhoneLightCenter() {
+    const ohBtn = document.getElementById('btn-onehand-toggle');
+    if (ohBtn && Controls) {
+      const m = Controls.getOneHandMode(storage);
+      const map = { off: '✋ 单手：关', right: '✋ 右手单手', left: '✋ 左手单手' };
+      ohBtn.textContent = map[m] || map.off;
+      ohBtn.setAttribute('aria-pressed', String(m !== 'off'));
+    }
+
+    renderPhoneDailyStage();
+
+    const cpList = document.getElementById('checkpoint-list');
+    const cpCount = document.getElementById('checkpoint-count');
+    if (!cpList || typeof Profile.getCheckpoints !== 'function') return;
+    const cps = Profile.getCheckpoints(storage);
+    const resumableCount = cps.filter(c => c.resumable).length;
+    if (cpCount) {
+      cpCount.textContent = resumableCount > 0
+        ? `${resumableCount} 个可续玩断点`
+        : (cps.length ? `${cps.length} 个最近打开` : '支持局内断点与存档续玩');
+    }
+    if (cps.length === 0) {
+      cpList.innerHTML = `<small class="sub-note">在流星雨、单词听写、数学塔防等支持局内续玩的玩法中暂停或离开，可在这里一键恢复同一局。</small>`;
+      return;
+    }
+    cpList.innerHTML = cps.slice(0, 4).map(cp => {
+      const devTxt = cp.deviceMode && Device ? (Device.MODE_SHORT[cp.deviceMode] || '') : '';
+      const kindTag = cp.kind === 'snapshot'
+        ? '⏯️ 对局断点'
+        : (cp.kind === 'persistent-save' ? '💾 存档续玩' : '🕒 最近打开');
+      const btnLabel = cp.kind === 'snapshot'
+        ? '继续该局'
+        : (cp.kind === 'persistent-save' ? '继续存档' : '返回游戏');
+      const safeHref = typeof Profile.sanitizeCheckpointHref === 'function'
+        ? Profile.sanitizeCheckpointHref(cp.gameId, cp.href)
+        : cp.href;
+      if (!safeHref) return '';
+      return `
+        <div class="checkpoint-item" data-cp-kind="${escapeHtml(cp.kind || 'recent')}" data-cp-game="${escapeHtml(cp.gameId)}">
+          <div>
+            <strong>${escapeHtml(cp.name)}${devTxt ? ` · ${escapeHtml(devTxt)}` : ''} <small style="color:var(--pl-primary)">${kindTag}</small></strong>
+            <small>${escapeHtml(cp.summary)}</small>
+          </div>
+          <div style="display:flex;gap:4px">
+            <a class="pl-btn pl-btn-sm ${cp.resumable ? 'pl-btn-mint' : ''}" href="${escapeHtml(safeHref)}" data-launch-game="${escapeHtml(cp.gameId)}" data-launch-name="${escapeHtml(cp.name)}">${btnLabel}</a>
+            <button type="button" class="pl-btn pl-btn-sm" data-clear-cp="${escapeHtml(cp.gameId)}" aria-label="清除记录">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderMePreferences() {
+    if (Perf) {
+      const qSel = document.getElementById('perf-quality-select');
+      const qHint = document.getElementById('perf-quality-hint');
+      const prof = Perf.getPerfProfile(storage);
+      if (qSel) qSel.value = prof.setting;
+      if (qHint) qHint.textContent = `当前生效：${prof.label}（${prof.maxFps}fps · ${prof.dprCap}x）· ${prof.reason}`;
+    }
+    if (Controls) {
+      const ohSel = document.getElementById('me-onehand-select');
+      if (ohSel) ohSel.value = Controls.getOneHandMode(storage);
+    }
+    const profile = Profile.loadProfile(storage);
+    const ageSel = document.getElementById('me-age-select');
+    if (ageSel) ageSel.value = profile.age ? String(profile.age) : '';
+
+    const chipRow = document.getElementById('interest-chip-row');
+    if (chipRow && Recommender) {
+      const activeSet = new Set(profile.interests || []);
+      chipRow.innerHTML = Recommender.INTEREST_OPTIONS.map(it => {
+        const on = activeSet.has(it.id);
+        return `<button type="button" class="interest-chip${on ? ' is-active' : ''}" data-interest-id="${escapeHtml(it.id)}" aria-pressed="${on}">${it.icon} ${escapeHtml(it.label)}</button>`;
+      }).join('');
+    }
+
+    const relayStatus = document.getElementById('hall-relay-status');
+    if (relayStatus && window.PlayLearnSync) {
+      const cfg = window.PlayLearnSync.loadConfig(storage);
+      const pending = window.PlayLearnSync.hasPendingOfflinePush(storage);
+      relayStatus.textContent = cfg.familyCode
+        ? `已连接家庭码 ${cfg.familyCode} · v${cfg.lastRevision || 0}${pending ? '（有离线待传变更）' : ''}`
+        : '未连接同步服务器时，也可在同步页一键生成/导入离线跨设备接力包。';
+    }
   }
 
   function renderWorksShowcase() {
@@ -357,7 +576,7 @@
     const favorites = new Set(typeof Profile.getFavorites === 'function' ? Profile.getFavorites(storage) : []);
     const cards = Array.from(document.querySelectorAll('#games-grid .game-card-wrap'));
 
-    // 同步每张卡片收藏按钮状态
+    // 同步每张卡片收藏按钮状态与 V10.1 设备/时长/单双人/离线元信息角标
     cards.forEach(wrap => {
       const gid = wrap.dataset.gameId;
       const btn = wrap.querySelector('[data-fav-game]');
@@ -367,7 +586,44 @@
         btn.classList.toggle('is-fav', isFav);
         btn.setAttribute('aria-pressed', String(isFav));
       }
+      if (Device && Device.GAME_META && Device.GAME_META[gid]) {
+        const meta = Device.GAME_META[gid];
+        wrap.dataset.devicePref = meta.preferredDevice;
+        wrap.dataset.players = meta.players;
+        wrap.dataset.duration = String(meta.durationMin);
+        wrap.dataset.offline = meta.offline ? '1' : '0';
+        const body = wrap.querySelector('.game-card-body');
+        if (body && !body.querySelector('.game-meta-row')) {
+          const row = document.createElement('div');
+          row.className = 'game-meta-row';
+          row.innerHTML = Device.formatMetaBadges(meta)
+            .map(b => `<span class="game-meta-pill">${escapeHtml(b)}</span>`)
+            .join('');
+          body.appendChild(row);
+        }
+      }
     });
+
+    // V10.2 三端智能筛选条
+    const devFilterBar = document.getElementById('device-filter-bar');
+    const devState = Device ? Device.getDeviceState(storage) : { mode: 'desktop', shortLabel: '电脑' };
+    const smartFilters = [
+      { id: 'device-rec', label: `当前设备推荐(${devState.shortLabel})` },
+      { id: 'phone', label: '📱 手机友好' },
+      { id: 'ipad', label: '📟 iPad 精选' },
+      { id: 'desktop', label: '💻 电脑精选' },
+      { id: 'parent-child', label: '👨‍👩‍👧 亲子双人' },
+      { id: 'quick5', label: '⏱️ 5分钟' },
+      { id: 'deep', label: '🧭 深度探索' },
+      { id: 'offline', label: '📴 离线可玩' }
+    ];
+    if (devFilterBar && Device) {
+      devFilterBar.innerHTML = smartFilters.map(f => {
+        const count = cards.filter(w => Device.matchesFilter(Device.GAME_META[w.dataset.gameId], f.id, devState.mode)).length;
+        const active = activeDeviceFilter === f.id;
+        return `<button type="button" class="dev-filter-chip${active ? ' is-active' : ''}" data-dev-filter="${escapeHtml(f.id)}" aria-pressed="${active}">${escapeHtml(f.label)} (${count})</button>`;
+      }).join('');
+    }
 
     // 渲染分类栏及实时数量（使用原创矢量图标）
     const tabsEl = document.getElementById('category-tabs');
@@ -399,16 +655,18 @@
       }).join('');
     }
 
-    // 过滤展示卡片（同时支持分类与搜索关键词）
+    // 过滤展示卡片（同时支持分类、V10.2 设备/场景筛选与全量搜索关键词）
     const q = searchQuery.trim().toLowerCase();
     let visibleCount = 0;
     cards.forEach(wrap => {
       const gid = wrap.dataset.gameId;
-      const matchCat = activeCategory === 'all'
-        ? true
-        : activeCategory === 'favorites'
-          ? favorites.has(gid)
-          : matches(wrap, activeCategory);
+      const matchCat = activeDeviceFilter !== 'none' && Device
+        ? Device.matchesFilter(Device.GAME_META[gid], activeDeviceFilter, devState.mode)
+        : (activeCategory === 'all'
+          ? true
+          : activeCategory === 'favorites'
+            ? favorites.has(gid)
+            : matches(wrap, activeCategory));
       const haystack = `${wrap.textContent || ''} ${wrap.dataset.keywords || ''} ${gid}`.toLowerCase();
       const matchQuery = !q || haystack.includes(q);
       const show = matchCat && matchQuery;
@@ -815,12 +1073,31 @@
     }
   }
 
+  function ensureAIEngineLoaded() {
+    if (window.PlayLearnAI) {
+      AIEngine = window.PlayLearnAI;
+      return Promise.resolve(AIEngine);
+    }
+    if (Perf && typeof Perf.loadModuleOnce === 'function') {
+      return Perf.loadModuleOnce('shared/ai-engine.js').then(() => {
+        AIEngine = window.PlayLearnAI || null;
+        return AIEngine;
+      });
+    }
+    return Promise.resolve(null);
+  }
+
   function openParentCenterDirect(tabName) {
     renderParentCenter();
     setStatus(parentStatusEl, '', false);
     setStatus(packStatusEl, '', false);
     if (tabName) switchTab(tabName);
     parentDialog.showModal();
+    if (!AIEngine) {
+      ensureAIEngineLoaded().then(loaded => {
+        if (loaded && parentDialog.open) renderAiConfigPanel();
+      });
+    }
   }
 
   function openParentCenter(tabName) {
@@ -1963,17 +2240,169 @@
     window.PlayLearnUI.bindMotionButton(document.getElementById('btn-motion'));
   }
 
-  // V5.9 分类筛选与玩家独立收藏交互
+  // V5.9 & V10.2 分类筛选、三端智能筛选与玩家独立收藏交互
   const catTabsEl = document.getElementById('category-tabs');
   if (catTabsEl) {
     catTabsEl.addEventListener('click', e => {
       const btn = e.target.closest('[data-cat-tab]');
       if (!btn) return;
       activeCategory = btn.dataset.catTab || 'all';
+      activeDeviceFilter = 'none';
       if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
       renderCategoriesAndFavorites();
     });
   }
+
+  const devFilterBarEl = document.getElementById('device-filter-bar');
+  if (devFilterBarEl) {
+    devFilterBarEl.addEventListener('click', e => {
+      const btn = e.target.closest('[data-dev-filter]');
+      if (!btn) return;
+      const fid = btn.dataset.devFilter;
+      activeDeviceFilter = activeDeviceFilter === fid ? 'none' : fid;
+      if (activeDeviceFilter !== 'none') activeCategory = 'all';
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      renderCategoriesAndFavorites();
+    });
+  }
+
+  // V10.1 三端设备切换与自动恢复
+  const deviceChip = document.getElementById('device-mode-chip');
+  if (deviceChip && Device) {
+    deviceChip.addEventListener('click', () => {
+      const order = ['phone', 'ipad', 'desktop'];
+      const cur = Device.getDeviceState(storage).mode;
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      Device.setManualMode(storage, next);
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      renderDesktopDashboard();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const devBtn = e.target.closest('[data-set-device]');
+    if (devBtn && Device) {
+      const target = devBtn.dataset.setDevice;
+      if (target === 'auto') Device.restoreAutoMode(storage);
+      else Device.setManualMode(storage, target);
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      renderDesktopDashboard();
+      return;
+    }
+
+    const centerBtn = e.target.closest('[data-center-action]');
+    if (centerBtn) {
+      const act = centerBtn.dataset.centerAction;
+      if (act === 'games') {
+        e.preventDefault();
+        activeDeviceFilter = 'device-rec';
+        activeCategory = 'all';
+        switchConsoleTab('games');
+        renderCategoriesAndFavorites();
+        return;
+      }
+      if (act === 'home') {
+        e.preventDefault();
+        switchConsoleTab('me');
+        return;
+      }
+    }
+
+    if (e.target.closest('#btn-start-phone-daily')) {
+      const qs = buildDailySeedQuestions();
+      dailyRun = { questions: qs, idx: 0, score: 0, rewardGranted: false };
+      renderPhoneDailyStage();
+      return;
+    }
+
+    const dailyOpt = e.target.closest('[data-daily-opt]');
+    if (dailyOpt && dailyRun) {
+      const q = dailyRun.questions[dailyRun.idx];
+      if (!q) return;
+      const ok = Number(dailyOpt.dataset.dailyOpt) === q.answer;
+      if (ok) dailyRun.score += 1;
+      Profile.recordAnswer(storage, { game: 'phone-daily', question: q, isCorrect: ok });
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play(ok ? 'reward' : 'wrong');
+      dailyRun.idx += 1;
+      if (dailyRun.idx >= dailyRun.questions.length && typeof Profile.recordPhoneDailyChallenge === 'function') {
+        const res = Profile.recordPhoneDailyChallenge(storage, { score: dailyRun.score, total: dailyRun.questions.length });
+        dailyRun.rewardGranted = Boolean(res && res.rewardGranted);
+        refreshHallStrip();
+      }
+      renderPhoneDailyStage();
+      return;
+    }
+
+    if (e.target.closest('#btn-quick-start')) {
+      const quickPool = Device
+        ? Device.listGameMeta().filter(m => m.phoneFriendly && m.durationMin <= 5 && m.offline)
+        : [{ id: 'meteor-quiz', name: '知识流星雨', href: 'games/meteor-quiz/' }];
+      const chosen = quickPool[Math.floor(Math.random() * quickPool.length)] || quickPool[0];
+      if (chosen) {
+        Profile.recordLastPlayed(storage, { id: chosen.id, name: chosen.name, href: chosen.href });
+        window.location.href = chosen.href;
+      }
+      return;
+    }
+
+    if (e.target.closest('#btn-onehand-toggle') && Controls) {
+      const order = ['off', 'right', 'left'];
+      const cur = Controls.getOneHandMode(storage);
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      Controls.setOneHandMode(storage, next);
+      renderPhoneLightCenter();
+      renderMePreferences();
+      return;
+    }
+
+    const clearCpBtn = e.target.closest('[data-clear-cp]');
+    if (clearCpBtn && typeof Profile.clearCheckpoint === 'function') {
+      Profile.clearCheckpoint(storage, clearCpBtn.dataset.clearCp);
+      renderPhoneLightCenter();
+      return;
+    }
+
+    const interestBtn = e.target.closest('[data-interest-id]');
+    if (interestBtn && typeof Profile.setInterests === 'function') {
+      const id = interestBtn.dataset.interestId;
+      const cur = new Set(Profile.getInterests(storage));
+      if (cur.has(id)) cur.delete(id);
+      else cur.add(id);
+      Profile.setInterests(storage, Array.from(cur));
+      if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
+      renderDesktopDashboard();
+      return;
+    }
+  });
+
+  const perfSelect = document.getElementById('perf-quality-select');
+  if (perfSelect && Perf) {
+    perfSelect.addEventListener('change', () => {
+      Perf.setQuality(storage, perfSelect.value);
+      renderMePreferences();
+    });
+  }
+
+  const meOneHandSelect = document.getElementById('me-onehand-select');
+  if (meOneHandSelect && Controls) {
+    meOneHandSelect.addEventListener('change', () => {
+      Controls.setOneHandMode(storage, meOneHandSelect.value);
+      renderPhoneLightCenter();
+    });
+  }
+
+  const meAgeSelect = document.getElementById('me-age-select');
+  if (meAgeSelect && typeof Profile.setAge === 'function') {
+    meAgeSelect.addEventListener('change', () => {
+      Profile.setAge(storage, meAgeSelect.value ? Number(meAgeSelect.value) : null);
+      renderDesktopDashboard();
+    });
+  }
+
+  window.addEventListener('playlearn:device-change', () => {
+    renderDeviceModeUI();
+    renderDesktopDashboard();
+  });
 
   document.addEventListener('click', e => {
     const favBtn = e.target.closest('[data-fav-game]');
@@ -2043,6 +2472,7 @@
       if (window.PlayLearnAudio) window.PlayLearnAudio.play('click');
       if (tabTrigger.id === 'btn-goto-all-games') {
         activeCategory = 'all';
+        activeDeviceFilter = 'none';
         searchQuery = searchInput.value = '';
         searchClear.hidden = true;
         renderCategoriesAndFavorites();
@@ -2057,7 +2487,10 @@
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       searchQuery = searchInput.value || '';
-      if (searchQuery.trim()) activeCategory = 'all';
+      if (searchQuery.trim()) {
+        activeCategory = 'all';
+        activeDeviceFilter = 'none';
+      }
       if (searchClear) searchClear.hidden = !searchQuery;
       renderCategoriesAndFavorites();
     });

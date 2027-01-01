@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b31ad">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="../../shared/game-shell.css">
+<link rel="stylesheet" href="style.css">
+<title>电脑创造工作台 · PlayLearn V10.6</title>
+</head>
+<body>
+<header class="wb-header">
+  <div class="wb-head-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回大厅</a>
+    <h1>🛠️ 电脑创造工作台 · 地图编辑 / 积木编程 / 沙盒 / 作品管理</h1>
+  </div>
+  <div class="wb-head-right">
+    <span class="pl-pill pl-pill-purple" id="wb-profile-pill">小队长</span>
+    <span class="pl-pill pl-pill-mint" id="wb-works-count">0 件作品</span>
+  </div>
+</header>
+
+<main class="wb-main">
+  <!-- 顶部工作区标签：地图编辑器 / 试玩与积木编程 / 作品管理与创意沙盒 -->
+  <nav class="wb-tabs" id="wb-tabs" role="tablist">
+    <button type="button" class="wb-tab is-active" data-wb-tab="editor" role="tab" aria-selected="true">🗺️ 可编辑地图编辑器</button>
+    <button type="button" class="wb-tab" data-wb-tab="playtest" role="tab" aria-selected="false">🎮 立即试玩 &amp; 积木编程</button>
+    <button type="button" class="wb-tab" data-wb-tab="works" role="tab" aria-selected="false">📦 作品管理 &amp; 沙盒联动</button>
+  </nav>
+
+  <!-- 1. 地图编辑器 -->
+  <section class="wb-panel" id="wb-panel-editor">
+    <div class="wb-editor-layout">
+      <div class="pl-card wb-canvas-card">
+        <div class="wb-bar">
+          <strong>点选或拖放画笔布置地图（起=左上角，终=右下角）</strong>
+          <div class="wb-bar-actions">
+            <select id="wb-size-select" aria-label="地图尺寸">
+              <option value="8" selected>8 × 8 工作台大图</option>
+              <option value="6">6 × 6 学习航线兼容图</option>
+            </select>
+            <button type="button" class="pl-btn pl-btn-sm" id="wb-btn-new-map">新建模板</button>
+          </div>
+        </div>
+        <div class="wb-brushes" id="wb-brushes" role="group" aria-label="地图画笔">
+          <button type="button" class="brush-btn is-active" data-brush="墙">🧱 墙壁</button>
+          <button type="button" class="brush-btn" data-brush="题">❓ 答题门</button>
+          <button type="button" class="brush-btn" data-brush="星">⭐ 星星</button>
+          <button type="button" class="brush-btn" data-brush="门">🌀 传送门</button>
+          <button type="button" class="brush-btn" data-brush="速">⚡ 加速带</button>
+          <button type="button" class="brush-btn" data-brush="水">🌊 陷阱水坑</button>
+          <button type="button" class="brush-btn" data-brush="·">🧹 橡皮擦</button>
+        </div>
+        <div class="wb-grid" id="wb-editor-grid" aria-label="可编辑地图网格"></div>
+      </div>
+
+      <div class="pl-card wb-inspector-card">
+        <h2>关卡属性与自制题库</h2>
+        <label class="wb-field">地图名称
+          <input id="wb-map-name" type="text" maxlength="32" value="星际迷宫工作台">
+        </label>
+        <div class="wb-two-col">
+          <label class="wb-field">场景主题
+            <select id="wb-map-mode">
+              <option value="冒险">冒险</option>
+              <option value="地牢">地牢</option>
+              <option value="赛车">赛车</option>
+              <option value="太空">太空</option>
+            </select>
+          </label>
+          <label class="wb-field">通关规则
+            <select id="wb-map-rule">
+              <option value="开门">开门（须答完所有题格）</option>
+              <option value="得星">得星（答题赢星可绕路）</option>
+            </select>
+          </label>
+        </div>
+        <label class="wb-field">开场剧情
+          <input id="wb-map-story" type="text" maxlength="100" value="编辑地图、放置机关与编程积木，立即试玩你的原创关卡！">
+        </label>
+        <label class="wb-field">关卡题库（每行一题：题目|答案）
+          <textarea id="wb-map-questions" rows="4">7 × 8 = ?|56
+24 ÷ 6 = ?|4</textarea>
+        </label>
+        <div class="wb-status" id="wb-editor-status" role="status"></div>
+        <div class="wb-btn-row">
+          <button type="button" class="pl-btn pl-btn-primary" id="wb-save-play-btn">💾 保存并立即试玩</button>
+          <button type="button" class="pl-btn pl-btn-mint" id="wb-save-only-btn">仅保存到作品架</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 立即试玩 + 积木编程 -->
+  <section class="wb-panel" id="wb-panel-playtest" hidden>
+    <div class="wb-play-layout">
+      <div class="pl-card wb-play-card">
+        <div class="wb-bar">
+          <div>
+            <h2 id="wb-play-title" style="margin:0">试玩关卡</h2>
+            <small id="wb-play-meta" style="color:var(--pl-muted);font-weight:800"></small>
+          </div>
+          <div class="wb-bar-actions">
+            <button type="button" class="pl-btn pl-btn-sm" id="wb-play-restart">🔄 重玩</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="wb-back-editor">✏️ 回编辑器</button>
+          </div>
+        </div>
+        <div class="wb-play-hud" id="wb-play-hud"></div>
+        <div class="wb-grid" id="wb-play-grid" aria-label="试玩地图网格"></div>
+
+        <!-- 答题门内嵌弹窗（不依赖浏览器 prompt，三端友好） -->
+        <div class="wb-quiz-box" id="wb-quiz-box" hidden>
+          <strong id="wb-quiz-prompt"></strong>
+          <div class="wb-quiz-row">
+            <input id="wb-quiz-input" type="text" placeholder="输入答案">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="wb-quiz-submit">提交答案</button>
+          </div>
+        </div>
+
+        <div class="wb-dpad" aria-label="方向控制">
+          <button type="button" class="pl-btn pl-btn-sm" data-move-dir="up">↑ 上 (W)</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-move-dir="left">← 左 (A)</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-move-dir="down">↓ 下 (S)</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-move-dir="right">→ 右 (D)</button>
+        </div>
+      </div>
+
+      <div class="pl-card wb-code-card">
+        <h2>🤖 积木编程自动寻路</h2>
+        <p class="sub-note" style="margin:0 0 8px">编排方向与循环积木，点击执行即可自动控制角色闯过你编辑的地图！</p>
+        <div class="wb-block-palette">
+          <button type="button" class="pl-btn pl-btn-sm" data-add-block="up">↑ 上移</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-add-block="down">↓ 下移</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-add-block="left">← 左移</button>
+          <button type="button" class="pl-btn pl-btn-sm" data-add-block="right">→ 右移</button>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-purple" id="wb-add-repeat">🔁 循环最近2步 ×2</button>
+        </div>
+        <div class="wb-program-box" id="wb-program-view">（点击上方积木编排指令）</div>
+        <div class="wb-btn-row" style="margin-top:8px">
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="wb-run-program">▶ 执行积木程序</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="wb-clear-program">清空积木</button>
+        </div>
+        <div class="wb-status" id="wb-play-status" role="status"></div>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:12px 0">
+        <h3>🚀 进入专业编程与沙盒模块</h3>
+        <div class="wb-suite-links">
+          <a class="pl-btn pl-btn-sm" href="../../games/coding-park/">🤖 少儿编程乐园</a>
+          <a class="pl-btn pl-btn-sm" href="../../games/voxel-sandbox/">🧱 3D 方块沙盒</a>
+          <a class="pl-btn pl-btn-sm" href="../../games/music-academy/">🎹 音乐创作</a>
+          <a class="pl-btn pl-btn-sm" href="../../games/ai-storybook/">📖 AI 绘本工坊</a>
+          <a class="pl-btn pl-btn-sm" href="../../games/science-lab/">🔬 科学实验</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 作品管理与创意沙盒 -->
+  <section class="wb-panel" id="wb-panel-works" hidden>
+    <div class="pl-card wb-works-card">
+      <div class="wb-bar">
+        <h2>📦 当前档案原创地图作品（与学习航线互通）</h2>
+        <div class="wb-bar-actions">
+          <label class="pl-btn pl-btn-sm" style="cursor:pointer">📥 导入 JSON 作品<input type="file" id="wb-import-file" accept=".json" hidden></label>
+          <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="wb-create-from-works">+ 新建地图</button>
+        </div>
+      </div>
+      <div class="wb-works-list" id="wb-works-list"></div>
+    </div>
+
+    <div class="pl-card wb-works-card" style="margin-top:12px">
+      <h2>🎨 全站创意沙盒作品总览（沙盒 / 绘本 / 乐曲 / 火箭 / 实验）</h2>
+      <div class="wb-works-list" id="wb-showcase-list"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/device-mode.js"></script>
+<script src="../../shared/perf.js"></script>
+<script src="../../shared/controls.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

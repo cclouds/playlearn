@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b50e6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../shared/touch-pwa.css">
+<link rel="stylesheet" href="../../shared/design-system.css">
+<link rel="stylesheet" href="../../shared/game-shell.css">
+<link rel="stylesheet" href="style.css">
+<title>iPad 亲子游戏中心 · PlayLearn V10.4</title>
+</head>
+<body>
+<header class="fc-header">
+  <div class="fc-header-left">
+    <a class="pl-btn pl-btn-sm" href="../../">← 返回大厅</a>
+    <h1>👨‍👩‍👧 iPad 亲子游戏中心</h1>
+  </div>
+  <div class="fc-header-right">
+    <span class="pl-pill pl-pill-purple" id="fc-profile-pill">小队长</span>
+    <span class="pl-pill pl-pill-gold" id="fc-stats-pill">场次 0 · 协作胜 0</span>
+    <button type="button" class="pl-btn pl-btn-sm" id="fc-btn-fs">全屏</button>
+  </div>
+</header>
+
+<main class="fc-main">
+  <!-- 模式选择器：双人分屏 / 面对面 180° / 多点触控 / 亲子协作 -->
+  <section class="pl-card fc-mode-bar" aria-label="选择亲子同屏模式">
+    <div class="fc-mode-tabs" role="tablist" id="fc-mode-tabs">
+      <button type="button" class="fc-tab is-active" role="tab" aria-selected="true" data-fc-mode="split">🖥️ 双人分屏</button>
+      <button type="button" class="fc-tab" role="tab" aria-selected="false" data-fc-mode="face">🔄 面对面 180°</button>
+      <button type="button" class="fc-tab" role="tab" aria-selected="false" data-fc-mode="multitouch">✋ 多点触控抢答</button>
+      <button type="button" class="fc-tab" role="tab" aria-selected="false" data-fc-mode="coop">🤝 亲子协作讨伐</button>
+    </div>
+
+    <div class="fc-config-row">
+      <label>孩子(P1)年级
+        <select id="fc-p1-grade">
+          <option value="grade1-starter">一年级</option>
+          <option value="grade2-bridge">二年级</option>
+          <option value="grade3-core" selected>三年级</option>
+          <option value="grade4-preview">四年级</option>
+          <option value="grade5-advance">五年级</option>
+          <option value="grade6-sprint">六年级</option>
+        </select>
+      </label>
+      <label>家长/伙伴(P2)年级
+        <select id="fc-p2-grade">
+          <option value="grade1-starter">一年级</option>
+          <option value="grade2-bridge">二年级</option>
+          <option value="grade3-core">三年级</option>
+          <option value="grade4-preview">四年级</option>
+          <option value="grade5-advance">五年级</option>
+          <option value="grade6-sprint" selected>六年级</option>
+        </select>
+      </label>
+      <label>学科
+        <select id="fc-subject">
+          <option value="all">四科综合</option>
+          <option value="math">数学</option>
+          <option value="chinese">语文</option>
+          <option value="english">英语</option>
+          <option value="science">科学</option>
+        </select>
+      </label>
+      <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="fc-start-btn">🚩 开始新对局</button>
+    </div>
+  </section>
+
+  <!-- 实时可玩亲子竞技 / 协作舞台 -->
+  <section class="fc-arena is-split" id="fc-arena" aria-label="双人互动舞台">
+    <!-- 协作 Boss / 中央状态条 -->
+    <div class="fc-center-hud" id="fc-center-hud">
+      <div class="fc-hud-title" id="fc-hud-title">🖥️ 双人分屏对决 · 双方独立出题互不干扰</div>
+      <div class="fc-hud-metrics" id="fc-hud-metrics">
+        <span class="pl-pill pl-pill-purple" id="fc-p1-score">🔵 孩子 0 分</span>
+        <span class="pl-pill pl-pill-mint" id="fc-mid-status">连击 0 · 活跃触点 0</span>
+        <span class="pl-pill pl-pill-gold" id="fc-p2-score">🟠 家长 0 分</span>
+      </div>
+      <div class="fc-boss-bar" id="fc-boss-bar" hidden>
+        <div class="fc-boss-head">
+          <strong id="fc-boss-name">🐉 智慧守卫 Boss</strong>
+          <span id="fc-boss-hp-text">HP 100 / 100</span>
+        </div>
+        <div class="fc-hp-track"><div class="fc-hp-fill" id="fc-boss-hp-fill" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- P2 面板（面对面模式自动旋转 180°） -->
+    <div class="fc-player-panel is-p2" id="fc-panel-p2" data-player="p2" aria-label="家长 P2 触控区">
+      <div class="fc-player-head">
+        <strong>🟠 家长 / 伙伴 (P2)</strong>
+        <span id="fc-p2-meta">六年级 · 连击 0</span>
+      </div>
+      <div class="fc-prompt" id="fc-p2-prompt">点击「开始新对局」开始</div>
+      <div class="fc-options" id="fc-p2-options"></div>
+      <div class="fc-multitouch-pad" id="fc-p2-mt-pad" hidden>
+        <button type="button" class="fc-sync-btn" id="fc-p2-sync-btn" data-sync-pad="p2">✋ 长按/点击：P2 协作充能</button>
+      </div>
+      <div class="fc-fb" id="fc-p2-fb">独立触控区，支持与 P1 同时点击</div>
+    </div>
+
+    <!-- P1 面板（始终正向面向孩子） -->
+    <div class="fc-player-panel is-p1" id="fc-panel-p1" data-player="p1" aria-label="孩子 P1 触控区">
+      <div class="fc-player-head">
+        <strong>🔵 孩子 (P1)</strong>
+        <span id="fc-p1-meta">三年级 · 连击 0</span>
+      </div>
+      <div class="fc-prompt" id="fc-p1-prompt">点击「开始新对局」开始</div>
+      <div class="fc-options" id="fc-p1-options"></div>
+      <div class="fc-multitouch-pad" id="fc-p1-mt-pad" hidden>
+        <button type="button" class="fc-sync-btn" id="fc-p1-sync-btn" data-sync-pad="p1">✋ 长按/点击：P1 协作充能</button>
+      </div>
+      <div class="fc-fb" id="fc-p1-fb">键盘 1-4 或触屏直接作答</div>
+    </div>
+  </section>
+
+  <!-- 接入全站真实可玩双人/亲子游戏路径 -->
+  <section class="pl-card fc-linked-games" aria-label="更多真实可玩亲子双人游戏">
+    <h2>🎮 一键直达全站亲子双人玩法</h2>
+    <div class="fc-link-grid">
+      <a class="fc-game-tile" href="../../games/tug-of-war/?layout=face-to-face">
+        <strong>🪢 面对面知识拔河</strong>
+        <small>自动进入 180° 面对面双人模式</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/tug-of-war/?layout=side-by-side">
+        <strong>🖥️ 左右分屏拔河</strong>
+        <small>横屏左右独立答题拉绳对抗</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/sports-meet/?mode=2p&amp;sport=soccer">
+        <strong>⚽ 亲子运动会 · 双人足球</strong>
+        <small>同屏双人点球/篮球/乒乓物理对战</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/sports-meet/?mode=2p&amp;sport=relay">
+        <strong>🏃 亲子 4×100m 知识接力</strong>
+        <small>双人分赛道答题冲刺交棒</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/knowledge-racing/">
+        <strong>🏎️ 知识赛车 · 双人分屏</strong>
+        <small>四大赛道漂移竞速与数学加速</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/word-duel/">
+        <strong>⚔️ 单词大战 · 双人 PK</strong>
+        <small>双轨英语词库对射互不干扰</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/block-academy/">
+        <strong>🛡️ 方块学园 · 双人协作</strong>
+        <small>白天采集建塔，夜晚并肩守城</small>
+      </a>
+      <a class="fc-game-tile" href="../../games/island-adventure/">
+        <strong>🏝️ 精灵岛冒险 · 亲子大富翁</strong>
+        <small>家长孩子轮流掷骰助阵收集徽章</small>
+      </a>
+    </div>
+  </section>
+</main>
+
+<script src="../../shared/device-mode.js"></script>
+<script src="../../shared/perf.js"></script>
+<script src="../../shared/controls.js"></script>
+<script src="../../shared/questions.js"></script>
+<script src="../../shared/packs/grade1-starter.js"></script>
+<script src="../../shared/packs/grade2-bridge.js"></script>
+<script src="../../shared/packs/grade4-preview.js"></script>
+<script src="../../shared/packs/grade5-advance.js"></script>
+<script src="../../shared/packs/grade6-sprint.js"></script>
+<script src="../../shared/profile.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="../../shared/ui-effects.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -243,6 +243,8 @@
     resetRun() {
       this.state = {
         status: 'ready', // ready | playing | paused | victory | defeat
+        runId: 'mtd-' + Date.now() + '-' + Math.floor(this.rng() * 10000),
+        settled: false,
         pausedBeforeQuiz: false,
         gold: 110,
         lives: 12,
@@ -633,8 +635,11 @@
         this.record.bestScore = Math.max(this.record.bestScore, this.state.score);
         if (this.state.wave >= WAVES.length) {
           this.state.status = 'victory';
-          this.record.totalCleared += 1;
-          Profile.grantIslandCoins(this.storage, 50, `math-td-win:${Date.now()}`);
+          if (!this.state.settled) {
+            this.state.settled = true;
+            this.record.totalCleared += 1;
+            Profile.grantIslandCoins(this.storage, 50, `math-td-win:${this.state.runId}`);
+          }
           this.pushLog('🎉 全部 6 波通关成功！你是真正的数学塔防总司令！');
         } else {
           this.state.status = 'ready';
@@ -651,6 +656,64 @@
     pushLog(msg) {
       this.state.log.unshift(msg);
       if (this.state.log.length > 10) this.state.log.pop();
+    }
+
+    exportSnapshot() {
+      const s = this.state;
+      if (s.status === 'victory' || s.status === 'defeat') return null;
+      if (s.wave === 0 && s.towers.length === 0 && s.score === 0) return null;
+      return {
+        version: 1,
+        runId: s.runId || ('mtd-' + Date.now()),
+        status: s.status === 'playing' ? 'paused' : s.status,
+        gold: s.gold,
+        lives: s.lives,
+        score: s.score,
+        wave: s.wave,
+        offers: (s.offers || []).slice(),
+        perks: (s.perks || []).slice(),
+        bursts: s.bursts,
+        heroReady: Boolean(s.heroReady),
+        energy: s.energy,
+        damageMultiplier: s.damageMultiplier,
+        rangeMultiplier: s.rangeMultiplier,
+        towers: (s.towers || []).map(t => Object.assign({}, t)),
+        enemies: (s.enemies || []).map(e => Object.assign({}, e)),
+        spawnQueue: (s.spawnQueue || []).map(e => Object.assign({}, e)),
+        spawnTimer: s.spawnTimer,
+        selectedTowerType: s.selectedTowerType,
+        log: (s.log || []).slice(0, 6),
+        settled: Boolean(s.settled)
+      };
+    }
+
+    restoreSnapshot(snap) {
+      if (!snap || typeof snap !== 'object' || !Array.isArray(snap.towers)) {
+        return { ok: false, error: '无效数学塔防快照' };
+      }
+      this.resetRun();
+      this.state.runId = String(snap.runId || this.state.runId);
+      this.state.status = ['ready', 'paused'].includes(snap.status) ? snap.status : 'paused';
+      this.state.gold = Math.max(0, Number(snap.gold) || 0);
+      this.state.lives = Math.max(1, Number(snap.lives) || 12);
+      this.state.score = Math.max(0, Number(snap.score) || 0);
+      this.state.wave = Math.max(0, Math.min(WAVES.length, Number(snap.wave) || 0));
+      this.state.offers = Array.isArray(snap.offers) ? snap.offers.slice(0, 3) : [];
+      this.state.perks = Array.isArray(snap.perks) ? snap.perks.slice(0, 12) : [];
+      this.state.bursts = Math.max(0, Number(snap.bursts) || 0);
+      this.state.heroReady = Boolean(snap.heroReady);
+      this.state.energy = Math.max(0, Math.min(100, Number(snap.energy) || 0));
+      this.state.damageMultiplier = Math.max(1, Number(snap.damageMultiplier) || 1);
+      this.state.rangeMultiplier = Math.max(1, Number(snap.rangeMultiplier) || 1);
+      this.state.towers = snap.towers.slice(0, 40).map(t => Object.assign({}, t));
+      this.state.enemies = Array.isArray(snap.enemies) ? snap.enemies.slice(0, 40).map(e => Object.assign({}, e)) : [];
+      this.state.spawnQueue = Array.isArray(snap.spawnQueue) ? snap.spawnQueue.slice(0, 40).map(e => Object.assign({}, e)) : [];
+      this.state.spawnTimer = Math.max(0, Number(snap.spawnTimer) || 0);
+      this.state.selectedTowerType = TOWER_TYPES[snap.selectedTowerType] ? snap.selectedTowerType : 'arrow';
+      this.state.log = Array.isArray(snap.log) ? snap.log.slice(0, 6) : [];
+      this.state.settled = Boolean(snap.settled);
+      this.pushLog('⏯️ 已恢复上次塔防阵型与波次进度！');
+      return { ok: true, state: this.state };
     }
   }
 

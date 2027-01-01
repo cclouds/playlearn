@@ -48,6 +48,7 @@
 
     <!-- 精简状态：金币 / 连续天数 / 档案 / 家长空间 -->
     <div class="console-status">
+      <button type="button" id="device-mode-chip" class="status-chip status-device" aria-label="切换设备模式（手机/iPad/电脑）" title="当前设备模式，点击切换">💻 电脑</button>
       <span class="status-chip status-coin" id="desktop-coin-badge" title="学习金币">
         <span data-icon="coin"></span><strong id="desktop-coins-val">30</strong>
       </span>
@@ -64,6 +65,42 @@
 </header>
 
 <main class="console-main">
+  <!-- V10.1 设备模式栏与 V10.2 五中心统一导航（游戏 / 学习 / 亲子 / 创造 / 我的家园 + 独立家长入口） -->
+  <section class="adaptive-hub-bar" id="adaptive-hub-bar" aria-label="设备模式与五大中心入口">
+    <div class="device-switcher-row" id="device-mode-bar" role="group" aria-label="三端设备模式切换">
+      <span class="device-status-text" id="device-detect-label">设备识别中…</span>
+      <div class="device-btn-group">
+        <button type="button" class="dev-pill" data-set-device="phone">📱 手机</button>
+        <button type="button" class="dev-pill" data-set-device="ipad">📟 iPad</button>
+        <button type="button" class="dev-pill" data-set-device="desktop">💻 电脑</button>
+        <button type="button" class="dev-pill dev-pill-auto" id="btn-device-auto" data-set-device="auto">🔄 自动</button>
+      </div>
+    </div>
+
+    <nav class="five-centers-grid" id="five-centers-bar" aria-label="玩学园五大中心">
+      <button type="button" class="center-tile is-games" data-center-action="games">
+        <span class="center-ico">🎮</span>
+        <span><strong>游戏中心</strong><small>37款自适应大厅</small></span>
+      </button>
+      <a class="center-tile is-study" href="study/" data-center-action="study">
+        <span class="center-ico">📚</span>
+        <span><strong>学习中心</strong><small>课程 · 手写 · 考试</small></span>
+      </a>
+      <a class="center-tile is-family" href="centers/family/" data-center-action="family">
+        <span class="center-ico">👨‍👩‍👧</span>
+        <span><strong>亲子中心</strong><small>iPad分屏 · 面对面</small></span>
+      </a>
+      <a class="center-tile is-create" href="centers/workbench/" data-center-action="create">
+        <span class="center-ico">🛠️</span>
+        <span><strong>创造中心</strong><small>地图编辑 · 编程</small></span>
+      </a>
+      <button type="button" class="center-tile is-home" data-center-action="home">
+        <span class="center-ico">🏡</span>
+        <span><strong>我的家园</strong><small>成长 · 画质 · 接力</small></span>
+      </button>
+    </nav>
+  </section>
+
   <!-- ================= 视图 1：首页（控制高度，手机首屏直达继续冒险） ================= -->
   <section class="console-view" id="view-home" data-view="home">
     <!-- 主视觉 Hero：卡通场景插画 + 继续冒险 + 活跃伙伴 -->
@@ -109,13 +146,57 @@
       </div>
     </div>
 
-    <a class="pl-btn pl-btn-primary" href="study/" style="display:flex;margin:16px 0">今日学习计划　·　课程、练习与创作　→</a>
+    <a class="pl-btn pl-btn-primary" href="study/" style="display:flex;margin:16px 0">今日学习计划　·　课程、练习、手写与创作　→</a>
+
+    <!-- V10.5 手机轻游戏中心（每日轻挑战 / 快速开局 / 单手操控 / 断点续玩） -->
+    <section class="pl-card phone-light-hub" id="phone-light-center" aria-label="手机轻游戏与断点续玩中心">
+      <div class="phone-hub-head">
+        <div>
+          <span class="pl-pill pl-pill-mint" id="phone-hub-badge">📱 轻游戏中心</span>
+          <h2>每日挑战 · 快速开局 · 断点续玩</h2>
+        </div>
+        <div class="phone-hub-controls">
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-quick-start">⚡ 快速开局</button>
+          <button type="button" class="pl-btn pl-btn-sm" id="btn-onehand-toggle" aria-pressed="false">✋ 单手：关</button>
+        </div>
+      </div>
+
+      <div class="phone-hub-grid">
+        <div class="phone-daily-box" id="phone-daily-box">
+          <div class="phone-daily-head">
+            <strong id="phone-daily-title">🔥 今日 5 题轻挑战</strong>
+            <span class="pl-pill pl-pill-gold" id="phone-daily-status">未完成</span>
+          </div>
+          <p class="sub-note" id="phone-daily-desc" style="margin:4px 0 8px">3 分钟单手速答，完成奖励 +20 金币与成长星星。</p>
+          <div id="phone-daily-stage">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-start-phone-daily">开始今日轻挑战</button>
+          </div>
+        </div>
+
+        <div class="phone-resume-box" id="phone-resume-box">
+          <div class="phone-daily-head">
+            <strong>⏯️ 断点续玩</strong>
+            <small id="checkpoint-count" class="sub-note">自动记录进度</small>
+          </div>
+          <div class="checkpoint-list" id="checkpoint-list"></div>
+        </div>
+      </div>
+
+      <div class="center-quick-shortcuts">
+        <a class="pl-btn pl-btn-sm" href="study/#ink">✍️ 手写学习中心</a>
+        <a class="pl-btn pl-btn-sm" href="centers/family/">📟 iPad 亲子同屏</a>
+        <a class="pl-btn pl-btn-sm" href="centers/workbench/">💻 电脑创造工作台</a>
+        <a class="pl-btn pl-btn-sm" href="games/family-sync/">🔄 跨设备存档接力</a>
+      </div>
+    </section>
+
     <section id="world-map" aria-label="星海群岛冒险地图"></section>
     <section class="shelf-block" aria-label="今日推荐">
       <div class="shelf-head">
-        <h2>今日推荐</h2>
-        <small id="desktop-rec-hint">按当前学情精选 3 款</small>
+        <h2>今日智能推荐</h2>
+        <small id="desktop-rec-hint">综合设备、年级、兴趣与学习表现精选</small>
       </div>
+      <div class="rec-factors-bar" id="rec-factors-bar" aria-label="智能推荐维度说明"></div>
       <div class="rec-grid" id="today-recommendations"></div>
     </section>
 
@@ -140,6 +221,7 @@
         <button type="button" id="game-search-clear" class="search-clear" hidden aria-label="清空搜索">✕</button>
       </div>
       <div class="category-bar" id="category-tabs" role="tablist" aria-label="按玩法分类筛选"></div>
+      <div class="device-filter-bar" id="device-filter-bar" role="group" aria-label="按设备与场景智能筛选"></div>
     </div>
     <p class="category-empty-hint" id="category-empty-hint" hidden>没有找到匹配的游戏，试试切换分类或清空搜索词，点卡片右上角 ☆ 可收藏常玩游戏。</p>
 
@@ -503,12 +585,57 @@
 
     <div class="me-grid">
       <div class="pl-card me-card">
-        <h3>播放与离线偏好</h3>
+        <h3>播放、画质与操控偏好</h3>
         <div class="me-btn-row">
           <button type="button" class="pl-btn pl-btn-sm" id="btn-audio">音效</button>
           <button type="button" class="pl-btn pl-btn-sm" id="btn-motion">动效开</button>
           <button type="button" class="pl-btn pl-btn-sm" id="install-pwa-btn" hidden>安装应用</button>
           <button type="button" class="pl-btn pl-btn-sm" id="open-help-btn">玩法说明</button>
+        </div>
+        <div class="me-setting-row" style="margin-top:10px">
+          <label class="me-inline-label">画质性能
+            <select id="perf-quality-select" aria-label="画质与低性能降级设置">
+              <option value="auto">自动（低性能自动降级）</option>
+              <option value="high">高画质（60fps / 2x）</option>
+              <option value="medium">均衡（45fps / 1.5x）</option>
+              <option value="low">省电流畅（30fps / 关模糊）</option>
+            </select>
+          </label>
+          <small class="sub-note" id="perf-quality-hint">检测设备性能中…</small>
+        </div>
+        <div class="me-setting-row" style="margin-top:8px">
+          <label class="me-inline-label">单手模式
+            <select id="me-onehand-select" aria-label="手机单手操作模式">
+              <option value="off">双手默认</option>
+              <option value="right">右手单手热区</option>
+              <option value="left">左手单手热区</option>
+            </select>
+          </label>
+          <label class="me-inline-label">年龄偏好
+            <select id="me-age-select" aria-label="孩子年龄用于推荐">
+              <option value="">按所选年级</option>
+              <option value="6">6 岁（一年级）</option>
+              <option value="7">7 岁（二年级）</option>
+              <option value="8">8 岁（三年级）</option>
+              <option value="9">9 岁（四年级）</option>
+              <option value="10">10 岁（五年级）</option>
+              <option value="11">11 岁（六年级）</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="pl-card me-card">
+        <h3>我的兴趣标签（智能推荐）</h3>
+        <p class="sub-note" style="margin:0 0 8px">点选喜欢方向，首页将结合设备、年级与学习表现动态推荐：</p>
+        <div class="interest-chip-row" id="interest-chip-row" role="group" aria-label="选择学习与玩法兴趣"></div>
+        <div class="relay-mini-box" id="hall-relay-box" style="margin-top:10px">
+          <strong>🔄 跨设备存档接力</strong>
+          <small id="hall-relay-status" class="sub-note" style="display:block;margin:4px 0">支持家庭同步与离线接力包，保护多档案隔离。</small>
+          <div class="me-btn-row">
+            <a class="pl-btn pl-btn-sm pl-btn-mint" href="games/family-sync/">打开接力与冲突处理 →</a>
+            <a class="pl-btn pl-btn-sm" href="games/my-island/">进入学习小岛</a>
+          </div>
         </div>
       </div>
 
@@ -528,7 +655,7 @@
     </div>
   </section>
 
-  <footer class="console-footer">本地离线自动保存 · PlayLearn V10.0 · 37 款零依赖亲子学习玩法</footer>
+  <footer class="console-footer">本地离线自动保存 · PlayLearn V11.0 · 三端自适应 · 37 款零依赖亲子学习玩法</footer>
 </main>
 
 <!-- 手机底部游戏主机导航栏 -->
@@ -1011,6 +1138,9 @@
 <section id="print-wrong-sheet" class="print-only" aria-hidden="true"></section>
 
 <script src="shared/icons.js"></script>
+<script src="shared/device-mode.js"></script>
+<script src="shared/perf.js"></script>
+<script src="shared/controls.js"></script>
 <script src="shared/questions.js"></script>
 <script src="shared/packs/grade1-starter.js"></script>
 <script src="shared/packs/grade2-bridge.js"></script>
@@ -1020,9 +1150,9 @@
 <script src="shared/packs/poetry-idiom.js"></script>
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
+<script src="shared/recommender.js"></script>
 <script src="shared/sprites-60.js"></script>
 <script src="shared/sprite-art.js"></script>
-<script src="shared/ai-engine.js"></script>
 <script src="shared/backup.js"></script>
 <script src="shared/sync-client.js"></script>
 <script src="shared/audio.js"></script>

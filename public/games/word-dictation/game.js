@@ -270,6 +270,8 @@
       }
 
       this.state.phase = 'playing';
+      this.state.runId = 'wd-' + Date.now() + '-' + Math.floor(this.rng() * 10000);
+      this.state.settled = false;
       this.state.mode = mode;
       this.state.gradeRange = gradeRange;
       this.state.roundSize = selected.length;
@@ -388,7 +390,8 @@
       };
 
       let profileRes = null;
-      if (Profile && this.storage) {
+      if (Profile && this.storage && !cur.recordedAnswer) {
+        cur.recordedAnswer = isCorrect || isFirstAttempt;
         profileRes = Profile.recordAnswer(this.storage, {
           question: profileQuestion,
           isCorrect,
@@ -475,11 +478,56 @@
     }
 
     finishSession() {
+      if (this.state.settled) return this.state;
+      this.state.settled = true;
       this.state.phase = 'summary';
       this.state.current = null;
       this.record.totalSessions += 1;
       this.saveRecord();
       return this.state;
+    }
+
+    exportSnapshot() {
+      const s = this.state;
+      if (s.phase !== 'playing' || !s.current || !Array.isArray(s.queue) || s.queue.length === 0) return null;
+      return {
+        version: 1,
+        runId: s.runId || ('wd-' + Date.now()),
+        mode: s.mode,
+        gradeRange: s.gradeRange,
+        roundSize: s.roundSize,
+        queue: s.queue.slice(0, 30),
+        index: s.index,
+        current: Object.assign({}, s.current),
+        results: (s.results || []).slice(0, 30),
+        streak: s.streak,
+        bestStreakThisRun: s.bestStreakThisRun,
+        correctFirstTry: s.correctFirstTry,
+        wrongCount: s.wrongCount
+      };
+    }
+
+    restoreSnapshot(snap) {
+      if (!snap || typeof snap !== 'object' || !Array.isArray(snap.queue) || !snap.current) {
+        return { ok: false, error: '无效听写快照' };
+      }
+      this.state.phase = 'playing';
+      this.state.runId = String(snap.runId || ('wd-' + Date.now()));
+      this.state.settled = false;
+      this.state.mode = snap.mode === 'wrong' ? 'wrong' : 'grade';
+      this.state.gradeRange = String(snap.gradeRange || this.state.gradeRange || 'g34');
+      this.state.roundSize = Math.max(1, Number(snap.roundSize) || snap.queue.length);
+      this.state.queue = snap.queue.slice(0, 30);
+      this.state.index = Math.max(0, Math.min(this.state.queue.length - 1, Number(snap.index) || 0));
+      this.state.current = Object.assign({
+        typed: '', hintLevel: 0, usedHint: false, attempts: 0, status: 'typing', diff: null, srsMessage: ''
+      }, snap.current);
+      this.state.results = Array.isArray(snap.results) ? snap.results.slice(0, 30) : [];
+      this.state.streak = Math.max(0, Number(snap.streak) || 0);
+      this.state.bestStreakThisRun = Math.max(0, Number(snap.bestStreakThisRun) || 0);
+      this.state.correctFirstTry = Math.max(0, Number(snap.correctFirstTry) || 0);
+      this.state.wrongCount = Math.max(0, Number(snap.wrongCount) || 0);
+      return { ok: true, state: this.state };
     }
 
     static get SAVE_KEY() {

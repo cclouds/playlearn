@@ -392,7 +392,23 @@
     let dirty = true;
     let framesRendered = 0;
     let framesSkipped = 0;
-    const minInterval = 1000 / Math.max(10, Math.min(60, Number(maxFps) || 60));
+    const requestedFps = Math.max(10, Math.min(60, Number(maxFps) || 60));
+
+    function computeEffectiveFps() {
+      const perfCap = (typeof window !== 'undefined' && window.PlayLearnPerf && typeof window.PlayLearnPerf.getPerfProfile === 'function')
+        ? window.PlayLearnPerf.getPerfProfile().maxFps
+        : 60;
+      return Math.max(10, Math.min(60, Math.min(requestedFps, perfCap || 60)));
+    }
+
+    let effectiveFps = computeEffectiveFps();
+    let minInterval = 1000 / effectiveFps;
+
+    function onPerfChange() {
+      effectiveFps = computeEffectiveFps();
+      minInterval = 1000 / effectiveFps;
+      dirty = true;
+    }
 
     function markDirty() {
       dirty = true;
@@ -435,16 +451,23 @@
         running = true;
         lastTs = 0;
         dirty = true;
+        onPerfChange();
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('playlearn:perf-change', onPerfChange);
+        }
         rafId = requestAnimationFrame(step);
       },
       stop() {
         running = false;
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+          window.removeEventListener('playlearn:perf-change', onPerfChange);
+        }
         if (rafId !== null) cancelAnimationFrame(rafId);
         rafId = null;
       },
       markDirty,
       getStats() {
-        return { running, framesRendered, framesSkipped };
+        return { running, framesRendered, framesSkipped, effectiveFps, minInterval: Math.round(minInterval * 10) / 10 };
       }
     };
   }
@@ -612,9 +635,15 @@
   /**
    * HiDPI 清晰画布适配（兼容 iPad Retina 与低功耗上限 dpr <= 2）
    */
-  function setupHiDpiCanvas(canvas, logicalW, logicalH) {
-    if (!canvas) return { ctx: null, dpr: 1, width: logicalW, height: logicalH };
-    const dpr = Math.min(2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+  const activeHiDpiCanvases = new Set();
+  let hiDpiPerfBound = false;
+
+  function applyHiDpiToCanvas(entry) {
+    const { canvas, logicalW, logicalH } = entry;
+    const perfCap = (typeof window !== 'undefined' && window.PlayLearnPerf && typeof window.PlayLearnPerf.getPerfProfile === 'function')
+      ? window.PlayLearnPerf.getPerfProfile().dprCap
+      : 2;
+    const dpr = Math.min(perfCap || 2, Math.max(1, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
     const w = Number(logicalW) || canvas.width || 640;
     const h = Number(logicalH) || canvas.height || 400;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -626,6 +655,28 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     return { ctx, dpr, width: w, height: h };
+  }
+
+  function setupHiDpiCanvas(canvas, logicalW, logicalH) {
+    if (!canvas) return { ctx: null, dpr: 1, width: logicalW, height: logicalH };
+    const entry = { canvas, logicalW, logicalH };
+    for (const old of activeHiDpiCanvases) {
+      if (old.canvas === canvas) activeHiDpiCanvases.delete(old);
+    }
+    activeHiDpiCanvases.add(entry);
+    if (!hiDpiPerfBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      hiDpiPerfBound = true;
+      window.addEventListener('playlearn:perf-change', () => {
+        for (const item of activeHiDpiCanvases) {
+          if (item.canvas && item.canvas.isConnected === false) {
+            activeHiDpiCanvases.delete(item);
+            continue;
+          }
+          try { applyHiDpiToCanvas(item); } catch (_) {}
+        }
+      });
+    }
+    return applyHiDpiToCanvas(entry);
   }
 
   /**
@@ -643,7 +694,11 @@
 
     burst(x, y, color = '#ffce53', count = 14, speed = 130) {
       if (this.isReduced()) return;
-      const n = Math.min(24, Math.max(4, count));
+      const scale = (typeof window !== 'undefined' && window.PlayLearnPerf && typeof window.PlayLearnPerf.getPerfProfile === 'function')
+        ? window.PlayLearnPerf.getPerfProfile().particleScale
+        : 1;
+      if (scale <= 0) return;
+      const n = Math.min(24, Math.max(3, Math.round(count * scale)));
       for (let i = 0; i < n; i++) {
         const ang = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.4;
         const spd = speed * (0.45 + Math.random() * 0.75);

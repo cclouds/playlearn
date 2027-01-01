@@ -1094,6 +1094,7 @@ dialog::backdrop {
 }
 
 @media (max-width: 740px) {
+  .status-device { display: none; }
   .console-brand-text { font-size: 17px; }
   .console-logo { width: 30px; height: 30px; }
   .status-chip { height: 32px; padding: 0 8px; font-size: 12px; gap: 4px; }
@@ -1164,3 +1165,358 @@ dialog::backdrop {
 .world-places span {font-size:36px}
 .world-places progress {width:80%;height:10px;accent-color:#14816d}
 #world-map>small {display:block;margin-top:10px;line-height:1.6}
+
+/* ================= V10.1-V11.0 三端自适应大厅、五中心、手机轻中心与智能推荐 ================= */
+.status-device {
+  background: #f3f0ff;
+  border-color: #c8beff;
+  color: #3b31ad;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.adaptive-hub-bar {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.device-switcher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--pl-border);
+}
+
+.device-status-text {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pl-muted);
+}
+
+.device-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dev-pill {
+  border: 1.5px solid var(--pl-border);
+  background: #f8faff;
+  color: var(--pl-ink-strong);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font: 800 12px/1.2 var(--pl-font);
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.dev-pill.is-active {
+  background: var(--pl-primary);
+  border-color: #3b31ad;
+  color: #ffffff;
+}
+
+.dev-pill-auto.is-auto {
+  background: #e7fbf4;
+  border-color: #1fc79a;
+  color: #0f6853;
+}
+
+.five-centers-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.center-tile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid var(--pl-border);
+  background: #ffffff;
+  color: var(--pl-ink-strong);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--pl-font);
+  box-shadow: 0 3px 0 rgba(29, 39, 71, 0.06);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.center-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--pl-primary);
+}
+
+.center-tile .center-ico {
+  font-size: 22px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.center-tile strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.center-tile small {
+  display: block;
+  font-size: 11px;
+  color: var(--pl-muted);
+  font-weight: 700;
+}
+
+.center-tile.is-family { background: linear-gradient(135deg, #fff9ec, #ffffff); }
+.center-tile.is-create { background: linear-gradient(135deg, #eef6ff, #ffffff); }
+.center-tile.is-study { background: linear-gradient(135deg, #ecfdf5, #ffffff); }
+.center-tile.is-games { background: linear-gradient(135deg, #f3f0ff, #ffffff); }
+
+/* V10.2 智能设备/场景筛选条与卡片元数据角标 */
+.device-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dev-filter-chip {
+  border: 1.5px solid var(--pl-border);
+  background: #ffffff;
+  color: var(--pl-ink-strong);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font: 800 12px/1.1 var(--pl-font);
+  cursor: pointer;
+}
+
+.dev-filter-chip.is-active {
+  background: #1fc79a;
+  border-color: #0f766e;
+  color: #042f2e;
+}
+
+.game-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.game-meta-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+/* V10.5 手机轻游戏中心 */
+.phone-light-hub {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffffff, #f6f9ff);
+  border: 1.5px solid var(--pl-border);
+}
+
+.phone-hub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.phone-hub-head h2 {
+  margin: 4px 0 0;
+  font-size: 17px;
+}
+
+.phone-hub-controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.phone-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.phone-daily-box,
+.phone-resume-box {
+  background: #ffffff;
+  border: 1.5px solid var(--pl-border-soft);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.phone-daily-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phone-daily-opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.checkpoint-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.checkpoint-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  background: #f8faff;
+  border: 1px solid var(--pl-border-soft);
+}
+
+.checkpoint-item strong {
+  display: block;
+  font-size: 13px;
+}
+
+.checkpoint-item small {
+  font-size: 11px;
+  color: var(--pl-muted);
+}
+
+.center-quick-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+/* V11.0 推荐维度与兴趣标签 */
+.rec-factors-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.rec-factor-pill {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3f0ff;
+  color: #3b31ad;
+}
+
+.interest-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.interest-chip {
+  border: 1.5px solid var(--pl-border);
+  background: #ffffff;
+  color: var(--pl-ink-strong);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font: 800 12px/1 var(--pl-font);
+  cursor: pointer;
+}
+
+.interest-chip.is-active {
+  background: #5b50e6;
+  border-color: #3b31ad;
+  color: #ffffff;
+}
+
+.me-setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.me-inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.me-inline-label select {
+  padding: 5px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--pl-border);
+  font: 700 12px/1.2 var(--pl-font);
+  background: #ffffff;
+}
+
+.relay-mini-box {
+  padding: 10px;
+  border-radius: 14px;
+  background: #f8faff;
+  border: 1.5px dashed #cbd5e1;
+}
+
+/* 三端模式样式增强（结合手动切换） */
+body[data-pl-device="phone"] .five-centers-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body[data-pl-device="phone"] .phone-hub-grid {
+  grid-template-columns: 1fr;
+}
+
+body[data-pl-device="phone"] .games-grid {
+  grid-template-columns: 1fr;
+}
+
+body[data-pl-device="ipad"] .five-centers-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body[data-pl-device="ipad"] .games-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body[data-pl-device="desktop"] .games-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body[data-pl-onehand="right"] .phone-daily-opts {
+  margin-left: auto;
+  max-width: 88%;
+}
+
+body[data-pl-onehand="left"] .phone-daily-opts {
+  margin-right: auto;
+  max-width: 88%;
+}
+
+@media (max-width: 900px) {
+  .five-centers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .phone-hub-grid { grid-template-columns: 1fr; }
+}

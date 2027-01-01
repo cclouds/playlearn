@@ -12,6 +12,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Backup) {
   const SYNC_CONFIG_KEY = 'playlearn-sync-config-v1';
   const SYNC_PENDING_KEY = 'playlearn-sync-pending-v1';
+  const RELAY_STATE_KEY = 'playlearn-relay-state-v1';
 
   const GAME_FIELDS = [
     'blockAcademy',
@@ -486,11 +487,29 @@
         for (const [id,n] of Object.entries(b.marks || {})) marks[id] = Math.max(marks[id] || 0,n);
         merged.study.world = { ...((a.updated || 0) > b.updated ? a : b), marks };
       }
-      for (const key of ['course', 'family', 'papers', 'creations', 'schedule']) {
+      for (const key of ['course', 'family', 'papers', 'schedule']) {
         const incoming = remoteP.study[key];
         if (incoming && (!merged.study[key] || incoming.updated > merged.study[key].updated)) {
           merged.study[key] = cloneDeep(incoming);
         }
+      }
+      if (remoteP.study.creations) {
+        const locItems = Array.isArray(merged.study.creations?.items) ? merged.study.creations.items : [];
+        const remItems = Array.isArray(remoteP.study.creations.items) ? remoteP.study.creations.items : [];
+        const byKey = new Map();
+        const keyOf = item => String(item?.id || `${item?.name || ''}::${item?.mode || ''}`);
+        for (const it of remItems.concat(locItems)) {
+          if (!it || !it.name) continue;
+          const k = keyOf(it);
+          const prev = byKey.get(k);
+          if (!prev || (Number(it.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+            byKey.set(k, cloneDeep(it));
+          }
+        }
+        merged.study.creations = {
+          items: Array.from(byKey.values()),
+          updated: Math.max(Number(merged.study.creations?.updated) || 0, Number(remoteP.study.creations.updated) || 0)
+        };
       }
     }
 
@@ -772,6 +791,45 @@
 
     if (Array.isArray(remoteP.favorites)) {
       merged.favorites = mergeArraysUnique(merged.favorites, remoteP.favorites);
+    }
+    if (Array.isArray(remoteP.interests)) {
+      merged.interests = mergeArraysUnique(merged.interests, remoteP.interests);
+    }
+    if (!merged.age && remoteP.age) {
+      merged.age = remoteP.age;
+    }
+    if (isPlainObject(remoteP.checkpoints)) {
+      merged.checkpoints = isPlainObject(merged.checkpoints) ? merged.checkpoints : {};
+      for (const [cid, rcp] of Object.entries(remoteP.checkpoints)) {
+        if (!isPlainObject(rcp)) continue;
+        const lcp = merged.checkpoints[cid];
+        const rTs = Number(rcp.updatedAt) || Number(rcp.clearedAt) || 0;
+        const lTs = Number(lcp?.updatedAt) || Number(lcp?.clearedAt) || 0;
+        if (!lcp || rTs > lTs) {
+          merged.checkpoints[cid] = stripSensitiveData(cloneDeep(rcp));
+        }
+      }
+    }
+    if (isPlainObject(remoteP.phoneDailyChallenge)) {
+      const ld = String(merged.phoneDailyChallenge?.date || '');
+      const rd = String(remoteP.phoneDailyChallenge.date || '');
+      if (rd > ld) {
+        merged.phoneDailyChallenge = cloneDeep(remoteP.phoneDailyChallenge);
+      } else if (rd && rd === ld) {
+        merged.phoneDailyChallenge = {
+          date: rd,
+          completed: Boolean(merged.phoneDailyChallenge?.completed || remoteP.phoneDailyChallenge.completed),
+          score: maxNum(merged.phoneDailyChallenge?.score, remoteP.phoneDailyChallenge.score),
+          total: maxNum(merged.phoneDailyChallenge?.total, remoteP.phoneDailyChallenge.total) || 5
+        };
+      }
+    }
+    if (isPlainObject(remoteP.familyCoopStats)) {
+      merged.familyCoopStats = {
+        matches: maxNum(merged.familyCoopStats?.matches, remoteP.familyCoopStats.matches),
+        coopWins: maxNum(merged.familyCoopStats?.coopWins, remoteP.familyCoopStats.coopWins),
+        bestCombo: maxNum(merged.familyCoopStats?.bestCombo, remoteP.familyCoopStats.bestCombo)
+      };
     }
     if (isPlainObject(remoteP.claimedUniversalRewards)) {
       merged.claimedUniversalRewards = Object.assign({}, remoteP.claimedUniversalRewards, merged.claimedUniversalRewards || {});
@@ -1129,9 +1187,231 @@
     return true;
   }
 
+  function summarizeProfileSnapshot(p) {
+    if (!isPlainObject(p)) {
+      return { totalAnswered: 0, coins: 0, xp: 0, lastGame: null, checkpointsCount: 0 };
+    }
+    const totalAnswered = ['chinese', 'math', 'english', 'science']
+      .reduce((sum, s) => sum + (Number(p.stats?.[s]?.total) || 0), 0);
+    return {
+      totalAnswered,
+      coins: Number(p.islandHome?.coins) || 0,
+      xp: Number(p.growth?.xp) || 0,
+      lastGame: p.lastPlayedGame ? { id: p.lastPlayedGame.id, name: p.lastPlayedGame.name, href: p.lastPlayedGame.href, playedAt: p.lastPlayedGame.playedAt || 0 } : null,
+      checkpointsCount: isPlainObject(p.checkpoints) ? Object.keys(p.checkpoints).length : 0
+    };
+  }
+
+  function buildRelayPackage(storage, opts) {
+    const o = opts || {};
+    const cfg = loadConfig(storage);
+    const snapshot = stripSensitiveData(Backup.exportBackup(storage));
+    const metaProfiles = snapshot.data?.profilesMeta?.profiles || [{ id: 'default', name: '小队长', avatar: '🧢' }];
+    const activeId = snapshot.data?.profilesMeta?.activeId || 'default';
+    const activeMeta = metaProfiles.find(p => p.id === activeId) || metaProfiles[0] || { id: 'default', name: '小队长' };
+    const activeProfileData = activeId === 'default'
+      ? snapshot.data?.profile
+      : snapshot.data?.extraProfiles?.[activeId];
+    const checkpoints = isPlainObject(activeProfileData?.checkpoints)
+      ? Object.values(activeProfileData.checkpoints)
+          .filter(cp => cp && !cp.cleared && cp.gameId !== 'family-sync')
+          .sort((a, b) => {
+            if (Boolean(b.resumable) !== Boolean(a.resumable)) return b.resumable ? 1 : -1;
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          })
+      : [];
+    const latestCheckpoint = checkpoints[0] || null;
+    const deviceMode = o.deviceMode || (typeof window !== 'undefined' && window.PlayLearnDevice ? window.PlayLearnDevice.getDeviceState(storage).mode : 'desktop');
+
+    return {
+      app: 'PlayLearnRelay',
+      schemaVersion: 1,
+      createdAt: new Date().toISOString(),
+      digest: computeDataDigest(snapshot),
+      relayMeta: {
+        deviceId: cfg.deviceId,
+        deviceName: String(o.deviceName || cfg.deviceName || '本机设备').slice(0, 28),
+        deviceMode,
+        activeProfileId: activeId,
+        activeProfileName: activeMeta.name || '小队长',
+        lastGame: latestCheckpoint
+          ? {
+              id: latestCheckpoint.gameId,
+              name: latestCheckpoint.name,
+              href: latestCheckpoint.href,
+              summary: latestCheckpoint.summary,
+              kind: latestCheckpoint.kind || 'recent',
+              resumable: Boolean(latestCheckpoint.resumable)
+            }
+          : (activeProfileData?.lastPlayedGame
+            ? {
+                id: activeProfileData.lastPlayedGame.id,
+                name: activeProfileData.lastPlayedGame.name,
+                href: activeProfileData.lastPlayedGame.href,
+                summary: '最近打开 · 返回游戏',
+                kind: 'recent',
+                resumable: false
+              }
+            : null)
+      },
+      snapshot
+    };
+  }
+
+  function parseRelayPackage(input) {
+    let raw = input;
+    if (typeof raw === 'string') {
+      raw = safeParse(raw);
+    }
+    if (!isPlainObject(raw)) {
+      return { ok: false, error: '接力包不是有效的 JSON 格式' };
+    }
+    if (raw.app === 'PlayLearnRelay' && isPlainObject(raw.snapshot) && raw.snapshot.app === 'PlayLearn') {
+      return {
+        ok: true,
+        relayMeta: isPlainObject(raw.relayMeta) ? raw.relayMeta : {},
+        snapshot: stripSensitiveData(raw.snapshot),
+        createdAt: raw.createdAt || raw.snapshot.exportedAt || ''
+      };
+    }
+    if (raw.app === 'PlayLearn' && isPlainObject(raw.data)) {
+      return {
+        ok: true,
+        relayMeta: {
+          deviceName: '备份文件',
+          activeProfileId: raw.data.profilesMeta?.activeId || 'default'
+        },
+        snapshot: stripSensitiveData(raw),
+        createdAt: raw.exportedAt || ''
+      };
+    }
+    return { ok: false, error: '未识别的 PlayLearn 存档接力包' };
+  }
+
+  function inspectConflict(localSnap, remoteSnap) {
+    const ld = (localSnap && localSnap.data) || {};
+    const rd = (remoteSnap && remoteSnap.data) || {};
+    const localDigest = computeDataDigest(localSnap || {});
+    const remoteDigest = computeDataDigest(remoteSnap || {});
+
+    const nameMap = new Map();
+    for (const p of (rd.profilesMeta?.profiles || [])) if (p && p.id) nameMap.set(p.id, p.name || p.id);
+    for (const p of (ld.profilesMeta?.profiles || [])) if (p && p.id) nameMap.set(p.id, p.name || p.id);
+
+    const allProfileIds = mergeArraysUnique(
+      ['default'].concat(Object.keys(ld.extraProfiles || {})),
+      ['default'].concat(Object.keys(rd.extraProfiles || {}))
+    );
+
+    const profiles = allProfileIds.map(pid => {
+      const lp = pid === 'default' ? ld.profile : ld.extraProfiles?.[pid];
+      const rp = pid === 'default' ? rd.profile : rd.extraProfiles?.[pid];
+      const lSum = summarizeProfileSnapshot(lp);
+      const rSum = summarizeProfileSnapshot(rp);
+      const lDig = computeDataDigest(lp || {});
+      const rDig = computeDataDigest(rp || {});
+      const bothHaveData = lSum.totalAnswered > 0 && rSum.totalAnswered > 0;
+      const diverged = lDig !== rDig;
+      return {
+        profileId: pid,
+        name: nameMap.get(pid) || (pid === 'default' ? '小队长' : pid),
+        local: lSum,
+        remote: rSum,
+        diverged,
+        needsAttention: diverged && bothHaveData
+      };
+    });
+
+    const divergentGames = [];
+    for (const field of GAME_FIELDS) {
+      if (ld[field] && rd[field] && computeDataDigest(ld[field]) !== computeDataDigest(rd[field])) {
+        divergentGames.push(field);
+      }
+    }
+
+    return {
+      identical: localDigest === remoteDigest,
+      hasConflict: profiles.some(p => p.needsAttention) || divergentGames.length > 0,
+      localDigest,
+      remoteDigest,
+      profiles,
+      divergentGames
+    };
+  }
+
+  function applyRelayResolution(storage, incomingSnap, opts) {
+    const o = opts || {};
+    const strategy = o.strategy || 'smart-merge';
+    const localSnap = stripSensitiveData(Backup.exportBackup(storage));
+    const remoteSnap = stripSensitiveData(cloneDeep(incomingSnap));
+    let resolved;
+
+    if (strategy === 'keep-local') {
+      resolved = localSnap;
+    } else if (strategy === 'keep-remote') {
+      resolved = remoteSnap;
+    } else if (strategy === 'per-profile' && isPlainObject(o.profileChoices)) {
+      resolved = mergeBackupSnapshots(localSnap, remoteSnap);
+      const choices = o.profileChoices;
+      const ld = localSnap.data || {};
+      const rd = remoteSnap.data || {};
+      for (const [pid, choice] of Object.entries(choices)) {
+        if (choice === 'local') {
+          if (pid === 'default') {
+            resolved.data.profile = cloneDeep(ld.profile);
+            for (const f of GAME_FIELDS) resolved.data[f] = cloneDeep(ld[f] || null);
+          } else {
+            if (ld.extraProfiles?.[pid]) resolved.data.extraProfiles[pid] = cloneDeep(ld.extraProfiles[pid]);
+            if (ld.profileSaves?.[pid]) resolved.data.profileSaves[pid] = cloneDeep(ld.profileSaves[pid]);
+          }
+        } else if (choice === 'remote') {
+          if (pid === 'default') {
+            resolved.data.profile = cloneDeep(rd.profile);
+            for (const f of GAME_FIELDS) resolved.data[f] = cloneDeep(rd[f] || null);
+          } else {
+            if (rd.extraProfiles?.[pid]) resolved.data.extraProfiles[pid] = cloneDeep(rd.extraProfiles[pid]);
+            if (rd.profileSaves?.[pid]) resolved.data.profileSaves[pid] = cloneDeep(rd.profileSaves[pid]);
+          }
+        }
+      }
+    } else {
+      resolved = mergeBackupSnapshots(localSnap, remoteSnap);
+    }
+
+    // 保留本机当前活跃档案或按选项切换，绝不混写多档案数据
+    if (o.preserveActiveProfile && localSnap.data?.profilesMeta?.activeId && resolved.data?.profilesMeta) {
+      const ids = (resolved.data.profilesMeta.profiles || []).map(p => p.id);
+      if (ids.includes(localSnap.data.profilesMeta.activeId)) {
+        resolved.data.profilesMeta.activeId = localSnap.data.profilesMeta.activeId;
+      }
+    }
+
+    applySnapshotSafely(storage, resolved);
+    if (o.relayMeta && storage && typeof storage.setItem === 'function') {
+      try {
+        storage.setItem(RELAY_STATE_KEY, JSON.stringify({
+          fromDevice: o.relayMeta.deviceName || '另一台设备',
+          fromMode: o.relayMeta.deviceMode || '',
+          activeProfileId: o.relayMeta.activeProfileId || 'default',
+          activeProfileName: o.relayMeta.activeProfileName || '小队长',
+          lastGame: o.relayMeta.lastGame || null,
+          appliedAt: Date.now(),
+          strategy
+        }));
+      } catch (_) {}
+    }
+    return { ok: true, strategy, snapshot: resolved, digest: computeDataDigest(resolved) };
+  }
+
+  function getLastRelayState(storage) {
+    if (!storage || typeof storage.getItem !== 'function') return null;
+    return safeParse(storage.getItem(RELAY_STATE_KEY));
+  }
+
   return {
     SYNC_CONFIG_KEY,
     SYNC_PENDING_KEY,
+    RELAY_STATE_KEY,
     GAME_FIELDS,
     isTrackedDataKey,
     stripSensitiveData,
@@ -1144,6 +1424,11 @@
     clearPendingOfflinePush,
     mergeGameSave,
     mergeBackupSnapshots,
+    buildRelayPackage,
+    parseRelayPackage,
+    inspectConflict,
+    applyRelayResolution,
+    getLastRelayState,
     registerFamily,
     syncNow,
     scheduleAutoSync,

@@ -68,6 +68,41 @@
     </div>
     <div id="sync-status" class="status-msg" hidden></div>
   </section>
+
+  <!-- V10.9 跨设备存档接力、进度恢复与多档案冲突对比处理（纯静态离线同样可用） -->
+  <section class="card" id="relay-card" aria-label="跨设备存档接力与冲突处理">
+    <strong>🚀 V10.9 跨设备存档接力 &amp; 冲突处理（保护多档案隔离）</strong>
+    <p style="margin:6px 0 10px;font-size:13px;color:#475569">
+      除家庭同步服务器外，也可在纯静态/离线环境生成「跨设备接力包」在手机、iPad 与电脑之间直接接力进度；导入前先逐档案对比差异，自主选择智能合并、保留本机或采用远端，绝不串档、绝不含 API Key。
+    </p>
+    <div id="relay-resume-banner" class="privacy-box" hidden style="margin-bottom:10px;background:#ecfdf5;border-color:#1fc79a">
+      <strong id="relay-resume-title">✨ 已接力最近进度</strong>
+      <div id="relay-resume-sub" style="margin:4px 0 8px;font-size:13px"></div>
+      <a class="pill-btn primary" id="relay-resume-link" href="../../" style="text-decoration:none;display:inline-flex">▶ 一键继续上次游戏</a>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <button type="button" class="pill-btn primary" id="btn-relay-export">📤 生成本机接力包</button>
+      <button type="button" class="pill-btn" id="btn-relay-copy" disabled>📋 复制接力 JSON</button>
+      <button type="button" class="pill-btn" id="btn-relay-download" disabled>💾 下载接力文件</button>
+      <label class="pill-btn teal" style="cursor:pointer">📥 导入接力文件<input type="file" id="relay-file-input" accept=".json,application/json" hidden></label>
+    </div>
+    <textarea id="relay-json-box" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1.5px solid #cbd5e1;font:600 12px/1.4 monospace" placeholder="这里会显示生成的接力包 JSON；也可以直接粘贴另一台设备的接力包 JSON，再点下方「检测冲突与差异」"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" class="pill-btn gold" id="btn-relay-inspect">🔍 检测冲突与多档案差异</button>
+    </div>
+
+    <div id="conflict-panel" hidden style="margin-top:12px;padding:12px;border-radius:14px;background:#f8faff;border:1.5px solid #5b50e6">
+      <strong id="conflict-summary">差异检测结果</strong>
+      <div id="conflict-profiles-list" style="display:grid;gap:8px;margin:10px 0"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="pill-btn primary" id="btn-conflict-apply-merge">✅ 智能合并并接力恢复</button>
+        <button type="button" class="pill-btn teal" id="btn-conflict-apply-per">🧩 按上方逐档案选择应用</button>
+        <button type="button" class="pill-btn" id="btn-conflict-apply-remote">☁️ 全部采用远端</button>
+        <button type="button" class="pill-btn" id="btn-conflict-apply-local">💻 保持本机不变</button>
+      </div>
+    </div>
+    <div id="relay-status" class="status-msg" hidden></div>
+  </section>
 </main>
 
 <script src="../../shared/profile.js"></script>
@@ -76,6 +111,9 @@
 <script src="../../shared/ui-effects.js"></script>
 <script src="../../shared/icons.js"></script>
 <script src="../../shared/polish-runtime.js"></script>
+<script src="../../shared/device-mode.js"></script>
+<script src="../../shared/perf.js"></script>
+<script src="../../shared/controls.js"></script>
 <script src="../../shared/game-shell.js"></script>
 <script src="../../shared/world-bridge.js"></script>
 <script src="ui.js"></script>

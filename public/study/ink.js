@@ -1,3 +1,12 @@
+// PlayLearn V10.7 · 手写学习中心（手写演算 / 竖式 / 汉字田字格 / 英语四线三格 / 自由草稿纸 / Apple Pencil 压感倾角与防误触）
+if (typeof download !== 'function') {
+  window.download = function download(url, name) {
+    const link = document.createElement('a');
+    link.download = name;
+    link.href = url;
+    link.click();
+  };
+}
 // Single digit matching uses the same normalized grid for the pen and the local exemplars.
 function guessDigit(strokes) {
   const templates = [
@@ -52,75 +61,224 @@ function guessDigit(strokes) {
       .sort((a, b) => a[0] - b[0])[0][1],
   );
 }
+
 function inkBoard(box) {
+  const statusBar = document.createElement('div');
+  statusBar.id = 'ink-pointer-status';
+  statusBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px;font-weight:700;color:#475569';
+  statusBar.innerHTML = `<span id="ink-pen-badge">✏️ 输入：等待书写（支持 Apple Pencil 压感与倾角）</span>
+    <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+      <input type="checkbox" id="ink-palm-reject"> 仅触控笔（防手掌误触）
+    </label>`;
+  box.append(statusBar);
+
   const canvas = document.createElement('canvas');
   canvas.width = 900;
   canvas.height = 450;
+  canvas.style.touchAction = 'none';
   box.append(canvas);
   const ctx = canvas.getContext('2d');
+
   let lines = [],
     pointer = null,
     guide = '',
     shape = '自由笔',
+    paperStyle = 'grid', // grid | tianzige | english4 | ruled | blank
+    penColor = '#273481',
+    baseWidth = 7,
+    palmReject = false,
     anchor = null;
-  function draw() {
-    ctx.fillStyle = 'white';
+
+  const palmCheckbox = statusBar.querySelector('#ink-palm-reject');
+  const penBadge = statusBar.querySelector('#ink-pen-badge');
+  palmCheckbox.onchange = () => {
+    palmReject = palmCheckbox.checked;
+    penBadge.textContent = palmReject
+      ? '✏️ 已开启防手掌误触（仅响应 Apple Pencil / 触控笔与鼠标）'
+      : '✏️ 输入：触控笔 / 手指 / 鼠标均可书写';
+  };
+
+  function drawPaper() {
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, 900, 450);
-    ctx.strokeStyle = '#dee8fa';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i <= 900; i += 45) {
-      ctx.moveTo(i, 0);
-      ctx.lineTo(i, 450);
-      ctx.moveTo(0, i);
-      ctx.lineTo(900, i);
-    }
-    ctx.stroke();
-    ctx.font = '210px serif';
-    ctx.fillStyle = '#c1cbe0';
-    ctx.textAlign = 'center';
-    ctx.fillText(guide, 450, 290, 840);
-    ctx.strokeStyle = '#273481';
-    ctx.lineWidth = 7;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (const line of lines) {
+
+    if (paperStyle === 'tianzige') {
+      // 汉字田字格 + 米字格辅助线
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(275, 50, 350, 350);
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = '#fca5a5';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (const [x, y] of line) ctx.lineTo(x, y);
+      ctx.moveTo(450, 50); ctx.lineTo(450, 400);
+      ctx.moveTo(275, 225); ctx.lineTo(625, 225);
+      ctx.moveTo(275, 50); ctx.lineTo(625, 400);
+      ctx.moveTo(625, 50); ctx.lineTo(275, 400);
+      ctx.stroke();
+      ctx.restore();
+    } else if (paperStyle === 'english4') {
+      // 英语四线三格（含红色基准线）
+      const groups = [90, 260];
+      for (const topY of groups) {
+        const ys = [topY, topY + 42, topY + 84, topY + 126];
+        ys.forEach((y, idx) => {
+          ctx.beginPath();
+          ctx.strokeStyle = idx === 2 ? '#ef4444' : '#93c5fd';
+          ctx.lineWidth = idx === 2 ? 2 : 1.4;
+          ctx.moveTo(30, y);
+          ctx.lineTo(870, y);
+          ctx.stroke();
+        });
+      }
+    } else if (paperStyle === 'ruled') {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (let y = 55; y < 440; y += 45) {
+        ctx.moveTo(24, y);
+        ctx.lineTo(876, y);
+      }
+      ctx.stroke();
+    } else if (paperStyle === 'grid') {
+      ctx.strokeStyle = '#dee8fa';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i <= 900; i += 45) {
+        ctx.moveTo(i, 0); ctx.lineTo(i, 450);
+        ctx.moveTo(0, i); ctx.lineTo(900, i);
+      }
       ctx.stroke();
     }
   }
+
+  function draw() {
+    drawPaper();
+    if (guide) {
+      ctx.save();
+      ctx.font = paperStyle === 'english4' ? '92px Georgia, serif' : '240px serif';
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'center';
+      ctx.fillText(guide, 450, paperStyle === 'english4' ? 174 : 310, 820);
+      ctx.restore();
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const stroke of lines) {
+      const pts = stroke.pts || stroke;
+      if (!pts.length) continue;
+      const color = stroke.color || penColor;
+      const width = stroke.width || baseWidth;
+      ctx.strokeStyle = color;
+      if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.fillStyle = color;
+        ctx.arc(pts[0][0], pts[0][1], Math.max(2, width / 2), 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      for (let i = 1; i < pts.length; i++) {
+        const prev = pts[i - 1];
+        const cur = pts[i];
+        const p = Number.isFinite(cur[2]) && cur[2] > 0 ? cur[2] : 0.5;
+        const tilt = Math.hypot(Number(cur[3]) || 0, Number(cur[4]) || 0);
+        const tiltBoost = cur[5] === 'pen' ? 1 + Math.min(0.6, tilt / 90) : 1;
+        const dynWidth = cur[5] === 'pen'
+          ? Math.max(2, width * (0.45 + p * 1.15) * tiltBoost)
+          : width;
+        ctx.lineWidth = dynWidth;
+        ctx.beginPath();
+        ctx.moveTo(prev[0], prev[1]);
+        ctx.lineTo(cur[0], cur[1]);
+        ctx.stroke();
+      }
+    }
+  }
+
   function pos(e) {
     const r = canvas.getBoundingClientRect();
-    return [((e.clientX - r.left) * 900) / r.width, ((e.clientY - r.top) * 450) / r.height];
+    const x = ((e.clientX - r.left) * 900) / (r.width || 900);
+    const y = ((e.clientY - r.top) * 450) / (r.height || 450);
+    const pressure = Number.isFinite(e.pressure) && e.pressure > 0 ? e.pressure : (e.pointerType === 'pen' ? 0.6 : 0.5);
+    return [x, y, pressure, Number(e.tiltX) || 0, Number(e.tiltY) || 0, e.pointerType || 'mouse'];
   }
+
+  function updatePointerTelemetry(e) {
+    const pType = e.pointerType || 'mouse';
+    const label = pType === 'pen' ? 'Apple Pencil / 触控笔' : (pType === 'touch' ? '手指触控' : '鼠标');
+    const pressurePct = Math.round((Number.isFinite(e.pressure) && e.pressure > 0 ? e.pressure : 0.5) * 100);
+    const tiltInfo = pType === 'pen' ? ` · 倾角(${Math.round(e.tiltX || 0)}°,${Math.round(e.tiltY || 0)}°)` : '';
+    penBadge.textContent = `✏️ ${label} · 压感 ${pressurePct}%${tiltInfo}`;
+    canvas.dataset.lastPointerType = pType;
+    canvas.dataset.lastPressure = String(pressurePct);
+  }
+
   canvas.onpointerdown = (e) => {
+    if (palmReject && e.pointerType === 'touch') {
+      penBadge.textContent = '🛡️ 已拦截手掌触控，请使用 Apple Pencil 书写';
+      return;
+    }
     if (pointer !== null) return;
     pointer = e.pointerId;
-    canvas.setPointerCapture(pointer);
+    try { canvas.setPointerCapture(pointer); } catch (_) {}
+    updatePointerTelemetry(e);
     anchor = pos(e);
-    lines.push([anchor]);
-  };
-  canvas.onpointermove = (e) => {
-    if (e.pointerId !== pointer) return;
-    const [x, y] = pos(e),
-      [a, b] = anchor;
-    if (shape === '自由笔') lines.at(-1).push([x, y]);
-    else
-      lines[lines.length - 1] =
-        shape === '直线' ? [anchor, [x, y]] : [anchor, [x, b], [x, y], [a, y], anchor];
+    const strokeColor = shape === '橡皮' ? '#ffffff' : penColor;
+    const strokeW = shape === '橡皮' ? baseWidth * 3 : baseWidth;
+    lines.push({ color: strokeColor, width: strokeW, pts: [anchor] });
     draw();
   };
+
+  canvas.onpointermove = (e) => {
+    if (e.pointerId !== pointer) return;
+    updatePointerTelemetry(e);
+    const cur = pos(e),
+      [x, y] = cur,
+      [a, b] = anchor;
+    const active = lines.at(-1);
+    if (shape === '自由笔' || shape === '橡皮') {
+      active.pts.push(cur);
+    } else if (shape === '直线') {
+      active.pts = [anchor, cur];
+    } else if (shape === '矩形') {
+      active.pts = [anchor, [x, b, cur[2], 0, 0, cur[5]], cur, [a, y, cur[2], 0, 0, cur[5]], anchor];
+    } else if (shape === '圆形') {
+      const rx = (x - a) / 2, ry = (y - b) / 2, cx = a + rx, cy = b + ry;
+      const circle = [];
+      for (let i = 0; i <= 24; i++) {
+        const t = (Math.PI * 2 * i) / 24;
+        circle.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry, cur[2], 0, 0, cur[5]]);
+      }
+      active.pts = circle;
+    }
+    draw();
+  };
+
+  canvas.onpointerup = () => (pointer = null);
   canvas.onlostpointercapture = () => (pointer = null);
+
   const tools = document.createElement('div');
+  tools.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px';
   box.append(tools);
-  for (const mode of ['自由笔', '直线', '矩形'])
+  for (const mode of ['自由笔', '直线', '矩形', '圆形', '橡皮'])
     button(tools, mode, (btn) => {
       shape = mode;
       tools.querySelector('.active')?.classList.remove('active');
       btn.classList.add('active');
     });
   tools.firstChild.classList.add('active');
+
+  // 颜色与粗细控制
+  const colors = [['#273481', '墨蓝'], ['#dc2626', '朱红'], ['#0f766e', '墨绿'], ['#111827', '碳黑']];
+  for (const [hex, name] of colors) {
+    const cb = button(tools, name, () => {
+      penColor = hex;
+      if (shape === '橡皮') shape = '自由笔';
+    });
+    cb.style.borderColor = hex;
+  }
+
   const clear = () => {
     lines = [];
     draw();
@@ -132,35 +290,57 @@ function inkBoard(box) {
   button(tools, '清空', clear);
   button(tools, '下载笔迹', () => download(canvas.toDataURL(), '我的手写.png'));
   draw();
+
   return {
     clear,
-    guess: () => guessDigit(lines),
+    guess: () => guessDigit(lines.filter(s => s.color !== '#ffffff').map(s => s.pts)),
     guide: (t) => {
       guide = t;
       clear();
     },
+    setPaper: (style) => {
+      paperStyle = style;
+      draw();
+    },
+    getStrokeCount: () => lines.length,
+    canvas
   };
 }
+
 function inkPage() {
-  title('手写练习', '用触控笔、手指或鼠标书写。数字每次写一位，识别结果可修改，确认后才批改。');
+  title('手写学习中心', '支持 Apple Pencil 压感倾角、防手掌误触、口算竖式演算、田字格汉字描红、四线三格英语书写与自由草稿纸。');
   const box = block(
-    '<select aria-label="书写方式" id="mode"><option>口算手写</option><option>竖式计算</option><option>汉字描红</option><option>英文书写</option><option>几何草稿</option></select><h2 id="exercise"></h2><div id="sample"></div>',
+    '<select aria-label="书写方式" id="mode"><option>口算手写</option><option>竖式计算</option><option>汉字描红</option><option>英文书写</option><option>自由草稿纸</option></select><h2 id="exercise"></h2><div id="sample"></div>',
   );
   const board = inkBoard(box),
     panel = block();
+
+  const HANZI_BANK = [
+    { ch: '一', py: 'yī', order: '横' },
+    { ch: '十', py: 'shí', order: '横 → 竖' },
+    { ch: '人', py: 'rén', order: '撇 → 捺' },
+    { ch: '木', py: 'mù', order: '横 → 竖 → 撇 → 捺' },
+    { ch: '大', py: 'dà', order: '横 → 撇 → 捺' },
+    { ch: '山', py: 'shān', order: '竖 → 竖折 → 竖' },
+    { ch: '水', py: 'shuǐ', order: '竖钩 → 横撇 → 撇 → 捺' },
+    { ch: '春', py: 'chūn', order: '横 → 横 → 横 → 撇 → 捺 → 竖 → 横折 → 横 → 横' }
+  ];
+  const ENGLISH_BANK = ['book', 'apple', 'read', 'water', 'star', 'Aa Bb Cc', 'Dd Ee Ff'];
+
   function change() {
     const m = $('#mode').selectedIndex,
       a = Math.floor(Math.random() * 70) + 10,
       b = Math.floor(Math.random() * 18) + 2;
+    board.setPaper(m === 2 ? 'tianzige' : (m === 3 ? 'english4' : (m === 4 ? 'ruled' : 'grid')));
     board.guide('');
     $('#sample').replaceChildren();
     panel.replaceChildren();
     $('#exercise').textContent = [
       a + ' + ' + b + ' = ?',
-      '列竖式，再填写结果',
-      '照着浅色字练习',
-      '沿字母轮廓书写',
-      '试着画出一个长方形和两条对角线',
+      '列竖式演算，再填写结果',
+      '汉字田字格描红（含拼音与笔顺）',
+      '英语四线三格规范书写',
+      '自由草稿纸 · 支持网格 / 横线 / 空白纸切换',
     ][m];
     if (m < 2) {
       panel.innerHTML = '<label>确认答案<input id="digits" inputmode="numeric" maxlength="3"></label><p></p>';
@@ -199,19 +379,44 @@ function inkPage() {
         'primary',
       );
       button(panel, '换题', change);
-    } else if (m < 4) {
-      const samples = m === 2 ? ['一', '十', '人', '木', '大'] : ['book', 'apple', 'read', 'water'];
-      panel.innerHTML = '<input maxlength="8" aria-label="描红内容">';
-      function guide(t) {
-        panel.firstChild.value = t;
-        board.guide(t);
-        $('#sample').textContent =
-          { 一: '横', 十: '横 → 竖', 人: '撇 → 捺', 木: '横 → 竖 → 撇 → 捺', 大: '横 → 撇 → 捺' }[t] || '';
+    } else if (m === 2) {
+      panel.innerHTML = '<input maxlength="4" aria-label="描红汉字">';
+      function guideChar(item) {
+        panel.firstChild.value = item.ch;
+        board.guide(item.ch);
+        $('#sample').textContent = `拼音：${item.py}　｜　笔顺：${item.order}`;
       }
-      samples.forEach((t) => button(panel, t, () => guide(t)));
+      HANZI_BANK.forEach((item) => button(panel, item.ch, () => guideChar(item)));
       panel.firstChild.oninput = (e) => board.guide(e.target.value);
-      guide(samples[0]);
-    } else panel.textContent = '使用直线或矩形工具，在方格上拖动。';
+      guideChar(HANZI_BANK[0]);
+    } else if (m === 3) {
+      panel.innerHTML = '<input maxlength="12" aria-label="英语书写内容">';
+      function guideWord(w) {
+        panel.firstChild.value = w;
+        board.guide(w);
+        $('#sample').textContent = `四线三格提示：注意字母占格与红色第三条基准线`;
+      }
+      ENGLISH_BANK.forEach((t) => button(panel, t, () => guideWord(t)));
+      button(panel, '🔊 朗读单词', () => {
+        const text = panel.firstChild.value.trim();
+        if (text && typeof speechSynthesis !== 'undefined') {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-US';
+          speechSynthesis.speak(u);
+        }
+      });
+      panel.firstChild.oninput = (e) => board.guide(e.target.value);
+      guideWord(ENGLISH_BANK[0]);
+    } else {
+      panel.innerHTML = '<p style="margin:0 0 8px">自由演算或画图，可切换纸张底纹并保存到本机手写册：</p>';
+      [
+        ['grid', '方格草稿纸'],
+        ['ruled', '横线笔记纸'],
+        ['blank', '纯白画纸'],
+        ['tianzige', '田字格'],
+        ['english4', '英语四线格']
+      ].forEach(([key, label]) => button(panel, label, () => board.setPaper(key)));
+    }
   }
   $('#mode').onchange = change;
   change();

@@ -1,0 +1,257 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--pl-font, "PingFang SC", system-ui, sans-serif);
+  background: linear-gradient(155deg, #eef2ff, #f8fafc 55%, #ecfeff);
+  color: #1d2747;
+  min-height: 100dvh;
+}
+
+.wb-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1.5px solid rgba(29, 39, 71, 0.12);
+}
+
+.wb-head-left, .wb-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wb-header h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.wb-main {
+  width: min(96%, 1200px);
+  margin: 0 auto;
+  padding: 14px 0 34px;
+  display: grid;
+  gap: 12px;
+}
+
+.wb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.wb-tab {
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  background: #ffffff;
+  color: #1d2747;
+  font: 800 13px/1.2 inherit;
+  cursor: pointer;
+}
+
+.wb-tab.is-active {
+  background: #5b50e6;
+  border-color: #3b31ad;
+  color: #ffffff;
+}
+
+.wb-editor-layout,
+.wb-play-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.wb-canvas-card,
+.wb-inspector-card,
+.wb-play-card,
+.wb-code-card,
+.wb-works-card {
+  padding: 14px;
+}
+
+.wb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wb-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wb-brushes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.brush-btn {
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(29, 39, 71, 0.18);
+  background: #ffffff;
+  font: 800 12px/1.2 inherit;
+  cursor: pointer;
+}
+
+.brush-btn.is-active {
+  background: #ffbe2e;
+  border-color: #b45309;
+  color: #3d2400;
+}
+
+.wb-grid {
+  display: grid;
+  gap: 5px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.wb-cell {
+  aspect-ratio: 1;
+  border-radius: 11px;
+  border: 1.5px solid rgba(29, 39, 71, 0.16);
+  background: #f8faff;
+  font: 900 16px/1 inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.wb-cell[data-tile="墙"] { background: #334155; color: #ffffff; }
+.wb-cell[data-tile="题"] { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+.wb-cell[data-tile="星"] { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.wb-cell[data-tile="门"] { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+.wb-cell[data-tile="速"] { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+.wb-cell[data-tile="水"] { background: #cffafe; border-color: #0891b2; color: #155e75; }
+.wb-cell.is-hero { background: #5b50e6; color: #ffffff; border-color: #312e81; }
+.wb-cell.is-goal { background: #1fc79a; color: #042f2e; border-color: #0f766e; }
+
+.wb-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.wb-field input,
+.wb-field select,
+.wb-field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(29, 39, 71, 0.18);
+  font: 700 13px/1.4 inherit;
+  background: #ffffff;
+}
+
+.wb-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wb-btn-row,
+.wb-suite-links,
+.wb-block-palette,
+.wb-dpad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.wb-dpad {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.wb-play-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.wb-quiz-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #f5f3ff;
+  border: 2px solid #5b50e6;
+}
+
+.wb-quiz-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.wb-quiz-row input {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #5b50e6;
+  font: 800 14px/1.2 inherit;
+}
+
+.wb-program-box {
+  margin-top: 8px;
+  min-height: 54px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font: 800 13px/1.5 monospace;
+}
+
+.wb-status {
+  min-height: 20px;
+  margin: 8px 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.wb-status.is-err { color: #dc2626; }
+
+.wb-works-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.wb-work-item {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(29, 39, 71, 0.14);
+  background: #f8faff;
+  display: grid;
+  gap: 7px;
+}
+
+@media (max-width: 900px) {
+  .wb-editor-layout,
+  .wb-play-layout { grid-template-columns: 1fr; }
+}

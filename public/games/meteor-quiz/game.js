@@ -43,7 +43,9 @@
       meteor: null, // { id, question, progress (0..100), fallTime, elapsed }
       recentQuestionIds: [],
       lastFeedback: null,
-      isNewRecord: false
+      isNewRecord: false,
+      runId: '',
+      settled: false
     };
   }
 
@@ -209,6 +211,8 @@
       }
       this.state = createIdleState(this.record);
       this.state.phase = 'playing';
+      this.state.runId = 'mq-' + this.now() + '-' + Math.floor(this.rng() * 10000);
+      this.state.settled = false;
       if (this.record.preferredSubject === 'wrong' && Profile && this.storage && typeof Profile.getDueWrongPool === 'function') {
         this.state.wrongRunHadDue = Profile.getDueWrongPool(this.storage).length > 0;
         this.state.earlyPracticedIds = new Set();
@@ -356,6 +360,10 @@
     }
 
     endRun(reason) {
+      if (this.state.settled) {
+        return { ended: true, reason: this.state.endReason || reason, score: this.state.score, isNewRecord: this.state.isNewRecord, duplicate: true };
+      }
+      this.state.settled = true;
       this.state.phase = 'ended';
       this.state.paused = false;
       this.state.meteor = null;
@@ -370,6 +378,74 @@
       }
       this.saveRecord();
       return { ended: true, reason, score: this.state.score, isNewRecord: this.state.isNewRecord };
+    }
+
+    exportSnapshot() {
+      const s = this.state;
+      if (s.phase !== 'playing' || !s.meteor || !s.meteor.question) return null;
+      return {
+        version: 1,
+        runId: s.runId || ('mq-' + this.now()),
+        duration: s.duration,
+        subjectFilter: s.subjectFilter,
+        timeLeft: s.timeLeft,
+        shields: s.shields,
+        maxShields: s.maxShields,
+        score: s.score,
+        combo: s.combo,
+        bestCombo: s.bestCombo,
+        cleared: s.cleared,
+        missed: s.missed,
+        pulses: s.pulses,
+        maxPulses: s.maxPulses,
+        recentQuestionIds: (s.recentQuestionIds || []).slice(-25),
+        meteor: {
+          uid: s.meteor.uid,
+          question: s.meteor.question,
+          fallTime: s.meteor.fallTime,
+          elapsed: s.meteor.elapsed,
+          progress: s.meteor.progress
+        }
+      };
+    }
+
+    restoreSnapshot(snap) {
+      if (!snap || typeof snap !== 'object' || !snap.meteor || !snap.meteor.question) {
+        return { ok: false, error: '无效流星雨快照' };
+      }
+      const base = createIdleState(this.record);
+      const nowMs = this.now();
+      this.state = Object.assign(base, {
+        phase: 'playing',
+        paused: true,
+        runId: String(snap.runId || ('mq-' + nowMs)),
+        settled: false,
+        duration: Number(snap.duration) || base.duration,
+        subjectFilter: ['all', 'wrong', ...SUBJECTS].includes(snap.subjectFilter) ? snap.subjectFilter : 'all',
+        timeLeft: Math.max(1, Number(snap.timeLeft) || base.duration),
+        shields: Math.max(1, Math.min(3, Number(snap.shields) || 3)),
+        maxShields: Math.max(1, Number(snap.maxShields) || 3),
+        score: Math.max(0, Number(snap.score) || 0),
+        combo: Math.max(0, Number(snap.combo) || 0),
+        bestCombo: Math.max(0, Number(snap.bestCombo) || 0),
+        cleared: Math.max(0, Number(snap.cleared) || 0),
+        missed: Math.max(0, Number(snap.missed) || 0),
+        pulses: Math.max(0, Math.min(2, Number(snap.pulses) || 0)),
+        maxPulses: Math.max(1, Number(snap.maxPulses) || 2),
+        recentQuestionIds: Array.isArray(snap.recentQuestionIds) ? snap.recentQuestionIds.slice(-25) : [],
+        meteor: {
+          uid: String(snap.meteor.uid || ('m-restored-' + nowMs)),
+          question: snap.meteor.question,
+          fallTime: Math.max(8, Number(snap.meteor.fallTime) || METEOR_FALL_SECONDS),
+          elapsed: Math.max(0, Number(snap.meteor.elapsed) || 0),
+          progress: Math.max(0, Math.min(95, Number(snap.meteor.progress) || 0)),
+          shownAt: nowMs,
+          pausedMs: 0,
+          pausedAt: nowMs
+        },
+        lastFeedback: { type: 'info', text: '⏯️ 已恢复上次对局进度，点击「继续」立即开打！' }
+      });
+      return { ok: true, state: this.state };
     }
   }
 

@@ -207,15 +207,18 @@
       return;
     }
     if (Audio) Audio.play(res.correct ? 'correct' : 'wrong');
+    window.PlayLearnShell?.saveCheckpoint?.('submit');
     renderPlaying();
   }
 
   function handleNext() {
     const next = engine.nextWord();
     if (next) {
+      window.PlayLearnShell?.saveCheckpoint?.('next');
       renderPlaying();
       speakWord(next.word, 0.92);
     } else {
+      window.PlayLearnShell?.clearCheckpoint?.();
       if (Audio) Audio.play('victory');
       renderSummary();
     }
@@ -252,6 +255,7 @@
       return;
     }
     if (Audio) Audio.play('click');
+    window.PlayLearnShell?.saveCheckpoint?.('start');
     renderPlaying();
     if (engine.state.current) speakWord(engine.state.current.word, 0.92);
   });
@@ -289,9 +293,13 @@
   $('btn-skip-word').addEventListener('click', handleNext);
   $('btn-quit-session').addEventListener('click', () => {
     engine.state.phase = 'idle';
+    window.PlayLearnShell?.clearCheckpoint?.();
     renderSetup();
   });
-  $('btn-again').addEventListener('click', () => renderSetup());
+  $('btn-again').addEventListener('click', () => {
+    window.PlayLearnShell?.clearCheckpoint?.();
+    renderSetup();
+  });
   $('btn-review-wrong-now').addEventListener('click', () => {
     selectedMode = 'wrong';
     const res = engine.startSession({ mode: 'wrong', roundSize: 10 });
@@ -346,13 +354,37 @@
     }
   });
 
+  window.PlayLearnShell?.setHandlers({
+    getCheckpoint() {
+      const s = engine.state;
+      if (s.phase === 'summary') return { clear: true };
+      const snap = engine.exportSnapshot();
+      if (!snap) return null;
+      return {
+        active: true,
+        runId: s.runId,
+        href: 'games/word-dictation/?resume=1',
+        summary: `第 ${s.index + 1}/${s.queue.length} 词 · 首对 ${s.correctFirstTry} · 连对 ${s.streak}`,
+        snapshot: snap
+      };
+    }
+  });
+
   if (Audio) Audio.bindToggleButton($('btn-audio'));
 
-  // URL 参数支持 ?mode=wrong
+  // URL 参数支持 ?mode=wrong 或断点自动恢复
   const params = new URLSearchParams(window.location.search);
+  const savedCp = Profile && typeof Profile.getCheckpoint === 'function'
+    ? Profile.getCheckpoint(storage, 'word-dictation')
+    : null;
   if (params.get('mode') === 'wrong') selectedMode = 'wrong';
 
   renderProfileChip();
   updateSilentToggle();
-  renderSetup();
+  if (params.get('mode') !== 'wrong' && savedCp && savedCp.kind === 'snapshot' && savedCp.snapshot && engine.restoreSnapshot(savedCp.snapshot).ok) {
+    renderPlaying();
+    window.PlayLearnUI?.showToast?.('⏯️ 已恢复上次单词听写进度', { duration: 2200 });
+  } else {
+    renderSetup();
+  }
 })();

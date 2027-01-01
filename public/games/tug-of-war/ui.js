@@ -259,6 +259,17 @@
   });
 
   if (Audio) Audio.bindToggleButton($('btn-audio'));
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const reqLayout = sp.get('layout');
+    if (reqLayout === 'face-to-face' || reqLayout === 'side-by-side') layout = reqLayout;
+    const reqSubj = sp.get('subject');
+    if (['all', 'chinese', 'math', 'english', 'science'].includes(reqSubj)) subjectFilter = reqSubj;
+  } catch (_) {}
   renderProfileChip();
   renderSetup();
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('autostart') === '1') $('btn-start-match').click();
+  } catch (_) {}
 })();

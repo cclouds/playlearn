@@ -119,9 +119,26 @@ function render() {
     if (e.target.hash === location.hash) render();
   };
   $('#nick').textContent = P.listProfiles(S).activeProfile.name;
-  ({ today: dashboard, course: courseEditor, graph, teacher, exam, ink: inkPage, family, create: workshop })[
-    tab
-  ]();
+  const lazyModules = {
+    ink: { src: 'ink.js', ready: () => typeof inkPage === 'function', run: () => inkPage() },
+    create: { src: 'workshop.js', ready: () => typeof workshop === 'function', run: () => workshop() },
+  };
+  if (lazyModules[tab]) {
+    const mod = lazyModules[tab];
+    if (mod.ready()) {
+      mod.run();
+    } else if (window.PlayLearnPerf && typeof window.PlayLearnPerf.loadModuleOnce === 'function') {
+      title(tabs[tab], '按需加载模块中…');
+      window.PlayLearnPerf.loadModuleOnce(mod.src).then((ok) => {
+        const activeTab = Object.hasOwn(tabs, location.hash.slice(1)) ? location.hash.slice(1) : 'today';
+        if (activeTab !== tab) return;
+        if (ok && mod.ready()) mod.run();
+        else title(tabs[tab], '离线缓存缺失，请联网后刷新重试。');
+      });
+    }
+  } else {
+    ({ today: dashboard, course: courseEditor, graph, teacher, exam, family })[tab]();
+  }
   window.scrollTo(0, 0);
 }
 function dashboard() {
@@ -478,7 +495,19 @@ function start(items, name, guided = false, testing = false) {
     );
     if (!testing) {
       const pad = block('<details><summary>手写草稿</summary></details>');
-      inkBoard(pad.firstChild);
+      const detailsEl = pad.firstChild;
+      if (typeof inkBoard === 'function') {
+        inkBoard(detailsEl);
+      } else {
+        let mounted = false;
+        detailsEl.addEventListener('toggle', () => {
+          if (!detailsEl.open || mounted) return;
+          mounted = true;
+          window.PlayLearnPerf?.loadModuleOnce?.('ink.js').then((ok) => {
+            if (ok && typeof inkBoard === 'function') inkBoard(detailsEl);
+          });
+        });
+      }
       if (guided) {
         const help = block(
           '<h2>一起想</h2><p class="hint"></p><input aria-label="追问" placeholder="还有哪一步不明白？" maxlength="180"><div class="reply"></div><small>经家长确认，仅发送本题、解析与最近三轮问答。请勿填写个人信息。</small>',
