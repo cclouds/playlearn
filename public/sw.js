@@ -314,7 +314,8 @@ function resolvePrecachedNavUrl(url, scopeUrl) {
 
 self.addEventListener('install', event => {
   const assets = PRECACHE_ASSETS.map(path =>
-    path.endsWith('.js') ? new Request(new URL(path, getScopeUrl()), { cache: 'no-cache' }) : path
+    path.endsWith('.js') || path === './' || path === './index.html'
+      ? new Request(new URL(path, getScopeUrl()), { cache: 'no-cache' }) : path
   );
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => cache.addAll(assets)).then(() => self.skipWaiting())
@@ -346,7 +347,7 @@ self.addEventListener('fetch', event => {
   const precachedNavUrl = isNavigation ? resolvePrecachedNavUrl(url, scopeUrl) : null;
 
   event.respondWith(
-    fetch(event.request, relPath.endsWith('.js') ? { cache: 'no-cache' } : undefined)
+    fetch(event.request, relPath.endsWith('.js') || relPath === '' || relPath === 'index.html' ? { cache: 'no-cache' } : undefined)
       .then(response => {
         if (response && response.ok && response.type === 'basic') {
           const clone = response.clone();

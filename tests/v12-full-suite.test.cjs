@@ -657,3 +657,12 @@ test('V11.9 & V12.0: Parent Cockpit real metrics, Daily 15m Adventure 4-phase fl
   assert.deepEqual(postedMsgs, [{ type: 'SKIP_WAITING' }]);
   assert.equal(DailyAdventure.getTodayAdventure(st, now).completed, true, 'saved data intact after update');
 });
+
+test('启动台页脚、更新器和发布版本一致', () => {
+  const { version } = require('../package.json');
+  assert.equal(require('../public/version.json').version, version);
+  assert.equal(Updater.CURRENT_VERSION, version);
+  const html = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  const footerVersion = html.match(/<footer class="console-footer">[^<]*PlayLearn V([\d.]+)/);
+  assert.equal(footerVersion?.[1], version.split('.').slice(0, 2).join('.'));
+});
