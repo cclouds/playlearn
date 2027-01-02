@@ -983,6 +983,55 @@
       `;
     }
 
+    // V11.9 家长学习驾驶舱（14天趋势 / 反复错误 / 遗忘预警 / 游戏效率 / 下周建议）
+    const cockpitBox = document.getElementById('parent-cockpit-box');
+    if (cockpitBox && typeof Profile.getParentCockpit === 'function') {
+      const ck = Profile.getParentCockpit(storage);
+      const pts = ck.masteryTrend14d;
+      const trendDots = pts.map((d, i) => {
+        const x = 18 + i * 33;
+        const rate = d.firstTryRate !== null ? d.firstTryRate : 0;
+        const y = d.firstTryRate !== null ? (92 - Math.round((rate / 100) * 74)) : 92;
+        return `<g>
+          <rect x="${x - 8}" y="${d.effectiveTotal ? Math.max(20, 92 - Math.min(70, d.effectiveTotal * 5)) : 88}" width="16" height="${d.effectiveTotal ? Math.min(70, d.effectiveTotal * 5) : 4}" rx="4" fill="${d.effectiveTotal ? '#dbeafe' : '#f1f5f9'}"/>
+          ${d.firstTryRate !== null ? `<circle cx="${x}" cy="${y}" r="4.5" fill="${rate >= 80 ? '#16a34a' : (rate >= 60 ? '#f59e0b' : '#ef4444')}"/>` : ''}
+          <text x="${x}" y="108" text-anchor="middle" font-size="9" fill="#64748b">${escapeHtml(d.shortDate.slice(3))}</text>
+        </g>`;
+      }).join('');
+      const repHtml = ck.repeatedErrors.length
+        ? ck.repeatedErrors.slice(0, 4).map(r => `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0"><b>[${escapeHtml(r.subjectLabel)}·${escapeHtml(r.tag)}]</b> 错 ${r.wrongCount} 次 · ${escapeHtml(r.reason)}</div>`).join('')
+        : '<div class="sub-note">暂无反复错误，继续保持！</div>';
+      const forgHtml = ck.forgettingRisks.length
+        ? ck.forgettingRisks.slice(0, 4).map(f => `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0"><b>[${escapeHtml(f.subjectLabel)}·${escapeHtml(f.tag)}]</b> ${escapeHtml(f.riskLabel)}</div>`).join('')
+        : '<div class="sub-note">当前无遗忘风险错题！</div>';
+      const effHtml = ck.gameEfficiency.length
+        ? ck.gameEfficiency.slice(0, 5).map(g => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed #e2e8f0"><span><b>${escapeHtml(g.gameName)}</b>（有效 ${g.effectiveTotal} 题）</span><span>首答 ${g.firstTryRate}%${g.avgResponseSec !== null ? ` · ${g.avgResponseSec}s` : ''} · 效率 <b>${g.efficiencyScore}</b></span></div>`).join('')
+        : '<div class="sub-note">完成任意玩法答题后自动统计各游戏学习效率。</div>';
+      const nextHtml = ck.nextWeekRecommendations.map(rec =>
+        `<div style="font-size:12px;padding:5px 0"><strong>• ${escapeHtml(rec.title)}</strong>：${escapeHtml(rec.detail)}</div>`
+      ).join('');
+
+      cockpitBox.innerHTML = `
+        <div class="weekly-metrics">
+          <div class="weekly-metric"><small>总首答正确率</small><strong>${ck.overallFirstTryRate !== null ? ck.overallFirstTryRate + '%' : '—'}</strong></div>
+          <div class="weekly-metric"><small>反复错题</small><strong>${ck.repeatedErrors.length} 道</strong></div>
+          <div class="weekly-metric"><small>高遗忘风险</small><strong>${ck.highRiskCount} 道</strong></div>
+          <div class="weekly-metric"><small>到期复习</small><strong>${ck.dueWrongCount} 道</strong></div>
+        </div>
+        <div class="weekly-svg-wrap" style="margin:8px 0">
+          <svg viewBox="0 0 480 116" width="100%" height="116" role="img" aria-label="近14天掌握趋势与首答率">
+            ${trendDots}
+          </svg>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px">
+          <div class="list-card"><strong>🔁 反复错误</strong>${repHtml}</div>
+          <div class="list-card"><strong>⏰ 遗忘预警</strong>${forgHtml}</div>
+          <div class="list-card"><strong>📊 各游戏学习效率</strong>${effHtml}</div>
+          <div class="list-card"><strong>🧭 下周学习建议</strong>${nextHtml}</div>
+        </div>
+      `;
+    }
+
     const weakEl = document.getElementById('weak-tags-list');
     const weakPoints = typeof Profile.getWeakKnowledgePoints === 'function'
       ? Profile.getWeakKnowledgePoints(storage).filter(w => w.masteryLevel !== 'mastered').slice(0, 6)
@@ -2505,17 +2554,168 @@
     });
   }
 
+  // V12.0 每日 15 分钟学习冒险与个性化冒险世界联动渲染
+  let daCurrentQuestion = null;
+  let daQuestionOpenedAt = 0;
+  let daRecentIds = [];
+
+  function renderDailyAdventureCard() {
+    const host = document.getElementById('daily-adventure-card');
+    const DA = window.PlayLearnDailyAdventure;
+    if (!host || !DA) return;
+    const snap = DA.getWorldLinkageSnapshot(storage);
+    const adv = snap.adventure;
+    const activePhase = DA.PHASES[Math.min(3, adv.phaseIndex)] || DA.PHASES[0];
+
+    const phasePills = DA.PHASES.map((ph, idx) => {
+      const pState = adv.phases[ph.id] || {};
+      const done = Boolean(pState.done);
+      const isCur = !adv.completed && idx === adv.phaseIndex;
+      const prog = ph.id === 'reward' ? (done ? '已领' : '建议2m') : `${pState.answered || 0}/${ph.target}`;
+      return `<span class="pl-pill ${done ? 'pl-pill-mint' : (isCur ? 'pl-pill-gold' : '')}" style="font-size:12px">${ph.icon} 建议${ph.minutes}m ${ph.title.split('·')[1].trim()} (${prog})</span>`;
+    }).join('');
+
+    let bodyHtml = '';
+    if (adv.completed && adv.summary) {
+      const s = adv.summary;
+      bodyHtml = `
+        <div style="padding:12px;border-radius:14px;background:#ecfdf5;border:1.5px solid #34d399;margin-top:8px">
+          <strong>🌟 今日 15 分钟学习冒险已完成！</strong>
+          <p style="margin:6px 0;font-size:13px">今日累计完成 <b>${s.totalAnswered}</b> 题，首答正确率 <b>${s.firstTryRate}%</b>；伙伴 <b>${escapeHtml(s.partnerName)}</b> +${s.spriteExp} 经验，家园获 +${s.homeCoins} 金币！</p>
+          <p style="margin:4px 0 0;font-size:13px;color:#065f46;font-weight:700">👀 护眼提示：${escapeHtml(s.restMessage)}</p>
+        </div>
+      `;
+    } else if (activePhase.id === 'reward') {
+      bodyHtml = `
+        <div style="padding:12px;border-radius:14px;background:#fffbeb;border:1.5px solid #f59e0b;margin-top:8px">
+          <strong>🏡 最后 2 分钟 · 领取精灵成长与家园奖励</strong>
+          <p style="margin:6px 0;font-size:13px">前三段挑战全部完成！点击下方按钮为出战精灵喂养 +35 经验、为家园领取 +45 金币与 +40 赛季积分，并生成今日学习总结！</p>
+          <button type="button" class="pl-btn pl-btn-primary pl-btn-sm" id="btn-da-claim-reward">🎁 领取精灵/家园奖励并总结</button>
+        </div>
+      `;
+    } else if (daCurrentQuestion) {
+      bodyHtml = `
+        <div style="padding:12px;border-radius:14px;background:#f8fafc;border:1.5px solid #cbd5e1;margin-top:8px">
+          <div style="font-size:12px;font-weight:800;color:#5b50e6">${activePhase.icon} ${escapeHtml(activePhase.title)} · 知识点：${escapeHtml(daCurrentQuestion.tag || daCurrentQuestion.subject)}</div>
+          <div style="font-size:15px;font-weight:800;margin:6px 0 8px">${escapeHtml(daCurrentQuestion.prompt)}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px">
+            ${(daCurrentQuestion.options || []).map((opt, idx) => `<button type="button" class="pl-btn pl-btn-sm" data-da-opt="${idx}">${String.fromCharCode(65 + idx)}. ${escapeHtml(opt)}</button>`).join('')}
+          </div>
+          <div id="da-answer-fb" class="sub-note" style="margin-top:6px"></div>
+        </div>
+      `;
+    } else {
+      bodyHtml = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          <button type="button" class="pl-btn pl-btn-primary pl-btn-sm" id="btn-da-start">🚀 开始当前阶段：${escapeHtml(activePhase.title)}</button>
+          <a class="pl-btn pl-btn-sm" href="study/#course">📘 教材章节 (${snap.campaign ? `${snap.campaign.clearedCount}/${snap.campaign.totalStages}` : '配置'})</a>
+          <a class="pl-btn pl-btn-sm" href="games/weekly-challenge/">🏆 赛季 ${snap.seasonPoints}分</a>
+          <a class="pl-btn pl-btn-sm" href="games/sprite-dex/">🐾 精灵 ${snap.spritesOwned}/60</a>
+        </div>
+      `;
+    }
+
+    const elapsedMin = Math.floor((adv.totalSeconds || 0) / 60);
+    const elapsedSec = (adv.totalSeconds || 0) % 60;
+    host.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <span class="pl-pill pl-pill-purple">🌟 V12.0 个性化冒险世界</span>
+          <strong style="margin-left:6px;font-size:16px">每日学习冒险（建议时长 15 分钟）</strong>
+        </div>
+        <small class="sub-note">实测已学 ${elapsedMin}分${elapsedSec}秒 · 精灵(${snap.spritesOwned}) · 家园(Lv.${snap.homeLevels}) · 成长(Lv.${snap.growth.level})</small>
+      </div>
+      <div class="sub-note" id="da-curriculum-scope" style="margin-top:4px">📘 教材范围：${escapeHtml(snap.activeCourseSummary)}${snap.campaign ? ` · 章节通关 ${snap.campaign.clearedCount}/${snap.campaign.totalStages}` : ''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${phasePills}</div>
+      ${bodyHtml}
+    `;
+
+    host.querySelector('#btn-da-start')?.addEventListener('click', () => {
+      daCurrentQuestion = DA.drawPhaseQuestion(storage, activePhase.id, { recentIds: daRecentIds });
+      daQuestionOpenedAt = Date.now();
+      if (daCurrentQuestion?.id) daRecentIds.push(daCurrentQuestion.id);
+      renderDailyAdventureCard();
+    });
+
+    host.querySelectorAll('[data-da-opt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!daCurrentQuestion) return;
+        const res = DA.recordPhaseAnswer(storage, activePhase.id, daCurrentQuestion, Number(btn.dataset.daOpt), {
+          responseMs: Math.max(300, Date.now() - daQuestionOpenedAt)
+        });
+        if (window.PlayLearnAudio) window.PlayLearnAudio.play(res.correct ? 'correct' : 'wrong');
+        if (res.phaseDone) {
+          daCurrentQuestion = null;
+          window.PlayLearnUI?.showToast?.(`✅ 完成「${activePhase.title}」，进入下一阶段！`, { type: 'reward' });
+        } else {
+          daCurrentQuestion = DA.drawPhaseQuestion(storage, activePhase.id, { recentIds: daRecentIds });
+          daQuestionOpenedAt = Date.now();
+          if (daCurrentQuestion?.id) daRecentIds.push(daCurrentQuestion.id);
+        }
+        refreshHallStrip();
+        renderDailyAdventureCard();
+      });
+    });
+
+    host.querySelector('#btn-da-claim-reward')?.addEventListener('click', () => {
+      const res = DA.completeRewardAndWrapUp(storage);
+      if (res.ok) {
+        window.PlayLearnUI?.celebrateReward?.('🌟 每日 15 分钟学习冒险圆满完成！', '+45 金币 · +35 精灵经验 · 请护眼休息');
+        refreshHallStrip();
+        renderDailyAdventureCard();
+      }
+    });
+  }
+
+  // V12.0 版本检测与一键更新（严格保留所有档案）
+  const checkUpdateBtn = document.getElementById('btn-check-update');
+  const applyUpdateBtn = document.getElementById('btn-apply-update');
+  const updaterStatusEl = document.getElementById('updater-status-text');
+  if (checkUpdateBtn && window.PlayLearnUpdater) {
+    checkUpdateBtn.addEventListener('click', async () => {
+      if (updaterStatusEl) updaterStatusEl.textContent = '正在检测版本…';
+      const res = await window.PlayLearnUpdater.checkForUpdate({ url: 'version.json' });
+      if (updaterStatusEl) {
+        updaterStatusEl.textContent = res.ok
+          ? (res.hasUpdate
+            ? `✨ 发现新版本 v${res.latestVersion}（当前 v${res.currentVersion}），可点击一键更新且保留全部档案！`
+            : `✅ 已是最新版本 v${res.currentVersion}（全部档案安全保存在本机）`)
+          : res.error;
+      }
+    });
+  }
+  if (applyUpdateBtn && window.PlayLearnUpdater) {
+    applyUpdateBtn.addEventListener('click', async () => {
+      if (updaterStatusEl) updaterStatusEl.textContent = '正在检测新版本并安全安装离线缓存（保留现有缓存与全部档案）…';
+      const res = await window.PlayLearnUpdater.applyUpdatePreservingProfiles({ autoReload: false });
+      if (updaterStatusEl) {
+        if (res.ok && res.updated) {
+          updaterStatusEl.textContent = res.message || `✅ 新版本 v${res.latestVersion} 已就绪（完整保留 ${res.preservedProfileKeys} 项档案），即将刷新！`;
+        } else if (res.ok && res.status === 'up-to-date') {
+          updaterStatusEl.textContent = res.message || `✅ 当前已是最新版本 v${res.currentVersion}，已保留本地缓存与全部档案。`;
+        } else {
+          updaterStatusEl.textContent = `⚠️ ${res.error || '更新未执行，已保留本地离线缓存与全部档案。'}`;
+        }
+      }
+      if (res.ok && res.updated && res.shouldReload) {
+        setTimeout(() => window.location.reload(), 400);
+      }
+    });
+  }
+
   hydrateIcons();
   switchConsoleTab((location.hash || '').replace('#', '') || 'home');
   renderProfileButton();
   renderGradeBar();
   refreshHallStrip();
+  renderDailyAdventureCard();
 
   // V4.9：跨设备自动同步应用远端存档后，实时刷新大厅学情、成长与备份摘要
   window.addEventListener('playlearn:sync-applied', () => {
     renderProfileButton();
     renderGradeBar();
     refreshHallStrip();
+    renderDailyAdventureCard();
     if (backupDialog && backupDialog.open) refreshBackupSummary();
     if (parentDialog && parentDialog.open) renderParentCenter();
   });

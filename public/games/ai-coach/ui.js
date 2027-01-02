@@ -10,9 +10,20 @@
 
   function render() {
     const st = engine.getState();
-    document.getElementById('coach-mode-badge').textContent = st.aiConfigured
-      ? `🤖 已连接家长中心大模型（离线自动回退本地教练） · 已完成引导讲题 ${st.socraticSessions} 次`
-      : `🛡️ 本地智能教练模式（未配置大模型也能完整规划与分步讲题） · 已完成引导讲题 ${st.socraticSessions} 次`;
+    const badgeEl = document.getElementById('coach-mode-badge');
+    badgeEl.innerHTML = `
+      <div>${st.aiConfigured
+        ? `🤖 已配置大模型 · ${st.parentAiConsent ? '家长已授权脱敏联网讲解' : '默认离线隐私模式（未勾选授权不联网）'} · 已完成引导 ${st.socraticSessions} 次`
+        : `🛡️ 100% 离线私人老师模式（无配置也能错因分析、分步引导与个性化讲解） · 已完成引导 ${st.socraticSessions} 次`}</div>
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;cursor:pointer">
+        <input type="checkbox" id="coach-consent-toggle" ${st.parentAiConsent ? 'checked' : ''}>
+        <span>家长同意：仅在已配置模型时发送脱敏题干与学科统计（绝不上传姓名、照片、录音或 API Key）</span>
+      </label>
+    `;
+    document.getElementById('coach-consent-toggle')?.addEventListener('change', e => {
+      engine.setParentAiConsent(e.target.checked);
+      render();
+    });
 
     document.getElementById('plan-headline').textContent = st.plan.headline;
     const stepsEl = document.getElementById('plan-steps');
@@ -71,15 +82,24 @@
       return;
     }
     const q = tutor.question;
+    const diag = tutor.diagnosis;
     box.innerHTML = `
       <div style="border-top:2px dashed #c9d9f5;padding-top:12px">
         <strong style="font-size:16px">📌 当前讲题：${esc(q.prompt)}</strong>
+        ${diag ? `
+          <div class="socratic-step" style="background:#fff7ed;border-color:#fb923c;margin-top:8px">
+            <div>🔎 错因智能诊断：<strong>${esc(diag.category)}</strong>${diag.recentRate !== null ? `（该知识点近 10 次首答 ${diag.recentRate}%）` : ''}</div>
+            <div style="font-weight:600;margin-top:4px">${esc(diag.cause)}</div>
+            <div style="font-size:12px;color:#9a3412;margin-top:4px">💡 破题口诀：${esc(diag.tip)}</div>
+          </div>
+        ` : ''}
         ${tutor.steps.filter(s => s.stage <= tutor.revealedStage).map(s => `
           <div class="socratic-step${s.stage === 4 ? ' is-final' : ''}">
             <div>${esc(s.title)}</div>
             <div style="font-weight:600;margin-top:4px">${esc(s.content)}</div>
           </div>
         `).join('')}
+        ${tutor.answered && tutor.personalizedExplain ? `<div class="socratic-step" style="background:#eef2ff;border-color:#6366f1">${esc(tutor.personalizedExplain)}</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           ${tutor.revealedStage < 3 ? `<button type="button" class="pill-btn gold" id="btn-next-hint">👉 看下一步启发提示 (${tutor.revealedStage}/3)</button>` : ''}
         </div>
@@ -113,7 +133,7 @@
       ev.preventDefault();
       const val = document.getElementById('tutor-ask-input').value.trim();
       if (!val) return;
-      await engine.askTutorFollowUp(val);
+      await engine.askTutorFollowUp(val, { requireConsent: true });
       render();
     });
   }
@@ -122,7 +142,7 @@
     const btn = document.getElementById('btn-refresh-plan');
     btn.disabled = true;
     btn.textContent = '⏳ 正在分析学情…';
-    await engine.generateDailyPlan({ useAi: true });
+    await engine.generateDailyPlan({ useAi: Boolean(engine.getState().parentAiConsent) });
     btn.disabled = false;
     btn.textContent = '✨ 重新生成今日计划';
     render();

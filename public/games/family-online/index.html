@@ -43,8 +43,13 @@
       <div class="field-row">
         <input id="host-name" type="text" value="小队长" maxlength="12" placeholder="你的昵称">
         <select id="host-mode" aria-label="对战模式">
-          <option value="buzzer">⚡ 多人抢答模式</option>
+          <option value="parent-dungeon">🐉 亲子双角色副本（破盾 + 合击大招）</option>
           <option value="coop">🛡️ 全家合作闯关打 Boss</option>
+          <option value="buzzer">⚡ 多人抢答模式</option>
+        </select>
+        <select id="host-role" aria-label="房主角色">
+          <option value="child">🧒 孩子主攻</option>
+          <option value="parent">👪 家长辅助破盾</option>
         </select>
         <select id="host-subject" aria-label="学科">
           <option value="all">全科混合</option>
@@ -63,6 +68,10 @@
       <strong>📱 加入家庭房间（手机 / 另一台 iPad）</strong>
       <div class="field-row">
         <input id="join-name" type="text" value="爸爸妈妈" maxlength="12" placeholder="你的昵称">
+        <select id="join-role" aria-label="队员角色">
+          <option value="parent">👪 家长辅助破盾</option>
+          <option value="child">🧒 孩子主攻</option>
+        </select>
         <input id="join-code" type="text" maxlength="8" placeholder="输入 6 位房间码" style="text-transform:uppercase;width:150px">
       </div>
       <div style="margin-top:10px">
@@ -72,6 +81,7 @@
   </section>
 
   <section class="card" id="room-stage" hidden></section>
+  <section class="card" id="family-quests-stage" style="margin-top:12px" hidden></section>
 </main>
 
 <script src="../../shared/profile.js"></script>

@@ -10,7 +10,10 @@
   if (!Engine || !Data) return;
   if (UI && UI.trackCurrentGame) UI.trackCurrentGame('knowledge-racing', '知识赛车', 'games/knowledge-racing/');
 
-  const game = new Engine(storage);
+  const currLaunch = window.PlayLearnCurriculum
+    ? window.PlayLearnCurriculum.resolveCurriculumLaunch(storage, window.location.search, 'knowledge-racing')
+    : { active: false };
+  const game = new Engine(storage, { curriculumLaunch: currLaunch.active ? currLaunch : null });
   let selectedMode = 'ai';
   let selectedTrackId = 'forest';
   let rafId = null;
@@ -251,6 +254,62 @@
       }
     }
 
+    // Draw item boxes & shortcuts ahead
+    for (const box of race.itemBoxes || []) {
+      const rel = box.pos - focusRacer.pos;
+      if (!box.takenBy[focusRacer.id] && rel > 4 && rel < 135) {
+        const f = 1 - rel / 135;
+        const sy = horizonY + Math.pow(f, 1.55) * roadBottomH;
+        const curveShift = game.getTrackCurveAt(box.pos) * (1 - f) * vw * 0.26;
+        const halfW = vw * (0.06 + f * 0.36);
+        const cx = x0 + vw * 0.5 + curveShift - focusRacer.lane * f * vw * 0.18 + box.lane * halfW * 0.82;
+        const sz = 10 + f * 20;
+        ctx.fillStyle = '#ffce53';
+        ctx.strokeStyle = '#202b4c';
+        ctx.lineWidth = 2;
+        ctx.fillRect(cx - sz / 2, sy - sz, sz, sz);
+        ctx.strokeRect(cx - sz / 2, sy - sz, sz, sz);
+      }
+    }
+    for (const sc of race.shortcuts || []) {
+      const rel = sc.pos - focusRacer.pos;
+      if (!sc.usedBy[focusRacer.id] && rel > 4 && rel < 135) {
+        const f = 1 - rel / 135;
+        const sy = horizonY + Math.pow(f, 1.55) * roadBottomH;
+        const curveShift = game.getTrackCurveAt(sc.pos) * (1 - f) * vw * 0.26;
+        const halfW = vw * (0.06 + f * 0.36);
+        const cx = x0 + vw * 0.5 + curveShift - focusRacer.lane * f * vw * 0.18 + sc.lane * halfW * 0.92;
+        const sz = 12 + f * 22;
+        ctx.fillStyle = 'rgba(127,228,205,0.85)';
+        ctx.beginPath();
+        ctx.arc(cx, sy - sz * 0.6, sz * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    // Ghost car in ghost / solo mode
+    if (race.ghostState && focusRacer.id === 'p1') {
+      const rel = race.ghostState.pos - focusRacer.pos;
+      if (rel > -10 && rel < 135) {
+        const f = Math.max(0.05, Math.min(0.95, 1 - rel / 135));
+        const sy = horizonY + Math.pow(f, 1.55) * roadBottomH;
+        const curveShift = game.getTrackCurveAt(race.ghostState.pos) * (1 - f) * vw * 0.26;
+        const halfW = vw * (0.06 + f * 0.36);
+        const cx = x0 + vw * 0.5 + curveShift - focusRacer.lane * f * vw * 0.18 + race.ghostState.lane * halfW * 0.82;
+        const cw = 18 + f * 38;
+        const ch = 12 + f * 22;
+        ctx.save();
+        ctx.globalAlpha = 0.48;
+        ctx.fillStyle = '#a5f3fc';
+        ctx.strokeStyle = '#0ea5e9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - cw / 2, sy - ch, cw, ch, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     // Draw other racers ahead
     for (const other of race.racers) {
       if (other.id === focusRacer.id) continue;
@@ -369,8 +428,21 @@
     });
     document.getElementById('race-speed-pill').textContent = `速度 ${Math.round(p1.speed * 1.4)} km/h`;
     document.getElementById('race-dur-pill').textContent = `耐久 ${Math.round(p1.durability)}%`;
-    document.getElementById('race-streak-pill').textContent = `🔥 ${p1.streak} 连对`;
+    const ghostNote = game.race.ghostState
+      ? ` · 👻${game.race.ghostState.deltaMeters >= 0 ? '领先' : '落后'}${Math.abs(game.race.ghostState.deltaMeters)}m`
+      : '';
+    document.getElementById('race-streak-pill').textContent = `🔥 ${p1.streak} 连对${ghostNote}`;
     document.getElementById('race-log').textContent = game.race.log;
+    const useBtn = document.getElementById('btn-use-item');
+    if (useBtn) {
+      if (p1.heldItem) {
+        useBtn.disabled = false;
+        useBtn.textContent = `🎒 释放：${p1.heldItem.icon} ${p1.heldItem.name}`;
+      } else {
+        useBtn.disabled = true;
+        useBtn.textContent = '🎒 释放赛道道具（空）';
+      }
+    }
   }
 
   function applyInputs() {
@@ -415,7 +487,8 @@
     if (UI) UI.celebrateReward(res.won ? '🏆 知识赛车夺冠！' : `🏁 第 ${res.p1Rank} 名完赛！`, `+${res.coinsEarned} 学习金币`);
     document.getElementById('finish-title').textContent = res.won ? '🏆 冠军冲线！' : `🏁 完赛 · 第 ${res.p1Rank} 名`;
     document.getElementById('finish-summary').textContent =
-      `用时 ${res.finishTime} 秒 · 获得 🪙+${res.coinsEarned} 金币${res.firstClearBonus ? '（含首通赛道大礼！）' : ''}`;
+      `用时 ${res.finishTime} 秒 · 捷径 ${res.shortcuts || 0} 次 · 获得 🪙+${res.coinsEarned} 金币${res.beatGhost ? ' · 👻 刷新幽灵纪录！' : ''}${res.firstClearBonus ? '（含首通赛道大礼！）' : ''}`;
+    window.PlayLearnShell?.clearCheckpoint?.();
     document.getElementById('finish-standings').innerHTML = res.standings.map(s =>
       `<div class="standing-row"><span>#${s.rank} ${escapeHtml(s.name)}</span><span>${s.finishTime ? s.finishTime + 's' : s.pos + 'm'}</span></div>`
     ).join('');
@@ -473,7 +546,13 @@
   document.getElementById('math-opts').addEventListener('click', e => {
     const btn = e.target.closest('[data-math-idx]');
     if (!btn || !game.race || game.race.finished) return;
+    const curQ = game.currentMathQuiz;
     const res = game.answerMathBoost(Number(btn.dataset.mathIdx), 'p1');
+    const runner = window.PlayLearnCurriculumRunner?.getActiveSession?.();
+    if (runner && curQ?.fromCurriculum) {
+      runner.recordQuestionAttempt(curQ, res.correct, { recordToProfile: false });
+      if (typeof runner._render === 'function') runner._render();
+    }
     if (res.correct) {
       if (Audio) Audio.play(res.streakSprint ? 'boost' : 'correct');
       if (res.streakSprint && UI) UI.showToast(`🔥 ${res.streak} 连对超级冲刺！`, { type: 'reward', icon: '⚡' });
@@ -559,6 +638,54 @@
     btn.addEventListener('pointerup', release);
     btn.addEventListener('pointercancel', release);
   });
+
+  document.getElementById('btn-use-item')?.addEventListener('click', () => {
+    const res = game.useHeldItem('p1');
+    if (res.ok) {
+      Audio?.play?.('boost');
+      UI?.triggerHitFeedback?.({ target: canvas, text: `${res.item.icon} ${res.item.name}!`, color: '#f59e0b' });
+      window.PlayLearnShell?.saveCheckpoint?.('item');
+    }
+  });
+
+  window.PlayLearnShell?.setHandlers?.({
+    getCheckpoint() {
+      if (!game.race || game.race.finished) return { clear: true };
+      const snap = game.exportSnapshot();
+      if (!snap) return null;
+      const p1 = game.race.racers[0];
+      return {
+        active: true,
+        runId: game.race.runId,
+        href: 'games/knowledge-racing/?resume=1',
+        summary: `${game.race.track.name} · ${Math.round((p1.pos / game.race.track.length) * 100)}% · 耐久 ${Math.round(p1.durability)}%`,
+        snapshot: snap
+      };
+    },
+    onPauseChange(open) {
+      pausedForAction = Boolean(open);
+    }
+  });
+
+  const savedRaceCp = Profile && typeof Profile.getCheckpoint === 'function'
+    ? Profile.getCheckpoint(storage, 'knowledge-racing')
+    : null;
+  const canRestoreRaceCp = savedRaceCp && savedRaceCp.kind === 'snapshot' && savedRaceCp.snapshot
+    && new URLSearchParams(location.search).get('resume') === '1'
+    && (currLaunch.active
+      ? savedRaceCp.snapshot.curriculumStats?.chapterKey === currLaunch.chapterKey
+      : !savedRaceCp.snapshot.curriculumStats);
+  if (canRestoreRaceCp) {
+    if (game.restoreSnapshot(savedRaceCp.snapshot).ok) {
+      lobbyView.hidden = true;
+      raceView.hidden = false;
+      document.getElementById('p2-controls').hidden = game.race.mode !== 'split';
+      document.getElementById('race-track-pill').textContent = game.race.track.name;
+      renderMathQuiz();
+      UI?.showToast?.('⏯️ 已恢复上次赛车赛道位置与状态', { duration: 2200 });
+      rafId = requestAnimationFrame(loop);
+    }
+  }
 
   renderLobby();
 })();

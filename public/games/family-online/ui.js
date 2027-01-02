@@ -61,16 +61,17 @@
     } else if (room.status === 'playing' && room.currentRound) {
       const cr = room.currentRound;
       const alreadyAnswered = (cr.answeredPlayers || []).includes(client.playerId);
-      const bossBar = room.mode === 'coop'
+      const isCoopBoss = room.mode === 'coop' || room.mode === 'parent-dungeon';
+      const bossBar = isCoopBoss
         ? `<div style="margin:8px 0">
-             <strong>🐉 知识大 Boss HP：${room.bossHp} / ${room.bossMaxHp} · 🛡️ 团队护盾：${room.teamShield}</strong>
+             <strong>🐉 ${room.mode === 'parent-dungeon' ? `亲子副本首领（第 ${room.bossPhase || 1} 阶段）` : '知识大 Boss'} HP：${room.bossHp} / ${room.bossMaxHp}${room.bossShield ? ` · 🔰 首领护盾 ${room.bossShield}` : ''} · 🛡️ 团队护盾：${room.teamShield}${room.comboStrikes ? ` · ⚡ 合击 ×${room.comboStrikes}` : ''}</strong>
              <div class="hp-bar"><div class="hp-fill" style="width:${Math.round((room.bossHp / Math.max(1, room.bossMaxHp)) * 100)}%"></div></div>
            </div>`
         : '';
       bodyHtml = `
         ${bossBar}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <strong>第 ${cr.index + 1} / ${cr.total} 题 · ${room.mode === 'coop' ? '🛡️ 合作闯关' : '⚡ 极速抢答'}</strong>
+          <strong>第 ${cr.index + 1} / ${cr.total} 题 · ${room.mode === 'parent-dungeon' ? '🐉 亲子双角色副本' : (room.mode === 'coop' ? '🛡️ 合作闯关' : '⚡ 极速抢答')}</strong>
           ${isHost && (cr.explain || cr.solvedBy) ? `<button type="button" class="pill-btn gold" id="btn-next-round">下一题 →</button>` : ''}
         </div>
         <h3 style="margin:10px 0">${esc(cr.question.prompt)}</h3>
@@ -123,8 +124,46 @@
       btn.addEventListener('click', async () => {
         const res = await client.submitAnswer(Number(btn.dataset.ans));
         if (Audio && res.ok) Audio.play(res.correct ? 'correct' : 'wrong');
+        refreshFamilyQuests();
       });
     });
+    refreshFamilyQuests();
+  }
+
+  async function refreshFamilyQuests() {
+    const host = document.getElementById('family-quests-stage');
+    if (!host || !client.serverUrl) return;
+    try {
+      const res = await client.fetchFamilyQuests();
+      if (!res || !res.ok || !Array.isArray(res.quests)) return;
+      host.hidden = false;
+      host.innerHTML = `
+        <strong>🤝 局域网家庭共同任务（全家联机实时共享进度）</strong>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px">
+          ${res.quests.map(q => `
+            <div class="player-card" style="text-align:left">
+              <strong>${q.icon} ${esc(q.title)}</strong>
+              <div style="font-size:12px;color:#5a6585;margin:4px 0">进度 ${q.current}/${q.target} · 奖励 +${q.rewardCoins} 金币</div>
+              <button type="button" class="pill-btn gold" data-claim-fq="${q.id}" ${q.current >= q.target && !q.claimed ? '' : 'disabled'}>
+                ${q.claimed ? '✅ 全家已领奖' : (q.current >= q.target ? '🎁 领取全家奖励' : '协力推进中…')}
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      host.querySelectorAll('[data-claim-fq]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const r = await client.claimFamilyQuest(btn.dataset.claimFq);
+          if (r.ok) {
+            Audio?.play?.('victory');
+            setStatus(`🎉 家庭共同任务奖励已发放：+${r.rewardCoins} 学习金币！`, false);
+          } else {
+            setStatus(r.error || '领取失败', true);
+          }
+          refreshFamilyQuests();
+        });
+      });
+    } catch (_) {}
   }
 
   document.getElementById('btn-test-hub').addEventListener('click', async () => {
@@ -138,6 +177,7 @@
     const res = await client.createRoom({
       playerName: document.getElementById('host-name').value,
       mode: document.getElementById('host-mode').value,
+      role: document.getElementById('host-role')?.value || 'child',
       subject: document.getElementById('host-subject').value
     });
     if (!res.ok) setStatus(res.error, true);
@@ -148,7 +188,8 @@
     client.setServerUrl(hubInput.value);
     const res = await client.joinRoom({
       roomCode: document.getElementById('join-code').value,
-      playerName: document.getElementById('join-name').value
+      playerName: document.getElementById('join-name').value,
+      role: document.getElementById('join-role')?.value || 'parent'
     });
     if (!res.ok) setStatus(res.error, true);
     else setStatus(`✅ 已加入房间 ${res.roomCode}！`, false);

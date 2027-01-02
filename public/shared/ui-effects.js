@@ -224,6 +224,54 @@
     initPageTransitions();
   }
 
+  function shakeElement(el, intensity) {
+    if (typeof document === 'undefined' || !el || isReducedMotion()) return;
+    const amp = Math.max(2, Math.min(10, Number(intensity) || 5));
+    try {
+      el.animate(
+        [
+          { transform: 'translate3d(0,0,0)' },
+          { transform: `translate3d(-${amp}px, ${Math.round(amp * 0.5)}px, 0)` },
+          { transform: `translate3d(${amp}px, -${Math.round(amp * 0.5)}px, 0)` },
+          { transform: `translate3d(-${Math.round(amp * 0.5)}px, 0, 0)` },
+          { transform: 'translate3d(0,0,0)' }
+        ],
+        { duration: 220, easing: 'ease-out' }
+      );
+    } catch (_) {}
+  }
+
+  function spawnFloatingText(anchorEl, text, options) {
+    if (typeof document === 'undefined' || !anchorEl || !text || isReducedMotion()) return;
+    const opts = options || {};
+    const rect = anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
+    if (!rect || rect.width === 0) return;
+    const node = document.createElement('span');
+    node.textContent = String(text);
+    node.setAttribute('aria-hidden', 'true');
+    node.style.cssText =
+      'position:fixed;z-index:9999;pointer-events:none;font-weight:900;font-size:15px;' +
+      `color:${opts.color || '#ffbe2e'};text-shadow:0 2px 6px rgba(15,23,42,.55);` +
+      `left:${Math.round(rect.left + rect.width * (opts.rx ?? 0.5))}px;` +
+      `top:${Math.round(rect.top + rect.height * (opts.ry ?? 0.35))}px;` +
+      'transform:translate(-50%,-50%);transition:transform .55s ease-out,opacity .55s ease-out;opacity:1;';
+    document.body.appendChild(node);
+    requestAnimationFrame(() => {
+      node.style.transform = 'translate(-50%,-150%) scale(1.08)';
+      node.style.opacity = '0';
+    });
+    setTimeout(() => { if (node.parentNode) node.parentNode.removeChild(node); }, 600);
+  }
+
+  function triggerHitFeedback(opts) {
+    const o = opts || {};
+    if (o.target && o.shake !== false) shakeElement(o.target, o.intensity || 4);
+    if (o.target && o.text) spawnFloatingText(o.target, o.text, { color: o.color, rx: o.rx, ry: o.ry });
+    if (typeof window !== 'undefined' && window.PlayLearnAudio && o.sound) {
+      window.PlayLearnAudio.play(o.sound);
+    }
+  }
+
   return {
     REDUCED_MOTION_KEY,
     isReducedMotion,
@@ -234,6 +282,9 @@
     burstConfetti,
     celebrateReward,
     trackCurrentGame,
-    showNavLoading
+    showNavLoading,
+    shakeElement,
+    spawnFloatingText,
+    triggerHitFeedback
   };
 });

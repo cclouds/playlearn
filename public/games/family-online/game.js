@@ -76,13 +76,13 @@
       }
     }
 
-    async createRoom({ playerName, avatar = '🧢', mode = 'buzzer', subject = 'all' } = {}) {
+    async createRoom({ playerName, avatar = '🧢', mode = 'buzzer', subject = 'all', role = 'child' } = {}) {
       if (!this.serverUrl) return { ok: false, error: '请先填写家庭联机服务地址' };
       try {
         const resp = await this.fetchImpl(`${this.serverUrl}/api/rooms`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playerName, avatar, mode, subject })
+          body: JSON.stringify({ playerName, avatar, mode, subject, role })
         });
         const json = await resp.json();
         if (!resp.ok || !json.ok) return { ok: false, error: json.error || `HTTP ${resp.status}` };
@@ -97,7 +97,7 @@
       }
     }
 
-    async joinRoom({ roomCode, playerName, avatar = '🐼' } = {}) {
+    async joinRoom({ roomCode, playerName, avatar = '🐼', role = 'parent' } = {}) {
       if (!this.serverUrl) return { ok: false, error: '请先填写家庭联机服务地址' };
       const code = String(roomCode || '').trim().toUpperCase();
       if (!code) return { ok: false, error: '请输入 6 位房间码或扫描二维码' };
@@ -105,7 +105,7 @@
         const resp = await this.fetchImpl(`${this.serverUrl}/api/rooms/${encodeURIComponent(code)}/join`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playerName, avatar })
+          body: JSON.stringify({ playerName, avatar, role })
         });
         const json = await resp.json();
         if (!resp.ok || !json.ok) return { ok: false, error: json.error || `HTTP ${resp.status}` };
@@ -177,6 +177,37 @@
         return this.room;
       }
       return null;
+    }
+
+    async fetchFamilyQuests() {
+      if (!this.serverUrl) return { ok: false, error: '未配置服务地址' };
+      const qs = this.roomCode ? `?room=${encodeURIComponent(this.roomCode)}` : '';
+      const resp = await this.fetchImpl(`${this.serverUrl}/api/family/quests${qs}`);
+      return resp.json();
+    }
+
+    async contributeFamilyQuest(questId, memberName, delta = 1) {
+      if (!this.serverUrl) return { ok: false, error: '未配置服务地址' };
+      const resp = await this.fetchImpl(`${this.serverUrl}/api/family/quests/contribute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomCode: this.roomCode, questId, memberName, delta })
+      });
+      return resp.json();
+    }
+
+    async claimFamilyQuest(questId) {
+      if (!this.serverUrl) return { ok: false, error: '未配置服务地址' };
+      const resp = await this.fetchImpl(`${this.serverUrl}/api/family/quests/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomCode: this.roomCode, questId })
+      });
+      const json = await resp.json();
+      if (resp.ok && json.ok && json.rewardCoins) {
+        Profile.grantIslandCoins(this.storage, json.rewardCoins, `lan-fquest:${this.roomCode}:${questId}`);
+      }
+      return json;
     }
 
     recordFinish(room) {

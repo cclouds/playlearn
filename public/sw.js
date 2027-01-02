@@ -1,9 +1,10 @@
 /* PlayLearn · 离线缓存 Service Worker（网络优先 + 作用域内预缓存导航离线回退） */
 const CACHE_PREFIX = 'playlearn-cache-';
-const CACHE_NAME = `${CACHE_PREFIX}v11.0`;
+const CACHE_NAME = `${CACHE_PREFIX}v12.0`;
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './version.json',
   './hall.css',
   './hall.js', './shared/world.js',
   './study/', './study/index.html', './study/app.js', './study/core.js', './study/style.css', './study/ink.js', './study/workshop.js',
@@ -66,6 +67,11 @@ const PRECACHE_ASSETS = [
   './shared/polish-runtime.js',
   './shared/questions.js',
   './shared/profile.js',
+  './shared/curriculum.js',
+  './shared/curriculum-runner.js',
+  './shared/mistake-dungeon.js',
+  './shared/daily-adventure.js',
+  './shared/updater.js',
   './shared/ai-engine.js',
   './shared/backup.js',
   './shared/audio.js',
@@ -370,6 +376,10 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
   if (event.data === 'study-assets' && event.ports[0]) {
     event.ports[0].postMessage({
       name: CACHE_NAME,

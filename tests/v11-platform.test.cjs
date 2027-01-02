@@ -286,7 +286,7 @@ test('V11.0: Multi-factor recommender responds to device mode, grade, interests,
 
 test('V10.1–V11.0: SW v11.0 precaches all new shared scripts and center pages', () => {
   const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.js'), 'utf8');
-  assert.ok(sw.includes("v11.0"));
+  assert.ok(sw.includes("v12.0"));
   for (const asset of [
     './shared/device-mode.js',
     './shared/perf.js',

@@ -173,6 +173,18 @@ function dashboard() {
   block(
     `<small>游戏巩固 · 建议 3 分钟</small><h2>知识流星雨 · ${subjects[c.subject]}</h2><p>${c.enabled ? '按选定的课堂范围抽题' : '采用日常游戏题库，可在教材进度中开启同步。'}</p><a class="go" href="../games/meteor-quiz/?subject=${c.subject}">进入游戏 →</a>`,
   );
+  if (window.PlayLearnMistakeDungeon) {
+    const dueWrong = P.getDueWrongPool(S);
+    const allWrong = P.getWrongPool(S);
+    const mdBox = block(
+      `<small>V11.4 · 错题变关卡</small><h2>错题变式闯关（到期 ${dueWrong.length} / 全部 ${allWrong.length}）</h2><p>把错题自动变成「原题拆解 → 2 道同类变式 → 掌握度验证首领关」，首答真实入档，按间隔复习推进掌握度。</p>`,
+    );
+    if (allWrong.length) {
+      button(mdBox, '⚔️ 开始错题变关卡', () => launchMistakeDungeon(), 'primary');
+    } else {
+      mdBox.insertAdjacentHTML('beforeend', '<p><small>当前错题本为空，做错任意题目后即可在此自动生成变式关卡！</small></p>');
+    }
+  }
   const advise = block(
     '<h2>学习管家</h2><p>本地计划按到期错题、前置知识和本单元的薄弱点安排。可选用已配置的 AI 分配 15 分钟，仅发送以上学习主题和统计。</p><div class="reply"></div>',
   );
@@ -182,6 +194,60 @@ function dashboard() {
       '分配15分钟小学学习时间，只用提供的计划，简洁回答：' + steps.map((s) => s.title + s.why).join('，'),
     ),
   );
+}
+function launchMistakeDungeon(wrongId) {
+  const MD = window.PlayLearnMistakeDungeon;
+  if (!MD) return toast('错题变关卡模块未加载');
+  const built = MD.buildMistakeLevel(S, { wrongId });
+  if (!built.ok) return toast(built.reason || '当前没有错题');
+  const session = built.session;
+  function renderStage() {
+    const st = session.stages[session.currentStageIndex];
+    const qStart = Date.now();
+    title('⚔️ 错题变关卡', `原题知识点：${esc(session.wrongItem.tag)} · 阶段 ${session.currentStageIndex + 1}/${session.stages.length} · ${esc(st.badge)}`);
+    const card = block(
+      `<small>${esc(st.title)} ${session.isDue ? '· 已到期可推进复习' : '· 未到期巩固不跳级'}</small><h2>${esc(st.question.prompt)}</h2><div class="choices"></div><p class="reply"></p>`,
+    );
+    const choicesEl = card.querySelector('.choices');
+    const replyEl = card.querySelector('.reply');
+    let hintUsed = false;
+    if (st.allowHint && st.question.hints?.length) {
+      button(card, '💡 看思路提示', () => {
+        hintUsed = true;
+        replyEl.textContent = '提示：' + st.question.hints[0];
+      });
+    }
+    st.question.options.forEach((opt, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = opt;
+      b.onclick = () => {
+        const res = MD.submitMistakeStageAnswer(S, session, idx, {
+          usedHint: hintUsed,
+          responseMs: Date.now() - qStart,
+        });
+        if (!res.ok) return;
+        if (!res.correct) {
+          replyEl.textContent = '再想想：' + (res.explain || '注意核对计算或关键词');
+          return;
+        }
+        if (res.completed) {
+          title('🏆 错题变关卡结算', res.masteryVerified ? '独立通过同类变式与掌握度验证首领关！' : '已练完本轮变式，下次独立首答通过即可推进掌握度。');
+          const summary = block(
+            `<p>掌握度验证：<strong>${res.masteryVerified ? '✅ 已通过' : '🔄 需继续巩固'}</strong></p>` +
+            `<p>间隔复习状态：${esc(res.srsResult?.type === 'mastered' ? '已彻底掌握并移出错题本！' : (res.srsResult?.type === 'advanced' ? `已推进至第 ${res.srsResult.stage} 阶（${res.srsResult.intervalDays} 天后复习）` : (res.srsResult?.type === 'early-practice' ? '未到期提前巩固（保持当前周期不跳级）' : '保持在复习队列中')))}</p>` +
+            `<p>奖励：+${res.reward?.coins || 0} 金币 · +${res.reward?.xp || 0} 经验</p>`,
+          );
+          button(summary, '返回今日计划', () => render(), 'primary');
+          return;
+        }
+        renderStage();
+      };
+      choicesEl.append(b);
+    });
+    button(card, '退出关卡', () => render());
+  }
+  renderStage();
 }
 function courseEditor() {
   const c = course(),
@@ -236,6 +302,39 @@ function courseEditor() {
       }),
     'primary',
   );
+  if (window.PlayLearnCurriculum) {
+    const Curr = window.PlayLearnCurriculum;
+    const presetBox = block('<h2>🚀 三年级上册教材章节一键直达（自动生成游戏关卡 & 章节首领）</h2><p>勾选并启用后，对应游戏将严格遵循所选章节范围出题并结算首领进度。</p>');
+    const g3Chapters = Curr.FEATURED_CHAPTERS.filter(ch => ch.grade === '三年级' && ch.term === '上册');
+    g3Chapters.forEach(ch => {
+      button(presetBox, `${ch.boss.emoji} ${ch.unit}（${ch.tags.join(' / ')}）`, () => {
+        if (!parent()) return;
+        const res = Curr.applyChapterPreset(S, ch.id, $('#book').value.trim() || '人教版');
+        if (res.ok) {
+          toast(`已切换至「${ch.unit}」并生成 4 个游戏关卡与首领战！`);
+          render();
+        }
+      });
+    });
+
+    const campaign = Curr.buildChapterCampaign(S);
+    const campBox = block(
+      `<small>当前章节战役 · 进度 ${campaign.clearedCount}/${campaign.totalStages} (${campaign.completionPct}%)</small>` +
+      `<h2>${esc(campaign.chapter.unit)} · 首领 ${esc(campaign.boss.emoji + ' ' + campaign.boss.name)}</h2>` +
+      `<p>${esc(campaign.boss.desc)}</p>` +
+      `<div class="curriculum-stages">${campaign.stages.map(st =>
+        `<div style="padding:8px 0;border-bottom:1px solid #e6e0d0;display:flex;justify-content:space-between;align-items:center;gap:8px">` +
+        `<span><strong>${esc(st.title)}</strong> <small>(${st.cleared ? `✅ 已通关${st.bestAccuracy ? ` · 最佳 ${st.bestAccuracy}%` : ''}` : `待挑战 · 需首答 ${st.targetCorrect} 题 ≥${st.minAccuracy}%`} · 奖励 +${st.rewardCoins}币 +${st.rewardXp}XP)</small></span>` +
+        `<a class="go" data-curr-stage="${esc(st.stageKey)}" href="../${esc(st.href)}">${st.isBoss ? '挑战首领 →' : '进游戏闯关 →'}</a>` +
+        `</div>`
+      ).join('')}</div>`,
+    );
+    button(campBox, `⚔️ 站内直接挑战章节首领：${campaign.boss.name}`, () => {
+      const qs = Curr.getCourseQuestionPool(campaign.course, { level: P.getAdaptiveDifficulty(S, campaign.course.subject).level }).slice(0, 5);
+      if (!qs.length) return toast('当前章节暂无题目');
+      start(qs, `章节首领战 · ${campaign.boss.name}`);
+    }, 'primary');
+  }
   resourcePanel();
   if (saved.length) {
     const b = block('<h2>我的单元</h2>');
@@ -471,11 +570,18 @@ function start(items, name, guided = false, testing = false) {
     list.className = 'choices';
     card.append(list);
 
+    const shownAt = Date.now();
     q.options.forEach((opt, j) =>
       button(list, opt, (btn) => {
         if (locked) return;
         const correct = j === q.answer;
-        const res = P.recordAnswer(S, { question: q, game: 'study', isCorrect: correct, usedHint: hint });
+        const res = P.recordAnswer(S, {
+          question: q,
+          game: 'study',
+          isCorrect: correct,
+          usedHint: hint,
+          responseMs: Date.now() - shownAt
+        });
         if (!res?._saveOk) return toast(res?._saveError || '未能保存，请重试');
         locked = true;
         answers.push(j);
@@ -560,6 +666,19 @@ function start(items, name, guided = false, testing = false) {
           ...(read('papers')?.items || []),
         ].slice(0, 12),
       });
+    if (window.PlayLearnCurriculum && String(name).startsWith('章节首领战')) {
+      const camp = window.PlayLearnCurriculum.buildChapterCampaign(S);
+      window.PlayLearnCurriculum.recordCurriculumStageResult(S, {
+        course: camp.course,
+        chapterKey: camp.chapterKey,
+        stageKey: 'boss',
+        isBoss: true,
+        expectedProfileId: id,
+        firstAttemptTotal: qs.length,
+        firstAttemptCorrect: score,
+        passed: qs.length > 0
+      });
+    }
     title(name + ' · ' + score + ' / ' + qs.length, '已记录作答。使用提示的题目会标记为辅助练习。');
     const b = block();
     if (misses.length) button(b, '错题讲解', () => start(misses, '错题讲解', true), 'primary');

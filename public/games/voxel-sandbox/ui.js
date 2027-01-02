@@ -610,12 +610,160 @@
   document.getElementById('close-shot-btn').addEventListener('click', () => shotDialog.close());
   document.getElementById('shot-ok-btn').addEventListener('click', () => shotDialog.close());
 
+  // V11.1 蓝图建造 + 资源采集 + 自动化机关 + 作品分享码面板
+  const v11Panel = document.createElement('section');
+  v11Panel.className = 'pl-card';
+  v11Panel.id = 'voxel-v11-panel';
+  v11Panel.style.cssText = 'margin-top:12px;display:grid;gap:12px';
+  document.querySelector('main')?.appendChild(v11Panel);
+
+  function renderV11Panel() {
+    const bpProg = game.getBlueprintProgress();
+    const auto = game.getAutomationState();
+    v11Panel.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+        <div>
+          <strong>📐 蓝图建造指引</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0">
+            ${Data.BLUEPRINTS.map(bp => `
+              <button type="button" class="pl-btn pl-btn-sm ${game.state.activeBlueprintId === bp.id ? 'pl-btn-primary' : ''}" data-select-bp="${bp.id}">${escapeHtml(bp.name.replace('蓝图', ''))}</button>
+            `).join('')}
+          </div>
+          <div style="font-size:12px;color:var(--pl-muted)">${escapeHtml(bpProg.blueprint.desc)}</div>
+          <div style="font-size:13px;font-weight:800;margin:4px 0">蓝图完成度：${bpProg.matched}/${bpProg.total}（${bpProg.pct}%）</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-bp-place-one" ${bpProg.done ? 'disabled' : ''}>🧱 按蓝图搭下一块</button>
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-bp-claim" ${bpProg.done && !bpProg.claimed ? '' : 'disabled'}>${bpProg.claimed ? '✅ 已领蓝图奖' : `🏆 领取 +${bpProg.blueprint.rewardCoins}币`}</button>
+          </div>
+        </div>
+
+        <div>
+          <strong>⛏️ 资源采集与自动化机关</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">
+            ${Data.GATHER_NODES.map(n => `<button type="button" class="pl-btn pl-btn-sm pl-btn-mint" data-gather="${n.id}">${n.icon} 采集${escapeHtml(n.name)}</button>`).join('')}
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-tool-up">🔨 工具 Lv.${game.state.toolLevel || 1}${game.state.toolLevel >= 5 ? '(满)' : ` 升级🪙${15 * (game.state.toolLevel || 1)}`}</button>
+          </div>
+          <div style="font-size:12px;padding:6px 8px;border-radius:8px;background:#f8fafc;border:1.5px solid #cbd5e1">
+            ⚡ 机关网络：已通电 <b>${auto.poweredKeys.length}</b> 格 · 运行采集机 <b>${auto.activeHarvesters}</b> 台 · 传送带 <b>${auto.activeConveyors}</b> 节 · 累计自动产出 <b>${game.state.autoProduced || 0}</b> 块
+            <div style="margin-top:6px"><button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-auto-collect" ${auto.yieldPerCycle > 0 ? '' : 'disabled'}>🤖 触发机关产出（+${auto.yieldPerCycle || 0}材）</button></div>
+          </div>
+        </div>
+
+        <div>
+          <strong>🔗 离线作品分享码</strong>
+          <p style="font-size:12px;color:var(--pl-muted);margin:4px 0">把当前 3D 作品导出为离线分享码发给同学或家人，粘贴即可导入二次创作！</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <button type="button" class="pl-btn pl-btn-sm pl-btn-primary" id="btn-export-share">📤 生成作品分享码</button>
+            <button type="button" class="pl-btn pl-btn-sm" id="btn-import-share">📥 导入分享码</button>
+          </div>
+          <input id="voxel-share-input" type="text" placeholder="点击生成或在此粘贴 PLVX1-... 分享码" style="width:100%;padding:6px 8px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px">
+        </div>
+      </div>
+    `;
+
+    v11Panel.querySelectorAll('[data-select-bp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        game.state.activeBlueprintId = btn.dataset.selectBp;
+        game.save();
+        refreshUI();
+      });
+    });
+    v11Panel.querySelector('#btn-bp-place-one')?.addEventListener('click', () => {
+      const p = game.getBlueprintProgress();
+      if (!p.missing.length) return;
+      const next = p.missing[0];
+      const [x, y, z] = next.key.split(',').map(Number);
+      const res = game.placeBlock(x, y, z, next.type, 0);
+      if (res.ok) {
+        Audio?.play?.('click');
+        UI?.triggerHitFeedback?.({ target: canvas, text: '📐 蓝图+1', color: '#16a34a', shake: false });
+        window.PlayLearnShell?.saveCheckpoint?.('blueprint');
+        refreshUI();
+      } else {
+        UI?.showToast?.(res.error, { type: 'error' });
+      }
+    });
+    v11Panel.querySelector('#btn-bp-claim')?.addEventListener('click', () => {
+      const res = game.claimBlueprintReward();
+      if (res.ok && !res.duplicate) {
+        UI?.celebrateReward?.('📐 立体蓝图建造完工！', `+${res.addedCoins} 金币 · +${res.addedXp} XP`);
+        refreshUI();
+      }
+    });
+    v11Panel.querySelectorAll('[data-gather]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = game.gatherResource(btn.dataset.gather);
+        if (res.ok) {
+          Audio?.play?.('reward');
+          const txt = Object.entries(res.gained).map(([k, v]) => `${materialMap[k]?.icon || ''}+${v}`).join(' ');
+          UI?.showToast?.(`采集成功：${txt}`, { type: 'reward', duration: 1800 });
+          refreshUI();
+        }
+      });
+    });
+    v11Panel.querySelector('#btn-tool-up')?.addEventListener('click', () => {
+      const res = game.upgradeTool();
+      if (res.ok) {
+        Audio?.play?.('levelup');
+        UI?.showToast?.(`工具升级至 Lv.${res.level}！`, { type: 'reward' });
+        refreshUI();
+      } else {
+        UI?.showToast?.(res.error, { type: 'error' });
+      }
+    });
+    v11Panel.querySelector('#btn-auto-collect')?.addEventListener('click', () => {
+      const res = game.tickAutomation();
+      if (res.ok) {
+        Audio?.play?.('reward');
+        UI?.showToast?.(`🤖 自动机关产出 +${res.produced} 方块材料！`, { type: 'reward' });
+        refreshUI();
+      }
+    });
+    v11Panel.querySelector('#btn-export-share')?.addEventListener('click', () => {
+      const code = game.exportShareCode();
+      const input = v11Panel.querySelector('#voxel-share-input');
+      if (input) input.value = code;
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).catch(() => {});
+      UI?.showToast?.('已生成并复制作品分享码！', { type: 'reward' });
+    });
+    v11Panel.querySelector('#btn-import-share')?.addEventListener('click', () => {
+      const code = v11Panel.querySelector('#voxel-share-input')?.value || '';
+      const res = game.importShareCode(code);
+      if (res.ok) {
+        Audio?.play?.('victory');
+        UI?.showToast?.(`已导入作品「${res.work.name}」（${res.blockCount} 块）！`, { type: 'reward' });
+        refreshUI();
+      } else {
+        UI?.showToast?.(res.error, { type: 'error' });
+      }
+    });
+  }
+
+  window.PlayLearnShell?.setHandlers?.({
+    getCheckpoint() {
+      const snap = game.exportSnapshot();
+      return {
+        active: true,
+        runId: snap.runId,
+        href: 'games/voxel-sandbox/?resume=1',
+        summary: `作品「${game.getActiveWork().name}」· ${snap.blockCount} 块方块`,
+        snapshot: snap
+      };
+    }
+  });
+
+  const savedVoxelCp = Profile?.getCheckpoint?.(storage, 'voxel-sandbox');
+  if (savedVoxelCp && savedVoxelCp.kind === 'snapshot' && savedVoxelCp.snapshot) {
+    game.restoreSnapshot(savedVoxelCp.snapshot);
+  }
+
   function refreshUI() {
     const profile = Profile.loadProfile(storage);
     document.getElementById('hud-coins').textContent = `🪙 ${(profile.islandHome && profile.islandHome.coins) || 0}`;
     renderMaterials();
     renderWorks();
     renderTasks();
+    renderV11Panel();
     drawScene();
   }
 

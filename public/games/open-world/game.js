@@ -83,6 +83,84 @@
     }
   ];
 
+  const HIDDEN_ZONES = [
+    {
+      id: 'hidden-mist-forest',
+      name: '星雾密林（隐藏）',
+      icon: '🌫️',
+      x: 10,
+      y: 16,
+      color: '#10b981',
+      subject: 'chinese',
+      guardianName: '星雾灵鹿',
+      guardianEmoji: '🦌',
+      guardianHp: 130,
+      rewardCoins: 45,
+      rewardXp: 65,
+      hint: '探索西北角（坐标 x<16, y<22）发现隐藏密林！'
+    },
+    {
+      id: 'hidden-poem-cave',
+      name: '古诗秘境（隐藏）',
+      icon: '🏮',
+      x: 12,
+      y: 88,
+      color: '#e11d48',
+      subject: 'english',
+      guardianName: '秘境星狐',
+      guardianEmoji: '🦊',
+      guardianHp: 145,
+      rewardCoins: 50,
+      rewardXp: 75,
+      hint: '深入西南角（坐标 x<18, y>80）触发古诗秘境！'
+    },
+    {
+      id: 'hidden-crystal-vault',
+      name: '晶石地窟（隐藏）',
+      icon: '💎',
+      x: 90,
+      y: 18,
+      color: '#7c3aed',
+      subject: 'math',
+      guardianName: '星晶石巨人',
+      guardianEmoji: '🗿',
+      guardianHp: 165,
+      rewardCoins: 60,
+      rewardXp: 90,
+      hint: '前往东北角高地（坐标 x>84, y<24）发现晶石地窟！'
+    }
+  ];
+
+  const STARTER_TRIAL_IDS = ['sp-ch-01', 'sp-ma-01', 'sp-en-01'];
+
+  function computeTeamSynergy(team) {
+    const subjects = (team || []).map(m => m.subject);
+    const unique = new Set(subjects);
+    const counts = {};
+    for (const s of subjects) counts[s] = (counts[s] || 0) + 1;
+    const bonuses = [];
+    let atkMult = 1;
+    let healBonus = 0;
+    let shieldBonus = 0;
+    if (unique.size >= 3) {
+      bonuses.push('🌈 全科连携（全队攻击 +15%）');
+      atkMult += 0.15;
+    }
+    if (Object.values(counts).some(c => c >= 2)) {
+      bonuses.push('✨ 元素共鸣（技能威力 +20%）');
+      atkMult += 0.2;
+    }
+    if (counts.chinese && counts.english) {
+      bonuses.push('💧🌿 生机复苏（回合防御回血 +12）');
+      healBonus += 12;
+    }
+    if (counts.math && counts.science) {
+      bonuses.push('🔥⚡ 雷焰爆发（开局护盾 +15）');
+      shieldBonus += 15;
+    }
+    return { bonuses, atkMult: Number(atkMult.toFixed(2)), healBonus, shieldBonus };
+  }
+
   function ensureOpenWorld(profile) {
     if (!profile.openWorld || typeof profile.openWorld !== 'object') {
       profile.openWorld = Profile.createEmptyOpenWorld();
@@ -92,6 +170,8 @@
     ow.discoveredZones = Array.isArray(ow.discoveredZones) && ow.discoveredZones.length > 0
       ? ow.discoveredZones
       : ['central-plaza'];
+    ow.hiddenZonesUnlocked = Array.isArray(ow.hiddenZonesUnlocked) ? ow.hiddenZonesUnlocked : [];
+    ow.teamIds = Array.isArray(ow.teamIds) ? ow.teamIds : [];
     ow.completedQuests = ow.completedQuests || {};
     ow.npcTalked = Array.isArray(ow.npcTalked) ? ow.npcTalked : [];
     ow.dungeonClears = ow.dungeonClears || {};
@@ -176,8 +256,55 @@
         ? o.storage
         : (typeof localStorage !== 'undefined' ? localStorage : null);
       this.activeDungeon = null;
+      this.activeBattle = null;
       this.activeNpc = null;
       this.seq = 0;
+    }
+
+    getTeam(profileOverride) {
+      const profile = profileOverride || Profile.loadProfile(this.storage);
+      const ow = ensureOpenWorld(profile);
+      const owned = profile.spriteCodex?.owned || {};
+      const preferred = Array.isArray(ow.teamIds) && ow.teamIds.length > 0
+        ? ow.teamIds
+        : (Array.isArray(profile.spriteCodex?.teamIds) && profile.spriteCodex.teamIds.length > 0
+          ? profile.spriteCodex.teamIds
+          : Object.keys(owned).slice(0, 3));
+      const ids = preferred.filter(id => Boolean(Sprites.getSpriteById(id))).slice(0, 3);
+      for (const fallbackId of STARTER_TRIAL_IDS) {
+        if (ids.length >= 3) break;
+        if (!ids.includes(fallbackId)) ids.push(fallbackId);
+      }
+      return ids.map(id => {
+        const def = Sprites.getSpriteById(id) || Sprites.SPRITES[0];
+        const entry = owned[id] || null;
+        const stage = entry ? entry.stage : 1;
+        const st = Sprites.getStageDisplay(def, stage);
+        const power = entry ? Sprites.getSpritePower(def, entry) : def.basePower;
+        const maxHp = 80 + (entry ? entry.level * 8 : 0) + (stage - 1) * 20;
+        return {
+          id: def.id,
+          name: st.name,
+          emoji: st.emoji,
+          subject: def.subject,
+          level: entry ? entry.level : 1,
+          power,
+          maxHp,
+          skillName: def.skillName,
+          isTrial: !entry
+        };
+      });
+    }
+
+    setTeam(spriteIds, now) {
+      const valid = Array.from(new Set((Array.isArray(spriteIds) ? spriteIds : []).filter(id => Boolean(Sprites.getSpriteById(id))))).slice(0, 3);
+      if (valid.length === 0) return { ok: false, reason: '请至少选择 1 只精灵入队' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const ow = ensureOpenWorld(profile);
+      ow.teamIds = valid;
+      if (profile.spriteCodex) profile.spriteCodex.teamIds = valid.filter(id => Boolean(profile.spriteCodex.owned?.[id]));
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, team: this.getTeam(profile) };
     }
 
     getState(now) {
@@ -237,18 +364,30 @@
         clears: Number(ow.dungeonClears[d.id]) || 0
       }));
 
+      const team = this.getTeam(profile);
+      const synergy = computeTeamSynergy(team);
+      const hiddenZones = HIDDEN_ZONES.map(hz => ({
+        ...hz,
+        unlocked: ow.hiddenZonesUnlocked.includes(hz.id),
+        cleared: Boolean(ow.claimedWorldRewards[`hidden-clear:${hz.id}`])
+      }));
+
       return {
         playerName: activeProfile.name || '小队长',
         playerAvatar: activeProfile.avatar || '🧢',
         outfitId,
         playerPos: { ...ow.playerPos },
         partner,
+        team,
+        synergy,
         zones,
+        hiddenZones,
         npcs,
         quests,
         dungeons,
         integratedProgress,
         activeDungeon: this.activeDungeon,
+        activeBattle: this.activeBattle,
         activeNpc: this.activeNpc
       };
     }
@@ -281,8 +420,191 @@
         }
       }
 
+      const newlyHidden = [];
+      for (const hz of HIDDEN_ZONES) {
+        if (Math.hypot(hz.x - nx, hz.y - ny) <= 14) {
+          if (!ow.hiddenZonesUnlocked.includes(hz.id)) {
+            ow.hiddenZonesUnlocked.push(hz.id);
+            newlyHidden.push(hz);
+            Profile.grantRewardOnce(this.storage, `ow-hidden-discover:${hz.id}`, { coins: 20, xp: 30 }, now);
+          }
+        }
+      }
+
       Profile.saveProfile(this.storage, profile);
-      return { ok: true, pos: ow.playerPos, nearZone, nearNpc, newlyDiscovered };
+      return { ok: true, pos: ow.playerPos, nearZone, nearNpc, newlyDiscovered, newlyHidden };
+    }
+
+    startTurnBattle(opts, now) {
+      const o = opts || {};
+      const profile = Profile.loadProfile(this.storage, now);
+      const team = this.getTeam(profile);
+      const synergy = computeTeamSynergy(team);
+      const hz = o.hiddenZoneId ? HIDDEN_ZONES.find(h => h.id === o.hiddenZoneId) : null;
+      const enemySubj = hz ? hz.subject : (o.subject || ['chinese', 'math', 'english', 'science'][Math.floor(this.rng() * 4)]);
+      const adScale = Profile.getAdaptiveDifficulty(this.storage, enemySubj, now)?.challengeScale || { enemyHpScale: 1 };
+      const enemyMaxHp = Math.round((hz ? hz.guardianHp : 110) * adScale.enemyHpScale);
+      const q = Questions.pickQuestion(enemySubj, {
+        rng: this.rng,
+        storage: this.storage,
+        enabledPacks: Profile.getEnabledPacks(this.storage, now),
+        now
+      });
+      this.activeBattle = {
+        runId: `owb-${Date.now()}-${++this.seq}`,
+        hiddenZoneId: hz ? hz.id : null,
+        settled: false,
+        turn: 1,
+        status: 'fighting', // fighting | victory | defeat
+        activeIndex: 0,
+        energy: 1,
+        shield: synergy.shieldBonus,
+        synergy,
+        party: team.map(m => ({ ...m, hp: m.maxHp })),
+        enemy: {
+          name: hz ? hz.guardianName : '星原野生守卫',
+          emoji: hz ? hz.guardianEmoji : '👾',
+          subject: enemySubj,
+          maxHp: enemyMaxHp,
+          hp: enemyMaxHp,
+          nextIntent: 'attack' // attack | heavy
+        },
+        question: q,
+        openedAt: Date.now(),
+        log: [`⚔️ 三人小队遭遇 ${hz ? hz.guardianEmoji + ' ' + hz.guardianName : '👾 星原野生守卫'}！${synergy.bonuses[0] || ''}`]
+      };
+      return { ok: true, battle: this.activeBattle };
+    }
+
+    switchBattleMember(index) {
+      const b = this.activeBattle;
+      if (!b || b.status !== 'fighting') return { ok: false, reason: '当前没有战斗' };
+      const idx = Number(index);
+      if (!b.party[idx] || b.party[idx].hp <= 0) return { ok: false, reason: '该精灵无法上场' };
+      b.activeIndex = idx;
+      b.log.unshift(`🔄 切换 ${b.party[idx].emoji} ${b.party[idx].name} 出战！`);
+      return { ok: true, battle: b };
+    }
+
+    submitTurnAction(action, optionIndex, now) {
+      const b = this.activeBattle;
+      if (!b || b.status !== 'fighting') return { ok: false, reason: '当前没有进行中的回合战斗' };
+      const actor = b.party[b.activeIndex];
+      if (!actor || actor.hp <= 0) return { ok: false, reason: '请先切换存活的队员' };
+
+      const eff = Sprites.getTypeEffectiveness(actor.subject, b.enemy.subject);
+      let quizCorrect = null;
+
+      if (action === 'skill') {
+        const q = b.question;
+        quizCorrect = Number(optionIndex) === q.answer;
+        Profile.recordAnswer(this.storage, {
+          game: 'open-world',
+          question: q,
+          isCorrect: quizCorrect,
+          isFirstAttempt: true,
+          responseMs: Math.max(300, Date.now() - (b.openedAt || Date.now())),
+          rewardId: `ow-tb:${b.runId}:t${b.turn}:${q.id}`,
+          now
+        });
+        if (quizCorrect) {
+          const dmg = Math.round(actor.power * 0.72 * eff.multiplier * b.synergy.atkMult * (b.energy >= 2 ? 1.4 : 1.1));
+          b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
+          b.energy = Math.min(3, b.energy + 1);
+          b.log.unshift(`✨ ${actor.emoji} ${actor.name} 答对释放【${actor.skillName}】造成 ${dmg} 伤害（${eff.label}）！`);
+        } else {
+          b.log.unshift(`❌ 蓄力答错，技能未命中！解析：${q.explain}`);
+        }
+      } else if (action === 'guard') {
+        b.shield += 22;
+        b.energy = Math.min(3, b.energy + 1);
+        if (b.synergy.healBonus > 0) {
+          actor.hp = Math.min(actor.maxHp, actor.hp + b.synergy.healBonus);
+        }
+        b.log.unshift(`🛡️ ${actor.emoji} ${actor.name} 摆出防御姿态，护盾 +22、能量 +1！`);
+      } else {
+        // attack 普攻
+        const dmg = Math.round(actor.power * 0.42 * eff.multiplier * b.synergy.atkMult);
+        b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
+        b.energy = Math.min(3, b.energy + 1);
+        b.log.unshift(`⚔️ ${actor.emoji} ${actor.name} 普攻命中造成 ${dmg} 伤害！`);
+      }
+
+      // 判定敌方倒下
+      if (b.enemy.hp <= 0) {
+        b.status = 'victory';
+        if (!b.settled) {
+          b.settled = true;
+          const profile = Profile.loadProfile(this.storage, now);
+          const ow = ensureOpenWorld(profile);
+          const hz = b.hiddenZoneId ? HIDDEN_ZONES.find(h => h.id === b.hiddenZoneId) : null;
+          if (hz) ow.claimedWorldRewards[`hidden-clear:${hz.id}`] = true;
+          // 给队伍拥有精灵加经验
+          if (profile.spriteCodex?.owned) {
+            for (const m of b.party) {
+              const entry = profile.spriteCodex.owned[m.id];
+              if (entry) {
+                entry.exp = (entry.exp || 0) + 25;
+                entry.bond = Math.min(100, (entry.bond || 10) + 5);
+              }
+            }
+          }
+          Profile.saveProfile(this.storage, profile);
+          Profile.grantRewardOnce(this.storage, `ow-tb-win:${b.runId}`, {
+            coins: hz ? hz.rewardCoins : 25,
+            xp: hz ? hz.rewardXp : 35,
+            stars: hz ? 1 : 0
+          }, now);
+        }
+        b.log.unshift(`🏆 胜利！击败了 ${b.enemy.emoji} ${b.enemy.name}，三人小队获得经验与金币！`);
+        return { ok: true, quizCorrect, battle: b };
+      }
+
+      // 敌方回合反击
+      const rawEnemyDmg = b.enemy.nextIntent === 'heavy' ? 34 : 18;
+      const blocked = Math.min(b.shield, rawEnemyDmg);
+      b.shield -= blocked;
+      const realDmg = Math.max(0, rawEnemyDmg - blocked);
+      actor.hp = Math.max(0, actor.hp - realDmg);
+      b.log.unshift(`${b.enemy.emoji} ${b.enemy.name} 发动${b.enemy.nextIntent === 'heavy' ? '重击' : '攻击'}，造成 ${realDmg} 伤害${blocked ? `（护盾抵挡 ${blocked}）` : ''}！`);
+
+      if (actor.hp <= 0) {
+        const nextAlive = b.party.findIndex(m => m.hp > 0);
+        if (nextAlive < 0) {
+          b.status = 'defeat';
+          b.log.unshift('💔 三人小队全员力竭，调整阵容属性搭配再战吧！');
+          return { ok: true, quizCorrect, battle: b };
+        }
+        b.activeIndex = nextAlive;
+        b.log.unshift(`⚡ ${b.party[nextAlive].emoji} ${b.party[nextAlive].name} 替补登场！`);
+      }
+
+      b.turn += 1;
+      b.enemy.nextIntent = b.turn % 3 === 0 ? 'heavy' : 'attack';
+      b.question = Questions.pickQuestion(b.enemy.subject, {
+        rng: this.rng,
+        storage: this.storage,
+        enabledPacks: Profile.getEnabledPacks(this.storage, now),
+        now
+      });
+      b.openedAt = Date.now();
+      return { ok: true, quizCorrect, battle: b };
+    }
+
+    exportSnapshot() {
+      if (!this.activeBattle || this.activeBattle.status !== 'fighting') return null;
+      return {
+        version: 1,
+        runId: this.activeBattle.runId,
+        battle: JSON.parse(JSON.stringify(this.activeBattle))
+      };
+    }
+
+    restoreSnapshot(snap) {
+      if (!snap || !snap.battle || snap.battle.status !== 'fighting') return { ok: false };
+      this.activeBattle = JSON.parse(JSON.stringify(snap.battle));
+      this.activeBattle.log.unshift('⏯️ 已恢复上次三人小队回合制战斗状态！');
+      return { ok: true, battle: this.activeBattle };
     }
 
     talkToNpc(npcId, now) {
@@ -408,5 +730,5 @@
     }
   }
 
-  return { ZONES, NPCS, DUNGEONS, OpenWorldEngine };
+  return { ZONES, HIDDEN_ZONES, NPCS, DUNGEONS, computeTeamSynergy, OpenWorldEngine };
 });

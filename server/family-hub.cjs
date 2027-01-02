@@ -73,6 +73,23 @@ function createFamilyHubServer(options) {
   const rooms = new Map();
   // roomCode -> Set<http.ServerResponse>
   const roomStreams = new Map();
+  // scopeKey (familyId or room:CODE) -> shared family quests state
+  const familyQuests = new Map();
+
+  function getOrInitQuests(scopeKey) {
+    if (!familyQuests.has(scopeKey)) {
+      familyQuests.set(scopeKey, {
+        scopeKey,
+        updatedAt: Date.now(),
+        quests: [
+          { id: 'fq-coop-answers', title: '全家共同答对 6 道知识题', icon: '🎯', target: 6, current: 0, rewardCoins: 40, contributors: {}, claimed: false },
+          { id: 'fq-parent-dungeon', title: '通关 1 次局域网亲子副本', icon: '🐉', target: 1, current: 0, rewardCoins: 60, contributors: {}, claimed: false },
+          { id: 'fq-combo-strike', title: '触发 2 次亲子合击大招', icon: '⚡', target: 2, current: 0, rewardCoins: 50, contributors: {}, claimed: false }
+        ]
+      });
+    }
+    return familyQuests.get(scopeKey);
+  }
 
   const storeFile = dataDir ? path.join(dataDir, 'families-sync-store.json') : null;
   if (storeFile && fs.existsSync(storeFile)) {
@@ -216,11 +233,15 @@ function createFamilyHubServer(options) {
       totalRounds: room.rounds.length,
       bossHp: room.bossHp,
       bossMaxHp: room.bossMaxHp,
+      bossShield: room.bossShield || 0,
+      bossPhase: room.bossPhase || 1,
+      comboStrikes: room.comboStrikes || 0,
       teamShield: room.teamShield,
       players: room.players.map(p => ({
         id: p.id,
         name: p.name,
         avatar: p.avatar,
+        role: p.role || 'child',
         score: p.score,
         correct: p.correct,
         isHost: p.id === room.hostId
@@ -278,9 +299,49 @@ function createFamilyHubServer(options) {
     const pathname = url.pathname;
 
     try {
-      // 1. 健康检查
+      // 1. 健康检查与版本检测
       if (req.method === 'GET' && pathname === '/api/health') {
-        return sendJson(res, 200, { ok: true, service: 'PlayLearn Family Hub', version: '5.0.0' });
+        return sendJson(res, 200, { ok: true, service: 'PlayLearn Family Hub', version: '12.0.0' });
+      }
+      if (req.method === 'GET' && pathname === '/api/version') {
+        return sendJson(res, 200, { ok: true, version: '12.0.0', service: 'PlayLearn Family Hub' });
+      }
+
+      // 1.5 V11.7 家庭共同任务（支持家庭空间 Token 或局域网房间码 room=...）
+      if (pathname === '/api/family/quests' && req.method === 'GET') {
+        const auth = verifyToken(req.headers.authorization);
+        const roomParam = String(url.searchParams.get('room') || '').trim().toUpperCase();
+        const scopeKey = auth ? `fam:${auth.familyId}` : (roomParam ? `room:${roomParam}` : 'lan:default');
+        return sendJson(res, 200, { ok: true, ...getOrInitQuests(scopeKey) });
+      }
+      if (pathname === '/api/family/quests/contribute' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const auth = verifyToken(req.headers.authorization);
+        const roomParam = String(body.roomCode || '').trim().toUpperCase();
+        const scopeKey = auth ? `fam:${auth.familyId}` : (roomParam ? `room:${roomParam}` : 'lan:default');
+        const store = getOrInitQuests(scopeKey);
+        const q = store.quests.find(x => x.id === body.questId);
+        if (!q) return sendJson(res, 404, { ok: false, error: '未找到指定家庭共同任务' });
+        const delta = Math.max(1, Math.min(20, Number(body.delta) || 1));
+        const member = String(body.memberName || '家庭成员').trim().slice(0, 16) || '家庭成员';
+        q.current = Math.min(q.target, q.current + delta);
+        q.contributors[member] = (q.contributors[member] || 0) + delta;
+        store.updatedAt = Date.now();
+        return sendJson(res, 200, { ok: true, quest: q, quests: store.quests });
+      }
+      if (pathname === '/api/family/quests/claim' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const auth = verifyToken(req.headers.authorization);
+        const roomParam = String(body.roomCode || '').trim().toUpperCase();
+        const scopeKey = auth ? `fam:${auth.familyId}` : (roomParam ? `room:${roomParam}` : 'lan:default');
+        const store = getOrInitQuests(scopeKey);
+        const q = store.quests.find(x => x.id === body.questId);
+        if (!q) return sendJson(res, 404, { ok: false, error: '未找到指定家庭共同任务' });
+        if (q.current < q.target) return sendJson(res, 400, { ok: false, error: '任务尚未完成' });
+        if (q.claimed) return sendJson(res, 409, { ok: false, duplicate: true, error: '该家庭共同任务奖励已被领取' });
+        q.claimed = true;
+        store.updatedAt = Date.now();
+        return sendJson(res, 200, { ok: true, rewardCoins: q.rewardCoins, quest: q, quests: store.quests });
       }
 
       // 2. V4.9 家庭同步：创建或加入家庭空间
@@ -394,23 +455,28 @@ function createFamilyHubServer(options) {
         const body = await readJsonBody(req);
         const hostName = String(body.playerName || '小队长').trim().slice(0, 12) || '小队长';
         const avatar = String(body.avatar || '🧢').slice(0, 4);
-        const mode = body.mode === 'coop' ? 'coop' : 'buzzer';
+        const mode = ['coop', 'parent-dungeon'].includes(body.mode) ? body.mode : 'buzzer';
+        const role = body.role === 'parent' ? 'parent' : 'child';
         const subject = ['all', 'chinese', 'math', 'english', 'science'].includes(body.subject) ? body.subject : 'all';
         const code = randomCode(6);
         const hostId = 'p-' + randomCode(6);
+        const modeLabel = mode === 'parent-dungeon' ? '亲子协作副本' : (mode === 'coop' ? '合作闯关' : '多人抢答');
         const room = {
           code,
           mode,
           subject,
           status: 'lobby', // lobby | playing | finished
           hostId,
-          players: [{ id: hostId, name: hostName, avatar, score: 0, correct: 0 }],
+          players: [{ id: hostId, name: hostName, avatar, role, score: 0, correct: 0 }],
           rounds: [],
           roundIndex: 0,
-          bossMaxHp: 120,
-          bossHp: 120,
+          bossMaxHp: mode === 'parent-dungeon' ? 160 : 120,
+          bossHp: mode === 'parent-dungeon' ? 160 : 120,
+          bossShield: mode === 'parent-dungeon' ? 40 : 0,
+          bossPhase: 1,
+          comboStrikes: 0,
           teamShield: 3,
-          log: [`${avatar} ${hostName} 创建了${mode === 'coop' ? '合作闯关' : '多人抢答'}房间 ${code}！`],
+          log: [`${avatar} ${hostName} 创建了${modeLabel}房间 ${code}！`],
           updatedAt: Date.now()
         };
         rooms.set(code, room);
@@ -456,8 +522,9 @@ function createFamilyHubServer(options) {
           if (room.players.length >= 6) return sendJson(res, 400, { ok: false, error: '房间最多支持 6 位家庭成员' });
           const name = String(body.playerName || `队员${room.players.length + 1}`).trim().slice(0, 12);
           const avatar = String(body.avatar || '🐼').slice(0, 4);
+          const role = body.role === 'child' ? 'child' : (body.role === 'parent' ? 'parent' : (room.players.length === 1 ? 'parent' : 'child'));
           const playerId = 'p-' + randomCode(6);
-          room.players.push({ id: playerId, name, avatar, score: 0, correct: 0 });
+          room.players.push({ id: playerId, name, avatar, role, score: 0, correct: 0 });
           room.log.unshift(`${avatar} ${name} 扫码加入了房间！`);
           room.updatedAt = Date.now();
           broadcastRoom(code);
@@ -470,11 +537,15 @@ function createFamilyHubServer(options) {
           room.rounds = buildRoomQuestions(room.subject, roundCount);
           room.roundIndex = 0;
           room.status = 'playing';
-          room.bossMaxHp = roundCount * 25;
+          room.bossMaxHp = room.mode === 'parent-dungeon' ? roundCount * 32 : roundCount * 25;
           room.bossHp = room.bossMaxHp;
+          room.bossShield = room.mode === 'parent-dungeon' ? 40 : 0;
+          room.bossPhase = 1;
+          room.comboStrikes = 0;
           room.teamShield = 3;
           for (const p of room.players) { p.score = 0; p.correct = 0; }
-          room.log.unshift(`🚀 比赛开始！共 ${roundCount} 轮${room.mode === 'coop' ? '合作打 Boss' : '极速抢答'}！`);
+          const mLabel = room.mode === 'parent-dungeon' ? '亲子双角色副本' : (room.mode === 'coop' ? '合作打 Boss' : '极速抢答');
+          room.log.unshift(`🚀 比赛开始！共 ${roundCount} 轮${mLabel}！`);
           room.updatedAt = Date.now();
           broadcastRoom(code);
           return sendJson(res, 200, { ok: true, room: publicRoomView(room) });
@@ -510,6 +581,63 @@ function createFamilyHubServer(options) {
               room.log.unshift(`❌ ${player.avatar} ${player.name} 本轮答错`);
             }
             if (Object.keys(round.answers).length >= room.players.length) {
+              round.revealed = true;
+            }
+          } else if (room.mode === 'parent-dungeon') {
+            // V11.7 亲子副本：家长破盾护航、孩子主攻输出、同轮双对触发亲子合击大招！
+            const qStore = getOrInitQuests(`room:${code}`);
+            if (correct) {
+              player.correct += 1;
+              const qAns = qStore.quests.find(x => x.id === 'fq-coop-answers');
+              if (qAns) {
+                qAns.current = Math.min(qAns.target, qAns.current + 1);
+                qAns.contributors[player.name] = (qAns.contributors[player.name] || 0) + 1;
+              }
+              if (player.role === 'parent') {
+                const shieldBreak = Math.min(room.bossShield, 25);
+                room.bossShield -= shieldBreak;
+                const dmg = 20 + (shieldBreak === 0 ? 10 : 0);
+                room.bossHp = Math.max(0, room.bossHp - dmg);
+                room.teamShield = Math.min(5, room.teamShield + 1);
+                player.score += 65;
+                room.log.unshift(`🛡️ ${player.avatar} ${player.name}（家长辅助）破盾 -${shieldBreak}、团队护盾+1 并命中 -${dmg} HP！`);
+              } else {
+                const rawDmg = room.bossShield > 0 ? 22 : 38;
+                room.bossHp = Math.max(0, room.bossHp - rawDmg);
+                player.score += 80;
+                room.log.unshift(`⚔️ ${player.avatar} ${player.name}（孩子主攻）重击首领 -${rawDmg} HP！`);
+              }
+              // 判定亲子合击大招（同一轮内孩子与家长均答对）
+              const ansList = Object.entries(round.answers).filter(([, a]) => a.correct);
+              const rolesHit = new Set(ansList.map(([pid]) => room.players.find(p => p.id === pid)?.role));
+              if (!round.comboTriggered && rolesHit.has('child') && rolesHit.has('parent')) {
+                round.comboTriggered = true;
+                room.comboStrikes = (room.comboStrikes || 0) + 1;
+                room.bossShield = 0;
+                room.bossHp = Math.max(0, room.bossHp - 35);
+                const qCombo = qStore.quests.find(x => x.id === 'fq-combo-strike');
+                if (qCombo) {
+                  qCombo.current = Math.min(qCombo.target, qCombo.current + 1);
+                  qCombo.contributors['亲子合击'] = (qCombo.contributors['亲子合击'] || 0) + 1;
+                }
+                room.log.unshift('⚡ 亲子合击大招触发！震碎首领护盾并追加 -35 HP 伤害！');
+              }
+              if (room.bossPhase === 1 && room.bossHp <= room.bossMaxHp * 0.5 && room.bossHp > 0) {
+                room.bossPhase = 2;
+                room.bossShield = 30;
+                room.log.unshift('🔥 首领进入二阶段狂暴，展开 30 点护盾！请家长协助破盾！');
+              }
+            } else {
+              room.teamShield = Math.max(0, room.teamShield - 1);
+              room.log.unshift(`🛡️ ${player.avatar} ${player.name} 本轮答错，团队护盾 -1（剩余 ${room.teamShield}）`);
+            }
+            if (room.bossHp <= 0) {
+              round.revealed = true;
+              room.status = 'finished';
+              const qDung = qStore.quests.find(x => x.id === 'fq-parent-dungeon');
+              if (qDung) qDung.current = Math.min(qDung.target, qDung.current + 1);
+              room.log.unshift('🏆 亲子齐心击败二阶段副本首领！家庭共同任务已推进！');
+            } else if (Object.keys(round.answers).length >= room.players.length) {
               round.revealed = true;
             }
           } else {

@@ -103,6 +103,60 @@
         render();
       });
     });
+
+    // V11.5 赛季段位、家园限定装饰与成长勋章面板
+    let seasonSection = document.getElementById('wc-season-section');
+    if (!seasonSection) {
+      seasonSection = document.createElement('section');
+      seasonSection.id = 'wc-season-section';
+      seasonSection.className = 'card';
+      seasonSection.style.marginTop = '12px';
+      document.querySelector('main')?.appendChild(seasonSection);
+    }
+    const nextHint = st.nextSeasonRank
+      ? `距离「${st.nextSeasonRank.icon} ${st.nextSeasonRank.name}」还差 ${Math.max(0, st.nextSeasonRank.minPoints - st.seasonPoints)} 分`
+      : '已登顶最高赛季传说段位！';
+    seasonSection.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <strong>🏆 赛季通行证 · ${esc(st.seasonId)} · ${st.seasonRank.icon} ${esc(st.seasonRank.name)}（${st.seasonPoints} 分）</strong>
+        <small style="color:#5a6585">${esc(nextHint)}</small>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:10px 0">
+        ${st.seasonMilestones.map(m => `
+          <div class="task-card">
+            <strong>${m.icon} ${esc(m.name)}</strong>
+            <small style="color:#5a6585">${esc(m.desc)}</small>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <small>需 ${m.needPoints} 分 · +${m.coins}币</small>
+              <button type="button" class="pill-btn gold" data-claim-decor="${m.id}" ${m.unlocked && !m.claimed ? '' : 'disabled'}>
+                ${m.claimed ? '✅ 已放入家园' : (m.unlocked ? '🎁 领取装饰' : '🔒 未达标')}
+              </button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <strong style="display:block;margin:10px 0 6px">🎖️ 赛季与成长勋章墙</strong>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+        ${st.medals.map(md => `
+          <div class="task-card" style="opacity:${md.done ? 1 : 0.72}">
+            <strong>${md.icon} ${esc(md.name)} ${md.done ? '✅' : ''}</strong>
+            <small style="color:#5a6585">${esc(md.desc)}（${esc(md.progress)}）</small>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    seasonSection.querySelectorAll('[data-claim-decor]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = engine.claimSeasonMilestone(btn.dataset.claimDecor);
+        if (res.ok) {
+          Audio?.play?.('victory');
+          showMsg(`🎉 已解锁赛季限定装饰【${res.decor.name}】并放入我的家园！+${res.coins} 金币！`);
+        } else {
+          showMsg(res.reason, true);
+        }
+        render();
+      });
+    });
   }
 
   document.getElementById('btn-parent-coop').addEventListener('click', () => {

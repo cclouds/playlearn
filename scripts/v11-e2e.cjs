@@ -235,12 +235,12 @@ server.listen(0, '127.0.0.1', async () => {
     await desk.waitForTimeout(300);
     await desk.click('#btn-pause');
     const tdHudBefore = await desk.innerText('#td-hud');
-    assert.match(tdHudBefore, /波次 1\/6/);
+    assert.match(tdHudBefore, /(?:波次|关卡) 1\/(?:6|30)/);
     assert.match(tdHudBefore, /金币 70/);
     await desk.reload();
     await desk.waitForSelector('#td-hud');
     const tdHudAfter = await desk.innerText('#td-hud');
-    assert.match(tdHudAfter, /波次 1\/6/, 'math-td must restore wave 1/6 after reload');
+    assert.match(tdHudAfter, /(?:波次|关卡) 1\/(?:6|30)/, 'math-td must restore wave 1 after reload');
     assert.match(tdHudAfter, /金币 70/, 'math-td must restore exact gold after placing tower');
     assert.match(await desk.innerText('#btn-pause'), /继续/, 'math-td should restore safely paused');
 

@@ -60,6 +60,30 @@
       ctx.fillText(z.name, zx, zy + 48);
     }
 
+    // 绘制 3 处隐藏区域
+    for (const hz of st.hiddenZones || []) {
+      const zx = (hz.x / 100) * w;
+      const zy = (hz.y / 100) * h;
+      ctx.save();
+      ctx.globalAlpha = hz.unlocked ? 1 : 0.42;
+      ctx.beginPath();
+      ctx.arc(zx, zy, 28, 0, Math.PI * 2);
+      ctx.fillStyle = hz.unlocked ? '#fef3c7' : 'rgba(255,255,255,0.4)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.setLineDash(hz.unlocked ? [] : [5, 4]);
+      ctx.strokeStyle = hz.color;
+      ctx.stroke();
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hz.unlocked ? hz.icon : '❓', zx, zy);
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#202b4c';
+      ctx.fillText(hz.unlocked ? hz.name : '神秘隐藏区', zx, zy + 38);
+      ctx.restore();
+    }
+
     // 绘制 5 位 NPC
     for (const n of st.npcs) {
       const nx = (n.x / 100) * w;
@@ -182,6 +206,134 @@
     });
 
     renderDungeon(st.activeDungeon);
+    renderPartyAndBattle(st);
+  }
+
+  const battleSection = document.createElement('section');
+  battleSection.className = 'card';
+  battleSection.id = 'ow-team-battle-section';
+  document.getElementById('dungeon-section').before(battleSection);
+
+  function renderPartyAndBattle(st) {
+    const teamHtml = (st.team || []).map(m =>
+      `<span class="chip">${m.emoji} ${esc(m.name)} Lv.${m.level}（战力 ${m.power}）</span>`
+    ).join('');
+    const synHtml = st.synergy?.bonuses?.length
+      ? st.synergy.bonuses.map(b => `<span class="chip" style="background:#fef3c7">${esc(b)}</span>`).join('')
+      : '<span class="chip">搭配不同或相同属性激活羁绊</span>';
+
+    const hiddenHtml = (st.hiddenZones || []).map(hz => `
+      <div class="dung-card" style="background:${hz.unlocked ? '#fffbeb' : '#f8fafc'}">
+        <strong>${hz.icon} ${esc(hz.name)} ${hz.cleared ? '🏅 已通关' : (hz.unlocked ? '✨ 已发现' : '🔒 未发现')}</strong>
+        <p style="font-size:12px;color:#5a6585;margin:4px 0">${hz.unlocked ? `守卫：${hz.guardianEmoji} ${hz.guardianName}（HP ${hz.guardianHp}）` : esc(hz.hint)}</p>
+        ${hz.unlocked
+          ? `<button type="button" class="pill-btn primary" data-start-tb="${hz.id}">⚔️ 挑战隐藏守卫</button>`
+          : `<button type="button" class="pill-btn" data-goto-hidden="${hz.x},${hz.y}">🧭 导航探索</button>`}
+      </div>
+    `).join('');
+
+    let battleHtml = '';
+    const b = st.activeBattle;
+    if (b) {
+      const actor = b.party[b.activeIndex] || b.party[0];
+      if (b.status !== 'fighting') {
+        battleHtml = `
+          <div class="dung-card" style="margin-top:10px;background:#f0fdf4">
+            <h3>${b.status === 'victory' ? '🏆 三人小队回合战斗胜利！' : '💔 小队撤退，整备再战！'}</h3>
+            <div style="font-size:13px">${b.log.slice(0, 4).map(l => `<div>• ${esc(l)}</div>`).join('')}</div>
+            <button type="button" class="pill-btn primary" id="ow-tb-close" style="margin-top:8px">返回大地图</button>
+          </div>
+        `;
+      } else {
+        battleHtml = `
+          <div class="dung-card" style="margin-top:10px;background:#fffdf6">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
+              <strong>第 ${b.turn} 回合 · ${b.enemy.emoji} ${esc(b.enemy.name)} HP ${b.enemy.hp}/${b.enemy.maxHp}（下回合：${b.enemy.nextIntent === 'heavy' ? '⚠️ 蓄力重击' : '普通攻击'}）</strong>
+              <span>🛡️ 队伍护盾 ${b.shield} · ⚡ 能量 ${b.energy}/3</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+              ${b.party.map((m, i) => `
+                <button type="button" class="pill-btn ${i === b.activeIndex ? 'primary' : ''}" data-tb-switch="${i}" ${m.hp <= 0 ? 'disabled' : ''}>
+                  ${m.emoji} ${esc(m.name)} HP ${m.hp}/${m.maxHp}${i === b.activeIndex ? ' ★出战' : ''}
+                </button>
+              `).join('')}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <button type="button" class="pill-btn" data-tb-act="attack">⚔️ 普通攻击</button>
+              <button type="button" class="pill-btn gold" data-tb-act="guard">🛡️ 防御蓄盾</button>
+            </div>
+            <div style="padding:8px;border:1.5px dashed #6651ce;border-radius:10px">
+              <div style="font-size:12px;font-weight:800;color:#6651ce">✨ 答题释放【${esc(actor.skillName)}】超级技能（答对造成高额属性克制伤害）：</div>
+              <div style="font-weight:800;margin:6px 0">${esc(b.question.prompt)}</div>
+              <div class="opts">
+                ${b.question.options.map((opt, idx) => `<button type="button" class="opt-btn" data-tb-skill="${idx}">${String.fromCharCode(65 + idx)}. ${esc(opt)}</button>`).join('')}
+              </div>
+            </div>
+            <div style="font-size:12px;color:#5a6585;margin-top:8px">${b.log.slice(0, 3).map(l => `<div>• ${esc(l)}</div>`).join('')}</div>
+          </div>
+        `;
+      }
+    }
+
+    battleSection.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <strong>🐾 三人精灵小队 · 隐藏区域与回合制战斗</strong>
+        <button type="button" class="pill-btn primary" id="ow-wild-battle-btn">⚔️ 开启野外遭遇战</button>
+      </div>
+      <div class="stats-row" style="margin:8px 0">${teamHtml} ${synHtml}</div>
+      <div class="dung-grid">${hiddenHtml}</div>
+      ${battleHtml}
+    `;
+
+    battleSection.querySelector('#ow-wild-battle-btn')?.addEventListener('click', () => {
+      engine.startTurnBattle({});
+      window.PlayLearnShell?.saveCheckpoint?.('tb-start');
+      render();
+    });
+    battleSection.querySelector('#ow-tb-close')?.addEventListener('click', () => {
+      engine.activeBattle = null;
+      window.PlayLearnShell?.clearCheckpoint?.();
+      render();
+    });
+    battleSection.querySelectorAll('[data-goto-hidden]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [hx, hy] = btn.dataset.gotoHidden.split(',').map(Number);
+        stepMove(hx, hy);
+      });
+    });
+    battleSection.querySelectorAll('[data-start-tb]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        engine.startTurnBattle({ hiddenZoneId: btn.dataset.startTb });
+        window.PlayLearnShell?.saveCheckpoint?.('tb-hidden');
+        render();
+      });
+    });
+    battleSection.querySelectorAll('[data-tb-switch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        engine.switchBattleMember(Number(btn.dataset.tbSwitch));
+        window.PlayLearnShell?.saveCheckpoint?.('tb-switch');
+        render();
+      });
+    });
+    battleSection.querySelectorAll('[data-tb-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        engine.submitTurnAction(btn.dataset.tbAct);
+        if (engine.activeBattle?.status !== 'fighting') window.PlayLearnShell?.clearCheckpoint?.();
+        else window.PlayLearnShell?.saveCheckpoint?.('tb-act');
+        window.PlayLearnUI?.triggerHitFeedback?.({ target: battleSection, text: btn.dataset.tbAct === 'guard' ? '🛡️ 护盾!' : '⚔️ 命中!', color: '#f59e0b' });
+        render();
+      });
+    });
+    battleSection.querySelectorAll('[data-tb-skill]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = engine.submitTurnAction('skill', Number(btn.dataset.tbSkill));
+        if (Audio) Audio.play(res.quizCorrect ? 'victory' : 'wrong');
+        if (res.quizCorrect) window.PlayLearnUI?.triggerHitFeedback?.({ target: battleSection, text: '✨ 属性绝技!', color: '#6651ce' });
+        if (engine.activeBattle?.status !== 'fighting') window.PlayLearnShell?.clearCheckpoint?.();
+        else window.PlayLearnShell?.saveCheckpoint?.('tb-skill');
+        render();
+      });
+    });
   }
 
   function renderDungeon(ad) {
@@ -222,7 +374,10 @@
   function stepMove(x, y) {
     const res = engine.moveTo(x, y);
     nearZone = res.nearZone;
-    if (res.newlyDiscovered.length > 0) {
+    if (res.newlyHidden && res.newlyHidden.length > 0) {
+      if (Audio) Audio.play('victory');
+      showMsg(`✨ 发现隐藏秘境：${res.newlyHidden.map(z => z.icon + z.name).join('、')}！已奖励探索金币！`);
+    } else if (res.newlyDiscovered.length > 0) {
       if (Audio) Audio.play('victory');
       showMsg(`🧭 发现新区域：${res.newlyDiscovered.map(z => z.icon + z.name).join('、')}！`);
     }
@@ -290,6 +445,25 @@
     if (Audio) Audio.toggleMuted();
     document.getElementById('btn-audio').textContent = Audio && Audio.isMuted() ? '🔇 静音' : '🔊 音效';
   });
+
+  window.PlayLearnShell?.setHandlers?.({
+    getCheckpoint() {
+      const snap = engine.exportSnapshot();
+      if (!snap) return null;
+      return {
+        active: true,
+        runId: snap.runId,
+        href: 'games/open-world/?resume=1',
+        summary: `三人小队回合战 · 第 ${snap.battle.turn} 回合 · 敌血 ${snap.battle.enemy.hp}/${snap.battle.enemy.maxHp}`,
+        snapshot: snap
+      };
+    }
+  });
+
+  const savedOwCp = window.PlayLearnProfile?.getCheckpoint?.(window.localStorage, 'open-world');
+  if (savedOwCp && savedOwCp.kind === 'snapshot' && savedOwCp.snapshot) {
+    engine.restoreSnapshot(savedOwCp.snapshot);
+  }
 
   render();
 })();

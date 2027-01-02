@@ -12,6 +12,37 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Profile, Questions, Sprites) {
   const TRAIN_COST = 15;
 
+  const SPRITE_SKILL_NODES = [
+    { id: 'atk-master', name: '⚔️ 锋锐专精', maxLevel: 3, cost: 12, desc: '战力 +10%/级，普攻与绝招同步提升' },
+    { id: 'guard-aura', name: '🛡️ 护盾光环', maxLevel: 3, cost: 12, desc: '对战最大生命 +18/级' },
+    { id: 'combo-spark', name: '⚡ 连携共振', maxLevel: 3, cost: 15, desc: '释放绝招额外伤害 +15%/级' }
+  ];
+
+  const EVOLUTION_BRANCHES = {
+    vanguard: { id: 'vanguard', name: '🔥 战神强攻分支', badge: '战神', powerBonus: 24, hpBonus: 10, desc: '极致进攻成长：战力 +24，适合速胜破关' },
+    guardian: { id: 'guardian', name: '🛡️ 星辉守护分支', badge: '守护', powerBonus: 12, hpBonus: 42, desc: '稳健续航成长：生命 +42，适合持久 Boss 战' }
+  };
+
+  const EXPEDITION_MISSIONS = [
+    { id: 'exp-bamboo', name: '🎋 古诗竹林寻宝', subject: 'chinese', needAnswers: 2, rewardCoins: 25, rewardExp: 35, desc: '语文属性精灵加成 +50%，完成 2 次答题即可结算' },
+    { id: 'exp-crystal', name: '💎 算术晶矿勘探', subject: 'math', needAnswers: 2, rewardCoins: 30, rewardExp: 40, desc: '数学属性精灵加成 +50%，带回金币与进化经验' },
+    { id: 'exp-harbor', name: '⚓ 词海灯塔巡航', subject: 'english', needAnswers: 2, rewardCoins: 28, rewardExp: 38, desc: '英语属性精灵加成 +50%，收集星光能量' },
+    { id: 'exp-orbit', name: '🔭 星轨实验采集', subject: 'science', needAnswers: 3, rewardCoins: 35, rewardExp: 48, desc: '科学属性精灵加成 +50%，奖励最丰厚' }
+  ];
+
+  function computeSquadSynergy(list) {
+    const subjects = (list || []).map(s => s.subject);
+    const unique = new Set(subjects);
+    const counts = {};
+    for (const s of subjects) counts[s] = (counts[s] || 0) + 1;
+    const tags = [];
+    if (unique.size >= 3) tags.push('🌈 全科连携（攻击 +15%）');
+    if (Object.values(counts).some(c => c >= 2)) tags.push('✨ 元素共鸣（技能 +20%）');
+    if (counts.chinese && counts.english) tags.push('🌿💧 生机复苏（回血 +12）');
+    if (counts.math && counts.science) tags.push('🔥⚡ 雷焰爆发（开局护盾 +15）');
+    return tags;
+  }
+
   function ensureCodex(profile) {
     if (!profile.spriteCodex || typeof profile.spriteCodex !== 'object') {
       profile.spriteCodex = Profile.createEmptySpriteCodex();
@@ -129,6 +160,21 @@
       }
 
       const activePartner = codex.activePartnerId ? entries.find(e => e.id === codex.activePartnerId) || null : null;
+      const teamIds = Array.isArray(codex.teamIds) ? codex.teamIds.filter(id => Boolean(ownedMap[id])).slice(0, 3) : [];
+      const squadEntries = teamIds.map(id => entries.find(e => e.id === id)).filter(Boolean);
+      const squadSynergy = computeSquadSynergy(squadEntries);
+      const totalAnswersNow = ['chinese', 'math', 'english', 'science']
+        .reduce((sum, s) => sum + (Number(profile.stats?.[s]?.total) || 0), 0);
+      const expeditions = (Array.isArray(codex.expeditions) ? codex.expeditions : []).map(ex => {
+        const m = EXPEDITION_MISSIONS.find(x => x.id === ex.missionId) || EXPEDITION_MISSIONS[0];
+        const progress = Math.max(0, totalAnswersNow - (Number(ex.startTotalAnswers) || 0));
+        return {
+          ...ex,
+          mission: m,
+          progress: Math.min(m.needAnswers, progress),
+          ready: !ex.claimed && progress >= m.needAnswers
+        };
+      });
 
       return {
         totalCount: Sprites.SPRITES.length,
@@ -140,12 +186,131 @@
         battlesWon: codex.battlesWon || 0,
         parentBattles: codex.parentBattles || 0,
         activePartner,
+        teamIds,
+        squadEntries,
+        squadSynergy,
+        expeditions,
+        skillNodes: SPRITE_SKILL_NODES,
+        evolutionBranches: EVOLUTION_BRANCHES,
+        expeditionMissions: EXPEDITION_MISSIONS,
         entries: filtered,
         allEntries: entries,
         ownedList,
         encounter: this.activeEncounter,
         battle: this.activeBattle
       };
+    }
+
+    upgradeSpriteSkillNode(spriteId, nodeId, now) {
+      const node = SPRITE_SKILL_NODES.find(n => n.id === nodeId);
+      if (!node) return { ok: false, reason: '未知技能树节点' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const owned = codex.owned[spriteId];
+      if (!owned) return { ok: false, reason: '尚未拥有该精灵' };
+      owned.skillNodes = owned.skillNodes || {};
+      const cur = Math.max(0, Number(owned.skillNodes[nodeId]) || 0);
+      if (cur >= node.maxLevel) return { ok: false, reason: `${node.name}已满级` };
+      const cost = node.cost * (cur + 1);
+      if ((profile.islandHome?.coins || 0) < cost) {
+        return { ok: false, reason: `金币不足（需要 ${cost} 金币）` };
+      }
+      profile.islandHome.coins -= cost;
+      owned.skillNodes[nodeId] = cur + 1;
+      owned.skillLevel = Math.min(5, 1 + Object.values(owned.skillNodes).reduce((a, b) => a + Number(b || 0), 0));
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, level: cur + 1, cost, coins: profile.islandHome.coins };
+    }
+
+    chooseEvolutionBranch(spriteId, branchId, now) {
+      const br = EVOLUTION_BRANCHES[branchId];
+      if (!br) return { ok: false, reason: '未知进化分支' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const owned = codex.owned[spriteId];
+      if (!owned) return { ok: false, reason: '尚未拥有该精灵' };
+      if (owned.stage < 2 && owned.level < 3) {
+        return { ok: false, reason: '请先培养精灵到 Lv.3 或 2 阶再选择终极进化分支！' };
+      }
+      owned.branch = branchId;
+      if (owned.stage < 3) owned.stage = 3;
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, branch: br, stage: owned.stage };
+    }
+
+    toggleSquadMember(spriteId, now) {
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      if (!codex.owned[spriteId]) return { ok: false, reason: '请先捕捉该精灵' };
+      codex.teamIds = Array.isArray(codex.teamIds) ? codex.teamIds.filter(id => Boolean(codex.owned[id])) : [];
+      const idx = codex.teamIds.indexOf(spriteId);
+      if (idx >= 0) {
+        codex.teamIds.splice(idx, 1);
+      } else {
+        if (codex.teamIds.length >= 3) codex.teamIds.shift();
+        codex.teamIds.push(spriteId);
+      }
+      if (profile.openWorld) profile.openWorld.teamIds = codex.teamIds.slice();
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, teamIds: codex.teamIds.slice() };
+    }
+
+    dispatchExpedition(spriteId, missionId, now) {
+      const mission = EXPEDITION_MISSIONS.find(m => m.id === missionId);
+      if (!mission) return { ok: false, reason: '未知探索任务' };
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      if (!codex.owned[spriteId]) return { ok: false, reason: '请先拥有该精灵才能派遣探索' };
+      codex.expeditions = Array.isArray(codex.expeditions) ? codex.expeditions : [];
+      if (codex.expeditions.some(e => e.spriteId === spriteId && !e.claimed)) {
+        return { ok: false, reason: '该精灵正在执行探索任务中！' };
+      }
+      const totalAnswersNow = ['chinese', 'math', 'english', 'science']
+        .reduce((sum, s) => sum + (Number(profile.stats?.[s]?.total) || 0), 0);
+      const expObj = {
+        id: `exp-${Date.now()}-${++this.seq}`,
+        spriteId,
+        missionId: mission.id,
+        startTotalAnswers: totalAnswersNow,
+        startedAt: (now instanceof Date ? now : new Date()).getTime(),
+        claimed: false
+      };
+      codex.expeditions.push(expObj);
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, expedition: expObj };
+    }
+
+    claimExpedition(expId, now) {
+      const profile = Profile.loadProfile(this.storage, now);
+      const codex = ensureCodex(profile);
+      const ex = (codex.expeditions || []).find(e => e.id === expId);
+      if (!ex) return { ok: false, reason: '未找到探索任务' };
+      if (ex.claimed) return { ok: false, duplicate: true, reason: '该探索奖励已领取' };
+      const mission = EXPEDITION_MISSIONS.find(m => m.id === ex.missionId) || EXPEDITION_MISSIONS[0];
+      const totalAnswersNow = ['chinese', 'math', 'english', 'science']
+        .reduce((sum, s) => sum + (Number(profile.stats?.[s]?.total) || 0), 0);
+      const doneCount = Math.max(0, totalAnswersNow - (Number(ex.startTotalAnswers) || 0));
+      if (doneCount < mission.needAnswers) {
+        return { ok: false, reason: `还需在任意玩法完成 ${mission.needAnswers - doneCount} 次答题即可召回领奖！` };
+      }
+      ex.claimed = true;
+      const spDef = Sprites.getSpriteById(ex.spriteId);
+      const matchMult = spDef && spDef.subject === mission.subject ? 1.5 : 1;
+      const coins = Math.round(mission.rewardCoins * matchMult);
+      const expGain = Math.round(mission.rewardExp * matchMult);
+      const owned = codex.owned[ex.spriteId];
+      if (owned) {
+        owned.exp = (owned.exp || 0) + expGain;
+        owned.bond = Math.min(100, (owned.bond || 10) + 10);
+        while (owned.exp >= owned.level * 40 && owned.level < 20) {
+          owned.exp -= owned.level * 40;
+          owned.level += 1;
+        }
+      }
+      profile.islandHome.coins = (profile.islandHome.coins || 0) + coins;
+      profile.islandHome.totalCoinsEarned = (profile.islandHome.totalCoinsEarned || 0) + coins;
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, coins, expGain, subjectBonus: matchMult > 1 };
     }
 
     startTrail() {
@@ -565,5 +730,12 @@
     }
   }
 
-  return { SpriteDexEngine, TRAIN_COST };
+  return {
+    SpriteDexEngine,
+    TRAIN_COST,
+    SPRITE_SKILL_NODES,
+    EVOLUTION_BRANCHES,
+    EXPEDITION_MISSIONS,
+    computeSquadSynergy
+  };
 });

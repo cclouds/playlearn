@@ -9,7 +9,26 @@
 面向小学 1–6 年级家庭的开源亲子学习游戏厅。纯静态 HTML/CSS/JS，浏览器直接运行，无第三方运行依赖，无需账号与后端服务器。
 
 - **在线试玩（GitHub Pages）**：<https://cclouds.github.io/playlearn/>
-- **更新日志**：[CHANGELOG.md](CHANGELOG.md) · **仓库地址**：<https://github.com/cclouds/playlearn>
+- **更新日志**：[CHANGELOG.md](CHANGELOG.md) · **统一品质验收标准**：[docs/GAME_QUALITY_STANDARD.md](docs/GAME_QUALITY_STANDARD.md) · **仓库地址**：<https://github.com/cclouds/playlearn>
+
+## V12.0 个性化冒险学习世界与游戏品质全面升级（V11.1–V12.0）
+
+- **V11.1 五款主打游戏深度品质改造 & 统一验收标准**：强化操作手感、打击反馈（`PlayLearnUI.triggerHitFeedback`）、动态难度联动与局内快照——
+  - **数学塔防（`games/math-td/`）**：30 关完整编排、3 分支 9 节点英雄技能树、随机地图与高地/金矿/冰泉地形、6 大敌人机制（疾风/护盾/分裂/再生/隐身/首领）。
+  - **知识赛车（`games/knowledge-racing/`）**：赛道道具箱与 6 种道具对抗（含护盾格挡）、路面抓地力与漂移惯性物理、隐藏捷径、计时幽灵轨迹录制与影子挑战。
+  - **商业街（`games/little-shop/`）**：生鲜/饮品批次保质期与临期清仓/过期报损、2 家竞争店铺价格博弈、4 项营销策略、3 类员工培养升级。
+  - **精灵探险（`games/open-world/`）**：8 大主区 + 3 处隐藏秘境探索、三人精灵队伍与属性羁绊、完整回合制战斗（普攻/防御/答题绝技/换人）。
+  - **方块沙盒（`games/voxel-sandbox/`）**：5 套 3D 蓝图建造与领奖、4 处资源采集与工具升级、能量芯/传送带/采集机自动化网络、带校验离线作品分享码。
+- **V11.2 动态难度引擎（`shared/profile.js`）**：结合首次正确率、答题用时（`responseMs`）与连续失败自动升降 0/1/2 档并输出 `challengeScale`，联动出题复杂度与玩法挑战强度。
+- **V11.3 家长教材章节与首领（`shared/curriculum.js`、`study/`）**：覆盖三年级上册时间、万以内加减、测量、倍的认识、周长、分数初步及全年级包，一键生成 4 阶段游戏关卡与章节首领，进游戏与结算严格遵循所选范围。
+- **V11.4 错题变关卡（`shared/mistake-dungeon.js`、`study/`）**：自动将错题转为「原题拆解 → 2 道同类变式 → 无提示首答掌握度验证首领关」，真实首答入档并严格遵守 1/3/7/14/30 天间隔复习。
+- **V11.5–V11.8 赛季、精灵进化、亲子副本与离线 AI 私人老师**：
+  - 每周主题赛季段位、限定家园装饰与成长勋章（`games/weekly-challenge/`）。
+  - 精灵 3 阶技能树、三人属性搭配、战神/守护双进化分支与探索任务（`games/sprite-dex/`、`shared/sprites-60.js`）。
+  - 局域网亲子双角色副本（孩子主攻/家长破盾/合击大招）与家庭共同任务（`server/family-hub.cjs`、`games/family-online/`）。
+  - AI 私人老师离线错因分析、分步启发引导与个性化讲解，严格尊重家长隐私授权（`games/ai-coach/`）。
+- **V11.9 家长学习驾驶舱（`shared/profile.js`、`index.html`、`hall.js`）**：基于真实记录展示 14 天掌握趋势、反复错误、遗忘预警、首答正确率、各游戏学习效率及下周可执行建议。
+- **V12.0 个性化冒险世界 & 每日 15 分钟学习冒险（`shared/daily-adventure.js`）**：联动教材、游戏、任务、精灵、家园与成长，落地 3m 到期复习 + 5m 教材闯关 + 5m 自由挑战 + 2m 精灵/家园奖励与护眼自然结束；同步补齐 7 款长局游戏真实局内快照、家庭服自动同步冲突保护与版本检测一键更新保档（`shared/updater.js`、`version.json`、`sw.js` `v12.0`）。
 
 ## V11.0 三端自适应、五中心与多维智能推荐（V10.1–V11.0）
 

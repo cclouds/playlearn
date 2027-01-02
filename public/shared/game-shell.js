@@ -559,6 +559,13 @@
     });
 
     saveCurrentCheckpoint('enter');
+    if (typeof window !== 'undefined' && window.PlayLearnCurriculumRunner && typeof window.PlayLearnCurriculumRunner.mountInGame === 'function') {
+      if (!window.PlayLearnCurriculumRunner.getActiveSession()) {
+        const gid = detectGameId();
+        const deferNativeSettle = gid === 'math-td';
+        window.PlayLearnCurriculumRunner.mountInGame({ gameId: gid, deferNativeSettle });
+      }
+    }
     window.addEventListener('pagehide', () => saveCurrentCheckpoint('leave'));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') saveCurrentCheckpoint('background');

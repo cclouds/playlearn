@@ -1,7 +1,7 @@
 {
   "name": "playlearn",
-  "version": "11.0.0",
-  "description": "PlayLearn V11.0 三端自适应亲子学习平台，支持手机/iPad/电脑识别与切换、五中心导航、统一操控、iPad 亲子中心、手机轻中心、电脑创造工作台、手写学习中心、画质优化、跨设备接力与多维智能推荐。",
+  "version": "12.0.0",
+  "description": "PlayLearn V12.0 个性化冒险学习平台：五款主打游戏深度品质升级、动态难度、教材章节首领、错题变关卡、主题赛季、精灵技能树与分支进化、局域网亲子副本、离线AI私人老师、家长学习驾驶舱与每日15分钟学习冒险。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,6 +27,7 @@
     "server": "node server/family-hub.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:study": "node scripts/study-smoke.cjs",
-    "test:v11": "node scripts/v11-e2e.cjs"
+    "test:v11": "node scripts/v11-e2e.cjs",
+    "test:v12": "node scripts/v12-e2e.cjs"
   }
 }

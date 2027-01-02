@@ -726,9 +726,10 @@
     }
 
     if (remoteP.coachState) {
-      merged.coachState = merged.coachState || { dailyPlanDate: '', dailyPlan: null, completedSteps: {}, socraticSessions: 0 };
+      merged.coachState = merged.coachState || { dailyPlanDate: '', dailyPlan: null, completedSteps: {}, socraticSessions: 0, parentAiConsent: false };
       merged.coachState.completedSteps = Object.assign({}, remoteP.coachState.completedSteps || {}, merged.coachState.completedSteps || {});
       merged.coachState.socraticSessions = maxNum(merged.coachState.socraticSessions, remoteP.coachState.socraticSessions);
+      merged.coachState.parentAiConsent = Boolean(localP.coachState && localP.coachState.parentAiConsent);
       if (!merged.coachState.dailyPlan || (remoteP.coachState.dailyPlanDate || '') > (merged.coachState.dailyPlanDate || '')) {
         merged.coachState.dailyPlanDate = remoteP.coachState.dailyPlanDate || '';
         merged.coachState.dailyPlan = remoteP.coachState.dailyPlan || null;
@@ -742,14 +743,82 @@
     }
 
     if (remoteP.openWorld) {
-      merged.openWorld = merged.openWorld || { discoveredZones: ['central-plaza'], completedQuests: {}, npcTalked: [], dungeonClears: {}, claimedWorldRewards: {} };
+      merged.openWorld = merged.openWorld || { discoveredZones: ['central-plaza'], hiddenZonesUnlocked: [], teamIds: [], completedQuests: {}, npcTalked: [], dungeonClears: {}, claimedWorldRewards: {} };
       merged.openWorld.discoveredZones = mergeArraysUnique(merged.openWorld.discoveredZones, remoteP.openWorld.discoveredZones);
+      merged.openWorld.hiddenZonesUnlocked = mergeArraysUnique(merged.openWorld.hiddenZonesUnlocked, remoteP.openWorld.hiddenZonesUnlocked);
+      if (!Array.isArray(merged.openWorld.teamIds) || merged.openWorld.teamIds.length === 0) {
+        merged.openWorld.teamIds = Array.isArray(remoteP.openWorld.teamIds) ? remoteP.openWorld.teamIds.slice(0, 3) : [];
+      }
       merged.openWorld.npcTalked = mergeArraysUnique(merged.openWorld.npcTalked, remoteP.openWorld.npcTalked);
       merged.openWorld.completedQuests = Object.assign({}, remoteP.openWorld.completedQuests || {}, merged.openWorld.completedQuests || {});
       merged.openWorld.claimedWorldRewards = Object.assign({}, remoteP.openWorld.claimedWorldRewards || {}, merged.openWorld.claimedWorldRewards || {});
       merged.openWorld.dungeonClears = merged.openWorld.dungeonClears || {};
       for (const [did, cnt] of Object.entries(remoteP.openWorld.dungeonClears || {})) {
         merged.openWorld.dungeonClears[did] = maxNum(merged.openWorld.dungeonClears[did], cnt);
+      }
+    }
+
+    if (isPlainObject(remoteP.weeklyChallenge)) {
+      merged.weeklyChallenge = merged.weeklyChallenge || {};
+      merged.weeklyChallenge.seasonPoints = maxNum(merged.weeklyChallenge.seasonPoints, remoteP.weeklyChallenge.seasonPoints);
+      merged.weeklyChallenge.unlockedDecors = mergeArraysUnique(merged.weeklyChallenge.unlockedDecors, remoteP.weeklyChallenge.unlockedDecors);
+      merged.weeklyChallenge.seasonBadges = mergeArraysUnique(merged.weeklyChallenge.seasonBadges, remoteP.weeklyChallenge.seasonBadges);
+      merged.weeklyChallenge.claimedSeasonMilestones = Object.assign(
+        {},
+        remoteP.weeklyChallenge.claimedSeasonMilestones || {},
+        merged.weeklyChallenge.claimedSeasonMilestones || {}
+      );
+    }
+
+    if (isPlainObject(remoteP.spriteCodex)) {
+      merged.spriteCodex = merged.spriteCodex || { owned: {} };
+      if (!Array.isArray(merged.spriteCodex.teamIds) || merged.spriteCodex.teamIds.length === 0) {
+        merged.spriteCodex.teamIds = Array.isArray(remoteP.spriteCodex.teamIds) ? remoteP.spriteCodex.teamIds.slice(0, 3) : [];
+      }
+      if (isPlainObject(remoteP.spriteCodex.owned) && isPlainObject(merged.spriteCodex.owned)) {
+        for (const [sid, rEntry] of Object.entries(remoteP.spriteCodex.owned)) {
+          const lEntry = merged.spriteCodex.owned[sid];
+          if (lEntry && isPlainObject(rEntry)) {
+            if (!lEntry.branch && rEntry.branch) lEntry.branch = rEntry.branch;
+            if (isPlainObject(rEntry.skillNodes)) {
+              lEntry.skillNodes = lEntry.skillNodes || {};
+              for (const [nid, lv] of Object.entries(rEntry.skillNodes)) {
+                lEntry.skillNodes[nid] = maxNum(lEntry.skillNodes[nid], lv);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (isPlainObject(remoteP.dailyAdventure)) {
+      const ld = String(merged.dailyAdventure?.date || '');
+      const rd = String(remoteP.dailyAdventure.date || '');
+      if (rd > ld) {
+        merged.dailyAdventure = cloneDeep(remoteP.dailyAdventure);
+      } else if (rd && rd === ld) {
+        merged.dailyAdventure = {
+          ...cloneDeep(remoteP.dailyAdventure),
+          ...merged.dailyAdventure,
+          phaseIndex: maxNum(merged.dailyAdventure?.phaseIndex, remoteP.dailyAdventure.phaseIndex),
+          completed: Boolean(merged.dailyAdventure?.completed || remoteP.dailyAdventure.completed),
+          totalSeconds: maxNum(merged.dailyAdventure?.totalSeconds, remoteP.dailyAdventure.totalSeconds)
+        };
+      }
+    }
+
+    if (isPlainObject(remoteP.study?.curriculumProgress)) {
+      merged.study = merged.study || {};
+      merged.study.curriculumProgress = merged.study.curriculumProgress || {};
+      for (const [ck, rProg] of Object.entries(remoteP.study.curriculumProgress)) {
+        if (!isPlainObject(rProg)) continue;
+        const lProg = merged.study.curriculumProgress[ck] || { stagesCleared: {}, bossDefeated: false, bestBossAccuracy: 0 };
+        merged.study.curriculumProgress[ck] = {
+          stagesCleared: Object.assign({}, rProg.stagesCleared || {}, lProg.stagesCleared || {}),
+          bossDefeated: Boolean(lProg.bossDefeated || rProg.bossDefeated),
+          bestBossAccuracy: maxNum(lProg.bestBossAccuracy, rProg.bestBossAccuracy),
+          updatedAt: maxNum(lProg.updatedAt, rProg.updatedAt)
+        };
       }
     }
 

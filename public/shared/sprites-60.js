@@ -155,7 +155,9 @@
     const stageMult = ownedEntry.stage === 3 ? 1.65 : (ownedEntry.stage === 2 ? 1.3 : 1);
     const levelBonus = (ownedEntry.level - 1) * 5;
     const skillBonus = (ownedEntry.skillLevel - 1) * 8;
-    return Math.round((sprite.basePower + levelBonus + skillBonus) * stageMult);
+    const atkNode = Number(ownedEntry.skillNodes?.['atk-master']) || 0;
+    const branchBonus = ownedEntry.branch === 'vanguard' ? 24 : (ownedEntry.branch === 'guardian' ? 12 : 0);
+    return Math.round(((sprite.basePower + levelBonus + skillBonus) * stageMult) * (1 + atkNode * 0.1) + branchBonus);
   }
 
   function getSubjectMasteryCount(profile, subject) {

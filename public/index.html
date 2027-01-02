@@ -190,6 +190,9 @@
       </div>
     </section>
 
+    <!-- V12.0 每日 15 分钟学习冒险 & 个性化冒险世界联动 -->
+    <section class="pl-card" id="daily-adventure-card" aria-label="每日15分钟学习冒险" style="margin:14px 0"></section>
+
     <section id="world-map" aria-label="星海群岛冒险地图"></section>
     <section class="shelf-block" aria-label="今日推荐">
       <div class="shelf-head">
@@ -791,6 +794,9 @@
     </div>
     <div class="weekly-card" id="weekly-report-box"></div>
 
+    <h3 class="panel-title">V11.9 家长学习驾驶舱（14天趋势 / 反复错误 / 遗忘预警 / 游戏效率 / 下周建议）</h3>
+    <div class="weekly-card" id="parent-cockpit-box"></div>
+
     <h3 class="panel-title">薄弱知识点诊断与一键巩固</h3>
     <div class="weak-tags" id="weak-tags-list"></div>
     <div class="lock-card">
@@ -1062,6 +1068,14 @@
         <p class="sub-note" style="margin:4px 0 8px">添加到主屏幕后支持全屏无地址栏沉浸体验与断网离线缓存。</p>
         <button type="button" class="mini-btn" id="parent-open-ios-btn">查看安装步骤</button>
       </div>
+      <div class="list-card" id="parent-updater-card">
+        <strong>版本检测与一键更新（v12.0.0 · 严格保留多档案）</strong>
+        <p class="sub-note" id="updater-status-text" style="margin:4px 0 8px">当前版本 v12.0.0 · 一键更新仅刷新离线资源缓存，绝不删除任何小玩家档案与游戏进度。</p>
+        <div class="wrong-actions">
+          <button type="button" class="mini-btn" id="btn-check-update">🔍 检测新版本</button>
+          <button type="button" class="mini-btn ai-gen-btn" id="btn-apply-update">🔄 一键更新（保档）</button>
+        </div>
+      </div>
       <div class="list-card">
         <strong>护眼动效与声音偏好</strong>
         <p class="sub-note" style="margin:4px 0 8px">全局静音与减弱动画模式（不添加任何背景音乐）。</p>
@@ -1150,6 +1164,10 @@
 <script src="shared/packs/poetry-idiom.js"></script>
 <script src="shared/packs/math-thinking.js"></script>
 <script src="shared/profile.js"></script>
+<script src="shared/curriculum.js"></script>
+<script src="shared/mistake-dungeon.js"></script>
+<script src="shared/daily-adventure.js"></script>
+<script src="shared/updater.js"></script>
 <script src="shared/recommender.js"></script>
 <script src="shared/sprites-60.js"></script>
 <script src="shared/sprite-art.js"></script>

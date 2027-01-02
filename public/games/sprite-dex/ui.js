@@ -324,6 +324,128 @@
     renderAll();
   };
 
+  // V11.6 精灵技能树、三人属性搭配、进化分支与探索任务面板
+  const v116Panel = document.createElement('section');
+  v116Panel.className = 'card';
+  v116Panel.id = 'sprite-v116-panel';
+  v116Panel.style.marginTop = '12px';
+  document.getElementById('panel-codex')?.appendChild(v116Panel);
+
+  function renderV116Panel(st) {
+    const owned = st.ownedList || [];
+    const target = st.activePartner || owned[0] || null;
+    const squadHtml = (st.squadEntries || []).map(s => `<span class="chip">${s.displayEmoji} ${esc(s.displayName)}</span>`).join('') || '<span class="chip">点击下方精灵加入 3 人小队</span>';
+    const synHtml = (st.squadSynergy || []).map(t => `<span class="chip" style="background:#fef3c7">${esc(t)}</span>`).join('') || '<span class="chip">组满 2~3 只精灵激活属性羁绊</span>';
+
+    v116Panel.innerHTML = `
+      <div style="display:grid;gap:12px">
+        <div>
+          <strong>🤝 三人属性搭配（与开放世界探险同步）</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${squadHtml} ${synHtml}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${owned.slice(0, 12).map(s => {
+              const inTeam = (st.teamIds || []).includes(s.id);
+              return `<button type="button" class="pill-btn ${inTeam ? 'primary' : ''}" data-squad-toggle="${s.id}">${s.displayEmoji} ${esc(s.displayName)} ${inTeam ? '✓在队' : '+入队'}</button>`;
+            }).join('') || '<small>先去捕捉 1 只精灵即可编队与培养技能树！</small>'}
+          </div>
+        </div>
+
+        ${target ? `
+        <div style="padding:10px;border:1.5px solid #dfd7c4;border-radius:12px;background:#faf7ef">
+          <strong>🌳 技能树与进化分支 · ${target.displayEmoji} ${esc(target.displayName)}（Lv.${target.ownedEntry.level} · ${target.ownedEntry.branch ? st.evolutionBranches[target.ownedEntry.branch]?.badge + '分支' : '未选分支'}）</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:8px 0">
+            ${st.skillNodes.map(n => {
+              const lv = Number(target.ownedEntry.skillNodes?.[n.id]) || 0;
+              const cost = n.cost * (lv + 1);
+              return `<button type="button" class="pill-btn" data-sp-skill="${target.id}:${n.id}" ${lv >= n.maxLevel ? 'disabled' : ''} title="${esc(n.desc)}">
+                ${esc(n.name)} Lv.${lv}/${n.maxLevel} ${lv >= n.maxLevel ? '满级' : `🪙${cost}`}
+              </button>`;
+            }).join('')}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <small style="font-weight:800">🧬 3 阶进化分支：</small>
+            ${Object.values(st.evolutionBranches).map(br => `
+              <button type="button" class="pill-btn ${target.ownedEntry.branch === br.id ? 'gold' : ''}" data-sp-branch="${target.id}:${br.id}" title="${esc(br.desc)}">
+                ${esc(br.name)}${target.ownedEntry.branch === br.id ? ' ✓' : ''}
+              </button>
+            `).join('')}
+          </div>
+        </div>` : ''}
+
+        <div>
+          <strong>🧭 精灵探索任务（派遣精灵带回金币与进化经验）</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:6px">
+            ${st.expeditionMissions.map(m => `
+              <div style="padding:8px;border:1.5px solid #dfd7c4;border-radius:10px;background:#fff">
+                <strong>${esc(m.name)}</strong>
+                <div style="font-size:12px;color:#5a6585;margin:4px 0">${esc(m.desc)}</div>
+                <button type="button" class="pill-btn primary" data-dispatch-exp="${m.id}" ${target ? '' : 'disabled'}>派遣 ${target ? esc(target.displayName) : '精灵'} 出发</button>
+              </div>
+            `).join('')}
+          </div>
+          ${st.expeditions.length ? `<div style="display:grid;gap:6px;margin-top:8px">
+            ${st.expeditions.map(ex => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1;font-size:13px">
+                <span>${esc(ex.mission.name)} · 进度 ${ex.progress}/${ex.mission.needAnswers} 题</span>
+                <button type="button" class="pill-btn gold" data-claim-exp="${ex.id}" ${ex.ready ? '' : 'disabled'}>${ex.claimed ? '✅ 已领奖' : (ex.ready ? '🎁 召回领奖' : '探索中…')}</button>
+              </div>
+            `).join('')}
+          </div>` : ''}
+        </div>
+      </div>
+    `;
+
+    v116Panel.querySelectorAll('[data-squad-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        engine.toggleSquadMember(btn.dataset.squadToggle);
+        renderAll();
+      });
+    });
+    v116Panel.querySelectorAll('[data-sp-skill]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [sid, nid] = btn.dataset.spSkill.split(':');
+        const res = engine.upgradeSpriteSkillNode(sid, nid);
+        if (res.ok) Audio?.play?.('levelup');
+        else window.PlayLearnUI?.showToast?.(res.reason, { type: 'error' });
+        renderAll();
+      });
+    });
+    v116Panel.querySelectorAll('[data-sp-branch]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [sid, bid] = btn.dataset.spBranch.split(':');
+        const res = engine.chooseEvolutionBranch(sid, bid);
+        if (res.ok) {
+          Audio?.play?.('victory');
+          window.PlayLearnUI?.showToast?.(`已选择进化分支：${res.branch.name}！`, { type: 'reward' });
+        } else {
+          window.PlayLearnUI?.showToast?.(res.reason, { type: 'error' });
+        }
+        renderAll();
+      });
+    });
+    v116Panel.querySelectorAll('[data-dispatch-exp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!target) return;
+        const res = engine.dispatchExpedition(target.id, btn.dataset.dispatchExp);
+        if (res.ok) window.PlayLearnUI?.showToast?.(`${target.displayName} 已出发探索！`, { type: 'reward' });
+        else window.PlayLearnUI?.showToast?.(res.reason, { type: 'error' });
+        renderAll();
+      });
+    });
+    v116Panel.querySelectorAll('[data-claim-exp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const res = engine.claimExpedition(btn.dataset.claimExp);
+        if (res.ok) {
+          Audio?.play?.('victory');
+          window.PlayLearnUI?.showToast?.(`探索归来！+${res.coins} 金币 · +${res.expGain} 精灵经验${res.subjectBonus ? '（同属性加成×1.5！）' : ''}`, { type: 'reward' });
+        } else {
+          window.PlayLearnUI?.showToast?.(res.reason, { type: 'error' });
+        }
+        renderAll();
+      });
+    });
+  }
+
   function renderAll() {
     const st = engine.getState({
       subject: document.getElementById('filter-subject').value,
@@ -332,7 +454,7 @@
     });
     renderHeader(st);
     if (currentTab === 'capture') { renderTrail(st); renderEncounter(st); }
-    if (currentTab === 'codex') renderCodex(st);
+    if (currentTab === 'codex') { renderCodex(st); renderV116Panel(st); }
     if (currentTab === 'battle') renderBattle(st);
   }
 

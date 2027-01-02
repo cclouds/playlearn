@@ -125,7 +125,85 @@
     };
   }
 
-  function buildLocalSocraticSteps(question) {
+  function analyzeErrorCause(question, profile) {
+    const q = question || {};
+    const tag = String(q.tag || '综合');
+    const subj = q.subject || 'math';
+    const tagStat = profile?.tagStats?.[`${subj}::${tag}`];
+    const recent = tagStat?.recentResults || [];
+    const recentRate = recent.length ? Math.round((recent.filter(Boolean).length / recent.length) * 100) : null;
+    const telemetry = (profile?.answerTelemetry || []).filter(e => e.subject === subj && e.tag === tag);
+    const speeds = telemetry.map(e => e.responseMs).filter(v => Number.isFinite(v) && v > 0);
+    const avgSec = speeds.length ? Math.round(speeds.reduce((a, b) => a + b, 0) / speeds.length / 100) / 10 : null;
+
+    let category = '概念与审题巩固';
+    let cause = `「${tag}」题型仍处于巩固阶段，建议放慢圈画题干关键词的速度。`;
+    let tip = '先口述题目问什么，再用排除法检查干扰项。';
+    if (/时间|钟表|计时/.test(tag)) {
+      category = '时间 60 进制进退位';
+      cause = '时间不是 10 进制而是 60 进制，容易把 1 小时误算成 100 分钟或忘记分钟满 60 进 1。';
+      tip = '画一条时间轴：先凑满整点，再加剩下的分钟。';
+    } else if (/加减|口算|找零|利润/.test(tag)) {
+      category = '数位对齐与进退位';
+      cause = '多位数加减或元角分计算时，容易漏掉进位 1 或退位借 1。';
+      tip = '做完后立刻用逆运算验算（加法用减法验，减法用加法验）。';
+    } else if (/乘|除|倍数|综合/.test(tag)) {
+      category = '运算顺序或倍数关系';
+      cause = '混合运算中容易先算加减忘记先算乘除，或倍数应用题漏加“本身 1 份”。';
+      tip = '遇到“一共多少”先画线段图：1 份 + 几份 = 总份数。';
+    } else if (/测量|单位|质量|周长|面积/.test(tag)) {
+      category = '单位倍率或几何公式混淆';
+      cause = '1千米=1000米、1分米=10厘米等倍率记混，或把周长和面积公式用反。';
+      tip = '先统一单位再计算；周长绕一圈求和，面积铺格子求积。';
+    } else if (/分数|小数/.test(tag)) {
+      category = '分数含义或小数点对齐';
+      cause = '同分母分数相加时容易误把分母也相加，或小数点未对齐。';
+      tip = '分母代表平均分成的总份数，同分母加减分母永远不变。';
+    } else if (subj === 'chinese') {
+      category = '语境理解与关键字辨析';
+      cause = '容易只看字面而忽略古诗季节画面、成语典故或主谓搭配。';
+      tip = '把句子轻声读一遍，结合画面想象词义是否自然贴切。';
+    } else if (subj === 'english') {
+      category = '词义记忆与拼读混淆';
+      cause = '形近词或字母顺序容易记混，需要结合发音分音节记忆。';
+      tip = '先朗读 2 遍，按音节拆分拼写再核对首尾字母。';
+    } else if (subj === 'science') {
+      category = '实验原理与因果推理';
+      cause = '生活直觉与科学规律产生偏差（如热空气上升、磁铁同极相斥）。';
+      tip = '回想实验里的变量变化，找出真正引起结果的物理/自然原因。';
+    }
+
+    if (avgSec !== null && avgSec < 3.5) {
+      cause += `（监测到本题型平均作答仅 ${avgSec} 秒，可能存在抢答粗心倾向。）`;
+    } else if (avgSec !== null && avgSec > 14) {
+      cause += `（本题型平均耗时 ${avgSec} 秒，说明思路提取还不够熟练。）`;
+    }
+    return {
+      category,
+      cause,
+      tip,
+      recentRate,
+      avgSec
+    };
+  }
+
+  function buildPersonalizedExplanation(question, profile) {
+    const q = question || {};
+    const subj = q.subject || 'math';
+    const ad = profile?.adaptiveDifficulty?.[subj];
+    const level = Number.isInteger(ad?.level) ? ad.level : 1;
+    const correctText = Array.isArray(q.options) ? (q.options[q.answer] || '') : '';
+    const baseExplain = q.explain || `正确答案是「${correctText}」。`;
+    if (level === 0) {
+      return `🌱【基础生动讲解】别着急，我们像讲故事一样看这题：${baseExplain} 记住一个小口诀：一步只算一件事，做完回头看单位！`;
+    }
+    if (level === 2) {
+      return `🚀【进阶思维点拨】你的基础已经很稳啦！${baseExplain} 举一反三：如果题目把其中一个数字翻倍或把问题倒过来问，你也可以用同样规律秒解！`;
+    }
+    return `📘【清晰分步讲解】${baseExplain} 下次遇到「${q.tag || '这类'}」题，按“找条件 → 选规律 → 验算”三步走就能一次做对！`;
+  }
+
+  function buildLocalSocraticSteps(question, profile) {
     const q = question || {};
     const subj = Profile.SUBJECT_LABELS[q.subject] || '全科';
     const tag = q.tag || '核心知识点';
@@ -180,11 +258,20 @@
         plan,
         completedSteps: cs.completedSteps || {},
         socraticSessions: cs.socraticSessions || 0,
+        parentAiConsent: Boolean(cs.parentAiConsent),
         wrongPool,
         weakPoints,
         aiConfigured,
         activeTutor: this.activeTutor
       };
+    }
+
+    setParentAiConsent(enabled, now) {
+      const profile = Profile.loadProfile(this.storage, now);
+      profile.coachState = profile.coachState || Profile.createEmptyCoachState();
+      profile.coachState.parentAiConsent = Boolean(enabled);
+      Profile.saveProfile(this.storage, profile);
+      return { ok: true, parentAiConsent: profile.coachState.parentAiConsent };
     }
 
     async generateDailyPlan({ useAi = true, fetchImpl, now } = {}) {
@@ -244,10 +331,15 @@
       if (!question || !question.prompt) {
         return { ok: false, reason: '请提供有效题目' };
       }
-      const steps = buildLocalSocraticSteps(question);
+      const profile = Profile.loadProfile(this.storage);
+      const steps = buildLocalSocraticSteps(question, profile);
+      const diagnosis = analyzeErrorCause(question, profile);
+      const personalizedExplain = buildPersonalizedExplanation(question, profile);
       this.activeTutor = {
         question,
         steps,
+        diagnosis,
+        personalizedExplain,
         revealedStage: 1,
         answered: false,
         userCorrect: null,
@@ -288,14 +380,18 @@
       return { ok: true, correct, tutor: this.activeTutor };
     }
 
-    async askTutorFollowUp(userQuestion, { fetchImpl } = {}) {
+    async askTutorFollowUp(userQuestion, { fetchImpl, requireConsent = false } = {}) {
       if (!this.activeTutor) return { ok: false, reason: '请先选择一道题' };
       const q = this.activeTutor.question;
       const ask = String(userQuestion || '').trim();
       if (!ask) return { ok: false, reason: '请输入你的疑问' };
 
-      if (!AIEngine || !AIEngine.isConfigured(this.storage)) {
-        const localHint = `【本地教练引导】你问到「${ask}」很棒！顺着题目“${q.prompt}”再想一想：${q.explain || '先把已知条件一步步写出来，再对比每个选项就会恍然大悟！'}`;
+      const profile = Profile.loadProfile(this.storage);
+      const consentOk = !requireConsent || Boolean(profile.coachState?.parentAiConsent);
+      if (!consentOk || !AIEngine || !AIEngine.isConfigured(this.storage)) {
+        const diag = this.activeTutor.diagnosis || analyzeErrorCause(q, profile);
+        const reasonTag = !consentOk ? '（未开启远端 AI 家长授权，已使用 100% 离线私人老师）' : '【离线私人老师引导】';
+        const localHint = `${reasonTag}关于「${ask}」：核心错因多在「${diag.category}」——${diag.tip} ${this.activeTutor.personalizedExplain || q.explain || ''}`;
         this.activeTutor.aiFollowUp = localHint;
         return { ok: true, source: 'local-fallback', reply: localHint };
       }
@@ -327,5 +423,11 @@
     }
   }
 
-  return { AICoachEngine, buildLocalDailyPlan, buildLocalSocraticSteps };
+  return {
+    AICoachEngine,
+    buildLocalDailyPlan,
+    buildLocalSocraticSteps,
+    analyzeErrorCause,
+    buildPersonalizedExplanation
+  };
 });

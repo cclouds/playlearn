@@ -1364,39 +1364,71 @@
   }
 
   // 用同一知识点的不同参数出题。题号随算式固定，方便错题复习。
-  function courseVariants(tag) {
+  function courseVariants(tag, level) {
+    const lvl = Number.isInteger(level) ? level : 1;
     const out = [];
     for (let i = 1; i <= 8; i++) {
       const a = i + 1, b = 10 - i, x = 11 + i, y = i + 3;
+      const bigA = (lvl === 0 ? 120 : (lvl === 1 ? 340 : 1450)) + i * 37;
+      const bigB = (lvl === 0 ? 60 : (lvl === 1 ? 185 : 675)) + i * 19;
+      const mins = i + 1;
+      const km = i + 1;
+      const dm = i + 2;
       const specs = {
         '20以内加法': [a, '+', i, a + i, '先凑十，再加剩下的数。'],
         '20以内减法': [x, '−', b, x - b, '用加法验算差。'],
         '表内乘法': [a, '×', b, a * b, '用乘法口诀检查。'],
         '表内除法': [a * b, '÷', a, b, '想一想除数乘几等于被除数。'],
         '两位数乘法': [x, '×', y, x * y, '把第一个数拆成十位和个位，分别相乘再相加。'],
-        '时间换算': [i, '小时等于多少分钟', '', 60 * i, '1 小时有 60 分钟。'],
+        '多位数乘一位数': [(105 + i * 18), '×', (i % 5 + 3), (105 + i * 18) * (i % 5 + 3), '从个位乘起，满几十向前一位进几。'],
+        '万以内加减': i % 2 === 1
+          ? [bigA, '+', bigB, bigA + bigB, '相同数位对齐，满十向前一位进 1。']
+          : [bigA + bigB, '−', bigB, bigA, '相同数位对齐，不够减时向前一位借 1 当 10。'],
+        '加减运算': [bigA, '+', bigB, bigA + bigB, '相同数位对齐，从个位加起。'],
+        '时间换算': [mins, '小时等于多少分钟', '', 60 * mins, '1 小时有 60 分钟。'],
+        '认识时间': [mins, '分钟等于多少秒', '', 60 * mins, '1 分钟有 60 秒。'],
+        '测量': [dm, '分米等于多少厘米', '', 10 * dm, '1 分米等于 10 厘米。'],
+        '单位换算': [km, '千米等于多少米', '', 1000 * km, '1 千米等于 1000 米。'],
+        '质量单位': [km, '吨等于多少千克', '', 1000 * km, '1 吨等于 1000 千克。'],
+        '倍数问题': ['红球有 ' + a + ' 个，蓝球是红球的 ' + (i + 2) + ' 倍，蓝球有多少个', '', '', a * (i + 2), '求一个数的几倍用乘法。'],
         '周长': ['长方形长 ' + x + ' 厘米，宽', y, '厘米，周长是多少厘米', 2 * (x + y), '周长是长与宽的和的两倍。'],
+        '周长反推': ['正方形周长 ' + (4 * (i + 4)) + ' 厘米，边长是多少厘米', '', '', i + 4, '正方形边长等于周长除以 4。'],
         '面积': ['长方形长 ' + x + ' 厘米，宽', y, '厘米，面积是多少平方厘米', x * y, '长方形面积等于长乘宽。']
       };
       if (!Object.hasOwn(specs, tag)) return [];
       const [left, op, right, answer, rule] = specs[tag];
       const suffix = typeof left === 'number' && right !== '' ? ' = ?' : '？';
       const prompt = [left, op, right].join(' ').trim() + suffix;
-      const gap = tag === '时间换算' ? 10 : 1;
+      const gap = (tag === '时间换算' || tag === '认识时间' || tag === '测量') ? 10
+        : ((tag === '单位换算' || tag === '质量单位') ? 100 : 1);
+      const isLegacyUnit = [
+        '20以内加法', '20以内减法', '表内乘法', '表内除法',
+        '两位数乘法', '时间换算', '周长', '面积'
+      ].includes(tag);
       out.push({
-        id: 'unit-' + tag + '-' + i, subject: 'math', tag, prompt,
-        options: [answer, answer + gap, answer - gap, answer + gap * 2].map(String),
+        id: (isLegacyUnit ? 'unit-' : 'curr-') + tag + '-' + i, subject: 'math', tag, level: lvl, prompt,
+        options: [answer, answer + gap, Math.max(0, answer - gap), answer + gap * 2].map(String),
         answer: 0, hints: [rule], explain: rule + ' 结果为 ' + answer + '。'
       });
     }
     return out;
   }
 
-  function coursePool(course) {
-    const pool = getActivePool(course.subject, [course.pack]).filter(q => course.tags.includes(q.tag));
+  function coursePool(course, level) {
+    const tagsList = Array.isArray(course?.tags) ? course.tags : [];
+    const pool = getActivePool(course.subject, [course.pack]).filter(q => tagsList.includes(q.tag));
     if (course.subject !== 'math') return pool;
-    const tags = new Set(pool.map(q => q.tag));
-    return pool.concat([...tags].flatMap(courseVariants));
+    const allTags = new Set(tagsList.concat(pool.map(q => q.tag)));
+    const variants = [...allTags].flatMap(t => courseVariants(t, level));
+    const seen = new Set();
+    const out = [];
+    for (const q of pool.concat(variants)) {
+      if (!seen.has(q.id)) {
+        seen.add(q.id);
+        out.push(q);
+      }
+    }
+    return out;
   }
 
   // 根据学科、启用题库包、错题池、自定义题库与 AI 实时缓存抽取 1 道题
@@ -1413,9 +1445,14 @@
     const targetGrade = inferGradeFromPacks(options.enabledPacks);
     const profileApi = (typeof globalThis !== 'undefined' && globalThis.PlayLearnProfile)
       || (typeof require === 'function' && typeof module === 'object' && module.exports ? (() => { try { return require('./profile.js'); } catch (_) { return null; } })() : null);
+    let effectiveLevel = options.level;
+    if (effectiveLevel === undefined && profileApi && options.storage && typeof profileApi.getAdaptiveDifficulty === 'function') {
+      const ad = profileApi.getAdaptiveDifficulty(options.storage, subject);
+      if (ad && Number.isInteger(ad.level)) effectiveLevel = ad.level;
+    }
     const course = options.storage && profileApi?.loadProfile?.(options.storage).study?.course;
     if (course?.enabled && course.subject === subject && options.useCourse !== false && Array.isArray(course.tags)) {
-      const pool = coursePool(course).filter(q => !options.blocked?.has(q.id));
+      const pool = coursePool(course, effectiveLevel).filter(q => !options.blocked?.has(q.id));
       const due = wrongQueue.filter(w => pool.some(q => q.id === w.id) && (w.nextReviewAt || 0) <= Number(options.now ?? Date.now())
         && !options.blocked?.has(w.id) && !recentIds.has(w.id));
       if (due.length && rng() < 0.45) {
@@ -1424,11 +1461,6 @@
       const fresh = pool.filter(q => !recentIds.has(q.id));
       const choices = fresh.length ? fresh : pool;
       if (choices.length) return shuffleOptions(choices[Math.floor(rng() * choices.length)], rng);
-    }
-    let effectiveLevel = options.level;
-    if (effectiveLevel === undefined && profileApi && options.storage && typeof profileApi.getAdaptiveDifficulty === 'function') {
-      const ad = profileApi.getAdaptiveDifficulty(options.storage, subject);
-      if (ad && Number.isInteger(ad.level)) effectiveLevel = ad.level;
     }
 
     // 0. 读取 AI 实时缓存题池，并在配置了大模型且开启自动补题时静默后台预取新题

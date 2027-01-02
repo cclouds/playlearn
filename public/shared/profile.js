@@ -127,6 +127,8 @@
     return {
       owned: {},
       activePartnerId: null,
+      teamIds: [],
+      expeditions: [],
       battlesWon: 0,
       captures: 0,
       parentBattles: 0
@@ -136,10 +138,15 @@
   function createEmptyWeeklyChallenge() {
     return {
       weekKey: '',
+      seasonId: '',
+      seasonPoints: 0,
       claimedTasks: {},
       familyContributions: {},
       familyClaimed: {},
       unlockedOutfits: [],
+      unlockedDecors: [],
+      claimedSeasonMilestones: {},
+      seasonBadges: [],
       equippedOutfit: null
     };
   }
@@ -160,7 +167,8 @@
       dailyPlanDate: '',
       dailyPlan: null,
       completedSteps: {},
-      socraticSessions: 0
+      socraticSessions: 0,
+      parentAiConsent: false
     };
   }
 
@@ -176,6 +184,8 @@
     return {
       playerPos: { x: 50, y: 52 },
       discoveredZones: ['central-plaza'],
+      hiddenZonesUnlocked: [],
+      teamIds: [],
       completedQuests: {},
       npcTalked: [],
       dungeonClears: {},
@@ -989,14 +999,24 @@
             exp: Math.max(0, Math.floor(Number(entry.exp) || 0)),
             stage: Math.max(1, Math.min(3, Math.floor(Number(entry.stage) || 1))),
             skillLevel: Math.max(1, Math.min(5, Math.floor(Number(entry.skillLevel) || 1))),
+            skillNodes: isPlainObject(entry.skillNodes) ? Object.assign({}, entry.skillNodes) : {},
+            branch: typeof entry.branch === 'string' && entry.branch.trim() ? entry.branch.trim().slice(0, 24) : null,
             bond: Math.max(0, Math.min(100, Math.floor(Number(entry.bond) || 10))),
             capturedAt: Number(entry.capturedAt) || Date.now()
           };
         }
       }
+      const teamIds = Array.isArray(sc.teamIds)
+        ? Array.from(new Set(sc.teamIds.map(String).filter(id => Boolean(owned[id])))).slice(0, 3)
+        : [];
+      const expeditions = Array.isArray(sc.expeditions)
+        ? sc.expeditions.filter(e => isPlainObject(e) && e.id && e.spriteId).slice(-12)
+        : [];
       profile.spriteCodex = {
         owned,
         activePartnerId: typeof sc.activePartnerId === 'string' && owned[sc.activePartnerId] ? sc.activePartnerId : null,
+        teamIds,
+        expeditions,
         battlesWon: Math.max(0, Math.floor(Number(sc.battlesWon) || 0)),
         captures: Math.max(Object.keys(owned).length, Math.floor(Number(sc.captures) || 0)),
         parentBattles: Math.max(0, Math.floor(Number(sc.parentBattles) || 0))
@@ -1009,12 +1029,20 @@
       const familyContributions = isPlainObject(wc.familyContributions) ? Object.assign({}, wc.familyContributions) : {};
       const familyClaimed = isPlainObject(wc.familyClaimed) ? Object.assign({}, wc.familyClaimed) : {};
       const unlockedOutfits = Array.isArray(wc.unlockedOutfits) ? Array.from(new Set(wc.unlockedOutfits.map(String))) : [];
+      const unlockedDecors = Array.isArray(wc.unlockedDecors) ? Array.from(new Set(wc.unlockedDecors.map(String))) : [];
+      const claimedSeasonMilestones = isPlainObject(wc.claimedSeasonMilestones) ? Object.assign({}, wc.claimedSeasonMilestones) : {};
+      const seasonBadges = Array.isArray(wc.seasonBadges) ? Array.from(new Set(wc.seasonBadges.map(String))) : [];
       profile.weeklyChallenge = {
         weekKey: typeof wc.weekKey === 'string' ? wc.weekKey : '',
+        seasonId: typeof wc.seasonId === 'string' ? wc.seasonId : '',
+        seasonPoints: Math.max(0, Math.floor(Number(wc.seasonPoints) || 0)),
         claimedTasks,
         familyContributions,
         familyClaimed,
         unlockedOutfits,
+        unlockedDecors,
+        claimedSeasonMilestones,
+        seasonBadges,
         equippedOutfit: typeof wc.equippedOutfit === 'string' && unlockedOutfits.includes(wc.equippedOutfit) ? wc.equippedOutfit : null
       };
     }
@@ -1048,7 +1076,8 @@
         dailyPlanDate: typeof cs.dailyPlanDate === 'string' ? cs.dailyPlanDate : '',
         dailyPlan: isPlainObject(cs.dailyPlan) ? cs.dailyPlan : null,
         completedSteps: isPlainObject(cs.completedSteps) ? Object.assign({}, cs.completedSteps) : {},
-        socraticSessions: Math.max(0, Math.floor(Number(cs.socraticSessions) || 0))
+        socraticSessions: Math.max(0, Math.floor(Number(cs.socraticSessions) || 0)),
+        parentAiConsent: Boolean(cs.parentAiConsent)
       };
     }
 
@@ -1075,6 +1104,8 @@
       profile.openWorld = {
         playerPos: pos,
         discoveredZones,
+        hiddenZonesUnlocked: Array.isArray(ow.hiddenZonesUnlocked) ? Array.from(new Set(ow.hiddenZonesUnlocked.map(String))) : [],
+        teamIds: Array.isArray(ow.teamIds) ? Array.from(new Set(ow.teamIds.map(String))).slice(0, 3) : [],
         completedQuests: isPlainObject(ow.completedQuests) ? Object.assign({}, ow.completedQuests) : {},
         npcTalked: Array.isArray(ow.npcTalked) ? Array.from(new Set(ow.npcTalked.map(String))) : [],
         dungeonClears: isPlainObject(ow.dungeonClears) ? Object.assign({}, ow.dungeonClears) : {},
@@ -1233,6 +1264,19 @@
         name: String(raw.lastPlayedGame.name || raw.lastPlayedGame.id).slice(0, 24),
         href: String(raw.lastPlayedGame.href),
         playedAt: Number(raw.lastPlayedGame.playedAt) || Date.now()
+      };
+    }
+
+    if (isPlainObject(raw.dailyAdventure)) {
+      const da = raw.dailyAdventure;
+      profile.dailyAdventure = {
+        date: typeof da.date === 'string' ? da.date : '',
+        phaseIndex: Math.max(0, Math.min(4, Math.floor(Number(da.phaseIndex) || 0))),
+        phases: isPlainObject(da.phases) ? JSON.parse(JSON.stringify(da.phases)) : {},
+        completed: Boolean(da.completed),
+        completedAt: Number(da.completedAt) || 0,
+        totalSeconds: Math.max(0, Math.floor(Number(da.totalSeconds) || 0)),
+        summary: isPlainObject(da.summary) ? Object.assign({}, da.summary) : null
       };
     }
 
@@ -1811,6 +1855,12 @@
     return profile;
   }
 
+  const CHALLENGE_SCALES = [
+    { enemyHpScale: 0.82, enemySpeedScale: 0.88, aiSpeedScale: 0.86, timeBonusSec: 6, hintBudget: 3, rewardMultiplier: 1.0 },
+    { enemyHpScale: 1.0, enemySpeedScale: 1.0, aiSpeedScale: 1.0, timeBonusSec: 0, hintBudget: 2, rewardMultiplier: 1.0 },
+    { enemyHpScale: 1.22, enemySpeedScale: 1.12, aiSpeedScale: 1.12, timeBonusSec: -2, hintBudget: 1, rewardMultiplier: 1.25 }
+  ];
+
   function getAdaptiveDifficulty(storage, subject, now) {
     const profile = loadProfile(storage, now);
     const ad = profile.adaptiveDifficulty || createEmptyDifficultyState();
@@ -1828,15 +1878,30 @@
       const speedTier = avgResponseMs === null
         ? 'unknown'
         : (avgResponseMs <= 5500 ? 'fast' : (avgResponseMs <= 12000 ? 'steady' : 'careful'));
+      const scale = Object.assign({}, CHALLENGE_SCALES[level] || CHALLENGE_SCALES[1]);
+      let reason = '当前按常规节奏出题与平衡挑战';
+      if (level === 0) {
+        reason = (entry.missStreak || 0) >= 1 || (recentAccuracy !== null && recentAccuracy < 60)
+          ? '检测到近期有连续失误，已温和下调题目与关卡挑战强度并增加提示次数'
+          : '当前处于基础巩固档，稳步建立首答信心';
+      } else if (level === 2) {
+        reason = speedTier === 'fast'
+          ? '首答准确率高且反应迅速，已提升至挑战档并解锁 +25% 额外奖励'
+          : '连续首答稳定，已进入挑战档进阶锻炼';
+      }
       return {
         subject: s,
         level,
         label: DIFFICULTY_LABELS[level] || '常规',
         streak: entry.streak || 0,
         missStreak: entry.missStreak || 0,
+        consecutiveFails: entry.missStreak || 0,
         recentAccuracy,
+        firstTryRate: recentAccuracy,
         avgResponseMs,
-        speedTier
+        speedTier,
+        challengeScale: scale,
+        reason
       };
     };
     if (subject && SUBJECTS.includes(subject)) return toInfo(subject);
@@ -3483,6 +3548,231 @@
     return res.ok ? { ok: true, stats: profile.familyCoopStats } : { ok: false, error: res.error };
   }
 
+  function inferErrorReason(item) {
+    if (!item) return '知识点尚未巩固';
+    const tag = String(item.tag || '');
+    if (/时间|钟表|计时/.test(tag)) return '60 进制时间进退位容易混淆';
+    if (/加减|口算|收款|找零|利润/.test(tag)) return '多位数进退位或小数点对齐需放慢复核';
+    if (/乘|除|倍数|综合/.test(tag)) return '运算顺序或乘法口诀应用不够熟练';
+    if (/测量|单位|质量|周长|面积/.test(tag)) return '单位换算倍率或几何公式容易记混';
+    if (/分数|小数/.test(tag)) return '分子分母含义或小数位值理解需巩固';
+    if (/古诗|成语|修辞|病句|字音/.test(tag)) return '语境理解与关键字词辨析容易马虎';
+    if (/拼词|听音|词汇|对话|句型/.test(tag)) return '单词拼读记忆与语境搭配需强化';
+    return '建议通过同类变式与分步引导拆解思路';
+  }
+
+  function getParentCockpit(storage, now) {
+    const todayDate = now instanceof Date ? now : new Date();
+    const nowMs = todayDate.getTime();
+    const profile = loadProfile(storage, todayDate);
+    const weekly = getWeeklyReport(storage, todayDate);
+    const history = profile.dailyHistory || {};
+    const weekLabels = ['日', '一', '二', '三', '四', '五', '六'];
+
+    const masteryTrend14d = [];
+    for (let offset = -13; offset <= 0; offset++) {
+      const d = addDays(todayDate, offset);
+      const dk = formatDateKey(d);
+      const log = history[dk];
+      const ftTotal = log ? (Number(log.firstTryTotal) || 0) : 0;
+      const ftCorrect = log ? (Number(log.firstTryCorrect) || 0) : 0;
+      masteryTrend14d.push({
+        date: dk,
+        shortDate: dk.slice(5),
+        weekday: weekLabels[d.getDay()],
+        total: log ? (Number(log.total) || 0) : 0,
+        effectiveTotal: log ? (Number(log.effectiveTotal) || 0) : 0,
+        wrongCleared: log ? (Number(log.wrongCleared) || 0) : 0,
+        firstTryRate: ftTotal > 0 ? Math.round((ftCorrect / ftTotal) * 100) : null
+      });
+    }
+
+    const wrongPool = Array.isArray(profile.wrongPool) ? profile.wrongPool : [];
+    const repeatedErrors = wrongPool
+      .filter(w => (Number(w.wrongCount) || 1) >= 2)
+      .sort((a, b) => (b.wrongCount || 1) - (a.wrongCount || 1) || (b.updatedAt || 0) - (a.updatedAt || 0))
+      .map(w => ({
+        id: w.id,
+        subject: w.subject,
+        subjectLabel: SUBJECT_LABELS[w.subject] || w.subject,
+        tag: w.tag || '综合',
+        prompt: w.prompt,
+        wrongCount: Number(w.wrongCount) || 1,
+        reviewStage: Number(w.reviewStage) || 0,
+        reason: inferErrorReason(w)
+      }));
+
+    const forgettingRisks = wrongPool
+      .map(w => {
+        const dueAt = Number(w.nextReviewAt) || 0;
+        const overdueMs = nowMs - dueAt;
+        const overdueDays = overdueMs > 0 ? Math.max(0, Math.floor(overdueMs / DAY_MS)) : -Math.ceil(Math.abs(overdueMs) / DAY_MS);
+        const stage = Number(w.reviewStage) || 0;
+        let riskLevel = 'low';
+        let riskLabel = '记忆稳定';
+        if (overdueMs >= 2 * DAY_MS || (overdueMs >= 0 && (Number(w.wrongCount) || 1) >= 2)) {
+          riskLevel = 'high';
+          riskLabel = overdueDays > 0 ? `已超期 ${overdueDays} 天 · 高遗忘风险` : '今日到期 · 反复错题';
+        } else if (overdueMs >= 0 || (overdueMs > -DAY_MS && stage <= 1)) {
+          riskLevel = 'medium';
+          riskLabel = overdueMs >= 0 ? '今日到期复习' : '24 小时内即将到期';
+        }
+        return {
+          id: w.id,
+          subject: w.subject,
+          subjectLabel: SUBJECT_LABELS[w.subject] || w.subject,
+          tag: w.tag || '综合',
+          prompt: w.prompt,
+          wrongCount: Number(w.wrongCount) || 1,
+          reviewStage: stage,
+          overdueDays,
+          isDue: overdueMs >= 0,
+          riskLevel,
+          riskLabel,
+          srsStatus: formatSrsStatus(w, todayDate)
+        };
+      })
+      .sort((a, b) => {
+        const rank = { high: 0, medium: 1, low: 2 };
+        return rank[a.riskLevel] - rank[b.riskLevel] || b.overdueDays - a.overdueDays || b.wrongCount - a.wrongCount;
+      });
+
+    const telemetryByGame = new Map();
+    for (const ev of profile.answerTelemetry || []) {
+      if (!ev || !ev.game) continue;
+      if (!telemetryByGame.has(ev.game)) telemetryByGame.set(ev.game, { speeds: [], total: 0 });
+      const bucket = telemetryByGame.get(ev.game);
+      bucket.total += 1;
+      if (Number.isFinite(ev.responseMs) && ev.responseMs > 0) bucket.speeds.push(ev.responseMs);
+    }
+    const gameNameMap = Object.fromEntries(CATALOG_GAMES.map(g => [g.id, g.name]));
+    gameNameMap['study'] = '学习中心专项';
+    gameNameMap['mistake-dungeon'] = '错题变关卡';
+    gameNameMap['daily-adventure'] = '每日15分钟冒险';
+    gameNameMap['family-center'] = 'iPad 亲子中心';
+
+    const gameEfficiency = Object.entries(profile.gameStats || {})
+      .filter(([, st]) => st && (Number(st.firstTryTotal) || Number(st.total) || 0) > 0)
+      .map(([gid, st]) => {
+        const ftTotal = Number(st.firstTryTotal) || Number(st.total) || 0;
+        const ftCorrect = Number(st.firstTryCorrect) || Number(st.correct) || 0;
+        const effTotal = Number(st.effectiveTotal) || ftTotal;
+        const firstTryRate = ftTotal > 0 ? Math.round((ftCorrect / ftTotal) * 100) : 0;
+        const tel = telemetryByGame.get(gid);
+        const avgMs = tel && tel.speeds.length > 0
+          ? Math.round(tel.speeds.reduce((a, b) => a + b, 0) / tel.speeds.length)
+          : null;
+        const avgResponseSec = avgMs !== null ? Math.round(avgMs / 100) / 10 : null;
+        const speedBonus = avgMs === null ? 0 : (avgMs <= 6000 ? 12 : (avgMs <= 12000 ? 6 : 0));
+        const volumeBonus = Math.min(20, Math.round(Math.log2(effTotal + 1) * 5));
+        const efficiencyScore = Math.min(100, Math.round(firstTryRate * 0.68 + volumeBonus + speedBonus));
+        return {
+          gameId: gid,
+          gameName: gameNameMap[gid] || gid,
+          total: Number(st.total) || ftTotal,
+          effectiveTotal: effTotal,
+          firstTryRate,
+          avgResponseSec,
+          efficiencyScore,
+          lastPlayedAt: Number(st.lastPlayedAt) || 0
+        };
+      })
+      .sort((a, b) => b.efficiencyScore - a.efficiencyScore || b.effectiveTotal - a.effectiveTotal);
+
+    let totalFt = 0;
+    let totalFtCorrect = 0;
+    const adaptive = getAdaptiveDifficulty(storage, null, todayDate);
+    const subjectBreakdown = SUBJECTS.map(s => {
+      const st = profile.stats?.[s] || createEmptySubjectStat();
+      const ft = Number(st.firstTryTotal) || Number(st.total) || 0;
+      const fc = Number(st.firstTryCorrect) || Number(st.correct) || 0;
+      totalFt += ft;
+      totalFtCorrect += fc;
+      return {
+        subject: s,
+        label: SUBJECT_LABELS[s],
+        firstTryTotal: ft,
+        firstTryCorrect: fc,
+        firstTryRate: ft > 0 ? Math.round((fc / ft) * 100) : null,
+        level: adaptive[s].level,
+        levelLabel: adaptive[s].label
+      };
+    });
+    const overallFirstTryRate = totalFt > 0 ? Math.round((totalFtCorrect / totalFt) * 100) : null;
+
+    const nextWeekRecommendations = [];
+    const highRiskCount = forgettingRisks.filter(r => r.riskLevel === 'high').length;
+    if (highRiskCount > 0) {
+      nextWeekRecommendations.push({
+        priority: 'high',
+        title: `优先清理 ${highRiskCount} 道高遗忘风险错题`,
+        detail: `建议下周每天开机先用 3 分钟玩「错题变关卡」，先攻克「${forgettingRisks[0].subjectLabel}·${forgettingRisks[0].tag}」。`,
+        actionHref: 'study/#today',
+        actionLabel: '去错题变关卡'
+      });
+    }
+    if (repeatedErrors.length > 0) {
+      const top = repeatedErrors[0];
+      nextWeekRecommendations.push({
+        priority: 'high',
+        title: `针对反复错题「${top.subjectLabel}·${top.tag}」做分步讲解`,
+        detail: `该题已错 ${top.wrongCount} 次（${top.reason}），建议用 AI 私人老师分步引导拆解后再练同类变式。`,
+        actionHref: 'games/ai-coach/',
+        actionLabel: '去 AI 私人老师'
+      });
+    }
+    const weakestSubj = subjectBreakdown
+      .filter(s => s.firstTryTotal > 0 && s.firstTryRate !== null)
+      .sort((a, b) => a.firstTryRate - b.firstTryRate)[0];
+    if (weakestSubj && weakestSubj.firstTryRate < 80) {
+      nextWeekRecommendations.push({
+        priority: 'medium',
+        title: `下周教材进度重点补齐「${weakestSubj.label}」`,
+        detail: `${weakestSubj.label}累计首答正确率 ${weakestSubj.firstTryRate}%，建议勾选当前课本单元并在每日 15 分钟冒险中主攻。`,
+        actionHref: 'study/#course',
+        actionLabel: '配置教材章节'
+      });
+    }
+    if (gameEfficiency.length >= 2) {
+      const best = gameEfficiency[0];
+      nextWeekRecommendations.push({
+        priority: 'normal',
+        title: `延续高效率玩法「${best.gameName}」`,
+        detail: `孩子在「${best.gameName}」中学习效率分 ${best.efficiencyScore}（首答 ${best.firstTryRate}%），适合作为下周每日 5 分钟自由挑战主力。`,
+        actionHref: best.gameId.includes('-') ? `games/${best.gameId}/` : 'study/',
+        actionLabel: '前往该玩法'
+      });
+    }
+    if (nextWeekRecommendations.length === 0) {
+      nextWeekRecommendations.push({
+        priority: 'normal',
+        title: '开启每日 15 分钟学习冒险建立基线数据',
+        detail: '下周保持每天 15 分钟四段节奏（3m复习 + 5m教材 + 5m挑战 + 2m奖励），系统会自动积累精准首答与效率曲线。',
+        actionHref: '#daily-adventure-card',
+        actionLabel: '开始今日 15 分钟冒险'
+      });
+    }
+
+    return {
+      generatedAt: nowMs,
+      profileName: weekly.profileName,
+      overallFirstTryRate,
+      weeklyFirstTryRate: weekly.firstTryRate,
+      deltaFirstTryRate: weekly.deltaFirstTryRate,
+      weeklyEffectiveTotal: weekly.effectiveTotal,
+      weeklyWrongCleared: weekly.wrongCleared,
+      activeDays: weekly.activeDays,
+      subjectBreakdown,
+      masteryTrend14d,
+      repeatedErrors: repeatedErrors.slice(0, 12),
+      forgettingRisks: forgettingRisks.slice(0, 12),
+      highRiskCount,
+      dueWrongCount: forgettingRisks.filter(r => r.isDue).length,
+      gameEfficiency: gameEfficiency.slice(0, 10),
+      nextWeekRecommendations
+    };
+  }
+
   return {
     PROFILE_KEY,
     PROFILES_META_KEY,
@@ -3576,6 +3866,7 @@
     getAchievements,
     getWeakKnowledgePoints,
     getWeeklyReport,
+    getParentCockpit,
     getDailyTasks,
     getGrowthProfile,
     getSummary
